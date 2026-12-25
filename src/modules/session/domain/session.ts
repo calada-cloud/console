@@ -25,6 +25,12 @@ export interface Project {
 	readonly team: { readonly id: TeamId; readonly name: string }
 }
 
+export interface OrganizationSummary {
+	readonly organization: Organization
+	readonly firstProject: Project
+	readonly projectCount: number
+}
+
 export interface Session {
 	readonly user: User
 	readonly role: Role
@@ -46,15 +52,16 @@ export function findProject(session: Session, id: string): Project {
 	return project
 }
 
-export function firstProjectOfEachOrganization(
+export function organizationsOf(
 	session: Session,
-): readonly Project[] {
-	return session.projects.filter(
-		(project, index, projects) =>
-			projects.findIndex(
-				({ organization }) => organization.id === project.organization.id,
-			) === index,
-	)
+): readonly OrganizationSummary[] {
+	return session.projects.flatMap((project) => {
+		const { organization } = project
+		const projects = projectsIn(session, organization)
+		return projects[0] === project
+			? [{ organization, firstProject: project, projectCount: projects.length }]
+			: []
+	})
 }
 
 export function projectsIn(

@@ -1,7 +1,7 @@
 import type { MemorySandbox } from '#/modules/sandbox/adapters/memory-sandbox'
 import { NotFound } from '#/shared/domain/errors'
 import { organizationId, projectId, teamId } from '#/shared/domain/identifiers'
-import type { Project, Role, User } from '../domain/session'
+import type { Organization, Project, Role, User } from '../domain/session'
 import type { SessionPort } from '../domain/session.port'
 
 interface SampleUser extends User {
@@ -23,11 +23,23 @@ export const sampleUsers = [
 	},
 ] as const satisfies readonly SampleUser[]
 
+const exemple: Organization = {
+	id: organizationId('exemple'),
+	name: 'Exemple',
+}
+
 const boutique: Project = {
 	id: projectId('boutique'),
 	name: 'Boutique',
-	organization: { id: organizationId('exemple'), name: 'Exemple' },
+	organization: exemple,
 	team: { id: teamId('produit-web'), name: 'Produit web' },
+}
+
+const ventes: Project = {
+	id: projectId('ventes'),
+	name: 'Ventes',
+	organization: exemple,
+	team: { id: teamId('donnees'), name: 'Données' },
 }
 
 const prototype: Project = {
@@ -38,7 +50,7 @@ const prototype: Project = {
 }
 
 const projectsByRole = {
-	infra: [boutique, prototype],
+	infra: [boutique, ventes, prototype],
 	developer: [boutique],
 } as const satisfies Record<Role, readonly Project[]>
 

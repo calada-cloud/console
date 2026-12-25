@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import {
 	AppWindow,
 	Archive,
@@ -10,24 +9,18 @@ import {
 	Users,
 } from 'lucide-react'
 import { type ReactNode, useId } from 'react'
-import { CaladaMark } from '#/shared/ui/calada-mark'
 import type { Project } from '../domain/session'
 import { texts } from '../texts'
 import { NavLink } from './nav-link'
-import { WorkspaceSwitcher } from './workspace-switcher'
 
 interface NavigationProps {
 	readonly project: Project
-	readonly projects: readonly Project[]
-	readonly organizationProjects: readonly Project[]
 	readonly showInfrastructure: boolean
 	readonly account: ReactNode
 }
 
 export function Navigation({
 	project,
-	projects,
-	organizationProjects,
 	showInfrastructure,
 	account,
 }: NavigationProps) {
@@ -38,25 +31,7 @@ export function Navigation({
 			aria-label={texts.navigation}
 			className="flex min-h-full flex-col leading-[normal]"
 		>
-			<div className="flex flex-col gap-3.5 px-3 pt-4 pb-3">
-				<Link
-					to="/projets/$projet"
-					params={params}
-					aria-label={texts.homeLink}
-					className="flex items-center gap-[9px] self-start px-1.5"
-				>
-					<CaladaMark />
-					<span className="font-bold text-[18px] leading-none tracking-[-0.04em]">
-						{texts.productName}
-					</span>
-				</Link>
-				<WorkspaceSwitcher
-					project={project}
-					projects={projects}
-					organizationProjects={organizationProjects}
-				/>
-			</div>
-			<div className="flex flex-col gap-[22px] px-2.5 pt-1 pb-5">
+			<div className="flex flex-col gap-[22px] px-2.5 pt-3 pb-5">
 				<ul className="flex flex-col gap-px">
 					<li>
 						<NavLink to="/projets/$projet/creer" params={params} icon={Plus}>

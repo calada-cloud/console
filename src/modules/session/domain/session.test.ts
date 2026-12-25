@@ -3,9 +3,9 @@ import { Forbidden, NotFound } from '#/shared/domain/errors'
 import { organizationId, projectId, teamId } from '#/shared/domain/identifiers'
 import {
 	findProject,
-	firstProjectOfEachOrganization,
 	isInfra,
 	type Organization,
+	organizationsOf,
 	type Project,
 	projectsIn,
 	type Role,
@@ -57,10 +57,10 @@ describe('session', () => {
 		expect(() => findProject(sessionWith('infra'), 'other')).toThrow(NotFound)
 	})
 
-	it('keeps the first project of each organization', () => {
-		expect(firstProjectOfEachOrganization(sessionWith('infra'))).toEqual([
-			shop,
-			lab,
+	it('summarizes each organization once', () => {
+		expect(organizationsOf(sessionWith('infra'))).toEqual([
+			{ organization: north, firstProject: shop, projectCount: 2 },
+			{ organization: south, firstProject: lab, projectCount: 1 },
 		])
 	})
 

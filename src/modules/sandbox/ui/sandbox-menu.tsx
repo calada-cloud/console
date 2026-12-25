@@ -27,7 +27,7 @@ export function SandboxMenu({
 			<DropdownMenu.Trigger asChild>{children}</DropdownMenu.Trigger>
 
 			<DropdownMenu.Content
-				className={`${menuContent} w-[232px]`}
+				className={`${menuContent} w-[232px] origin-(--radix-dropdown-menu-content-transform-origin)`}
 				side="top"
 				sideOffset={6}
 			>

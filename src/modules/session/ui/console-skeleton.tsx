@@ -4,22 +4,25 @@ const navigationRows = ['a', 'b', 'c', 'd', 'e']
 
 export function ConsoleSkeleton() {
 	return (
-		<main className="min-h-screen lg:flex">
+		<main className="flex min-h-screen flex-col">
 			<span role="status" className="sr-only">
 				{texts.loading}
 			</span>
-			<div className="h-14 border-border border-b bg-rail lg:h-auto lg:w-[257px] lg:border-r lg:border-b-0">
-				<div className="hidden flex-col gap-3.5 px-3 pt-4 lg:flex">
-					<Block className="ml-1.5 h-6 w-24" />
-					<Block className="h-[46px]" />
+			<div className="flex h-14 items-center gap-4 border-border border-b bg-rail pl-[18px]">
+				<Block className="h-6 w-20" />
+				<Block className="h-6 w-24" />
+				<Block className="h-6 w-24" />
+			</div>
+			<div className="flex flex-1">
+				<div className="hidden w-[257px] flex-col gap-[17px] border-border border-r bg-rail px-5 pt-5 lg:flex">
 					{navigationRows.map((row) => (
 						<Block key={row} className="h-5" />
 					))}
 				</div>
-			</div>
-			<div className="mx-auto w-full max-w-[1120px] flex-1 px-[clamp(16px,3vw,36px)] pt-10">
-				<Block className="h-[31px] w-48" />
-				<Block className="mt-2.5 h-4 w-72 max-w-full" />
+				<div className="mx-auto w-full max-w-[1120px] flex-1 px-[clamp(16px,3vw,36px)] pt-10">
+					<Block className="h-[31px] w-48" />
+					<Block className="mt-2.5 h-4 w-72 max-w-full" />
+				</div>
 			</div>
 		</main>
 	)

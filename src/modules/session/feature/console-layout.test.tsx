@@ -7,6 +7,9 @@ import { renderApp } from '#/app/testing/render-app'
 const heading = (name: string) =>
 	screen.findByRole('heading', { level: 1, name })
 
+const mainNavigation = () =>
+	screen.getByRole('navigation', { name: 'Navigation principale' })
+
 describe('console layout', () => {
 	it('opens the current project from the root address', async () => {
 		const { router } = renderApp('/')
@@ -32,10 +35,9 @@ describe('console layout', () => {
 		await expect.poll(() => router.state.location.href).toBe(href)
 		await expect
 			.poll(() =>
-				within(screen.getByRole('navigation'))
+				within(mainNavigation())
 					.getAllByRole('link', { current: 'page' })
-					.map((link) => link.textContent)
-					.filter((text) => text !== 'Calada'),
+					.map((link) => link.textContent),
 			)
 			.toEqual([name])
 	})
@@ -78,7 +80,7 @@ describe('console layout', () => {
 		)
 		await expectAccessible()
 		await userEvent.click(
-			await screen.findByRole('menuitem', { name: 'Exemple Labo' }),
+			await screen.findByRole('link', { name: /Exemple Labo/ }),
 		)
 		await heading('Prototype')
 		expect(router.state.location.pathname).toBe('/projets/prototype')
@@ -86,20 +88,50 @@ describe('console layout', () => {
 		await userEvent.click(screen.getByRole('link', { name: 'Journal' }))
 		await heading('Journal')
 		expect(
-			screen.getByRole('button', { name: /Changer de projet.*Prototype/ }),
+			within(
+				screen.getByRole('navigation', { name: "Fil d'Ariane" }),
+			).getByText('Prototype'),
 		).toBeVisible()
 	})
 
-	it('lists only the projects of the current organization', async () => {
+	it('searches a project and opens the first result with the keyboard', async () => {
 		renderApp('/projets/boutique')
 
 		await userEvent.click(
 			await screen.findByRole('button', { name: /Changer de projet/ }),
 		)
-
+		const menu = await screen.findByRole('dialog', { name: 'Projets' })
 		expect(
-			(await screen.findAllByRole('menuitem')).map((item) => item.textContent),
-		).toEqual(['BoutiqueProduit web'])
+			within(menu)
+				.getAllByRole('link')
+				.map((link) => link.textContent),
+		).toEqual(['BoutiqueProduit web', 'VentesDonnées'])
+
+		await userEvent.keyboard('xyz')
+		expect(within(menu).getByRole('status')).toHaveTextContent(
+			'Aucun projet à ce nom.',
+		)
+		await userEvent.keyboard('{Backspace>3/}vent{Enter}')
+
+		await heading('Ventes')
+		expect(screen.queryByRole('dialog')).toBeNull()
+	})
+
+	it('moves through the results with the arrow keys', async () => {
+		renderApp('/projets/boutique')
+
+		await userEvent.click(
+			await screen.findByRole('button', { name: /Changer de projet/ }),
+		)
+		const links = await screen.findAllByRole('link', {
+			name: /Produit web|Données$/,
+		})
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+		expect(links.at(-1)).toHaveFocus()
+		await userEvent.keyboard('{ArrowDown}')
+		expect(screen.getByRole('textbox')).toHaveFocus()
+		await userEvent.keyboard('{Escape}')
+		expect(screen.queryByRole('dialog')).toBeNull()
 	})
 
 	it('shows a single organization without a switcher', async () => {
@@ -132,7 +164,7 @@ describe('console layout', () => {
 			renderApp(path)
 
 			await heading('Page introuvable')
-			expect(screen.getByRole('navigation')).toBeVisible()
+			expect(mainNavigation()).toBeVisible()
 		},
 	)
 

@@ -6,14 +6,15 @@ import type { SandboxPort } from '#/modules/sandbox/domain/sandbox.port'
 import { useSandbox } from '#/modules/sandbox/hooks/use-sandbox'
 import { SandboxMenu } from '#/modules/sandbox/ui/sandbox-menu'
 import {
-	firstProjectOfEachOrganization,
 	isInfra,
+	organizationsOf,
 	projectsIn,
 	type User,
 } from '../domain/session'
 import { useActiveProject } from '../hooks/use-active-project'
 import { useSession } from '../hooks/use-session'
 import { Account } from '../ui/account'
+import { Breadcrumb } from '../ui/breadcrumb'
 import { ConsoleFrame } from '../ui/console-frame'
 import { Navigation } from '../ui/navigation'
 
@@ -28,11 +29,16 @@ export function ConsoleLayout({ children }: { readonly children: ReactNode }) {
 	return (
 		<ConsoleFrame
 			location={location}
+			breadcrumb={
+				<Breadcrumb
+					project={project}
+					projects={projectsIn(session, project.organization)}
+					organizations={organizationsOf(session)}
+				/>
+			}
 			navigation={
 				<Navigation
 					project={project}
-					projects={projectsIn(session, project.organization)}
-					organizationProjects={firstProjectOfEachOrganization(session)}
 					showInfrastructure={isInfra(session)}
 					account={
 						sandbox ? (
