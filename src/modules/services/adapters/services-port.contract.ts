@@ -14,7 +14,7 @@ import {
 } from '../domain/create-service'
 import { StorageShrink } from '../domain/resize'
 import { availabilityOf } from '../domain/service'
-import { serviceKinds } from '../domain/service-kind'
+import { type ServiceKind, serviceKinds } from '../domain/service-kind'
 import type { ServicesPort } from '../domain/services.port'
 
 interface Fixture {
@@ -35,6 +35,7 @@ const request: CreateService = {
 export function describeServicesPort(
 	adapter: string,
 	createFixture: () => Fixture,
+	kinds: readonly ServiceKind[] = serviceKinds,
 ): void {
 	describe(`ServicesPort: ${adapter}`, () => {
 		it('lists the services of a project under unique names', async () => {
@@ -67,22 +68,19 @@ export function describeServicesPort(
 			).rejects.toThrow(NotFound)
 		})
 
-		it.each(serviceKinds)(
-			'creates a service of type %s that starts',
-			async (kind) => {
-				const { port, project } = createFixture()
+		it.each(kinds)('creates a service of type %s that starts', async (kind) => {
+			const { port, project } = createFixture()
 
-				const created = await port.create(project, { ...request, kind })
+			const created = await port.create(project, { ...request, kind })
 
-				expect(created).toMatchObject({
-					kind,
-					name: request.name,
-					resources: request.resources,
-				})
-				expect(availabilityOf(created)).toEqual({ state: 'starting' })
-				expect(await port.list(project)).toContainEqual(created)
-			},
-		)
+			expect(created).toMatchObject({
+				kind,
+				name: request.name,
+				resources: request.resources,
+			})
+			expect(availabilityOf(created)).toEqual({ state: 'starting' })
+			expect(await port.list(project)).toContainEqual(created)
+		})
 
 		it('refuses a name already used in the project', async () => {
 			const { port, project } = createFixture()
@@ -247,12 +245,8 @@ export function describeServicesPort(
 		it('lists the deleted services, the last deleted first', async () => {
 			const { port, project, database } = createFixture()
 			const files = serviceName('exports')
-			await port.create(project, {
-				kind: 'storage',
-				name: files,
-				resources: request.resources,
-				settings: {},
-			})
+			const kind = kinds.find((creatable) => creatable !== 'db') ?? 'db'
+			await port.create(project, { ...request, kind, name: files })
 			expect(await port.listDeleted(project)).toEqual([])
 
 			await port.delete(project, database)
@@ -260,7 +254,7 @@ export function describeServicesPort(
 
 			const deleted = await port.listDeleted(project)
 			expect(deleted).toMatchObject([
-				{ kind: 'storage', name: files },
+				{ kind, name: files },
 				{ kind: 'db', name: database },
 			])
 			for (const { deletedAt, recoverableUntil } of deleted)

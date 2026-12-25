@@ -44,6 +44,25 @@ describe('http client', () => {
 		expect(headers.get('Content-Type')).toBe('application/json')
 	})
 
+	it('sends a change that answers no body', async () => {
+		const { client, send } = clientAnswering(
+			async () => new Response(null, { status: 204 }),
+		)
+
+		await expect(
+			client.send({ method: 'DELETE', path: '/projects/boutique' }),
+		).resolves.toBeUndefined()
+		expect(send.mock.calls[0]?.[1]?.method).toBe('DELETE')
+	})
+
+	it('translates the errors of a change that answers no body', async () => {
+		const { client } = clientAnswering(failing(404, 'not_found'))
+
+		await expect(
+			client.send({ method: 'DELETE', path: '/projects/unknown' }),
+		).rejects.toThrow(NotFound)
+	})
+
 	it('ignores unknown fields', async () => {
 		const { client } = clientAnswering(async () =>
 			Response.json({ name: 'Boutique', added: true }),
