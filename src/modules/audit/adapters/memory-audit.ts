@@ -1,8 +1,8 @@
 import type { MemorySandbox } from '#/modules/sandbox/adapters/memory-sandbox'
 import { NotFound } from '#/shared/domain/errors'
-import { serviceName } from '#/shared/domain/identifiers'
+import { type ProjectId, serviceName } from '#/shared/domain/identifiers'
 import type { AuditPort } from '../domain/audit.port'
-import type { AuditEntry } from '../domain/audit-entry'
+import type { AuditEntry, ServiceChanged } from '../domain/audit-entry'
 
 function sampleEntries(
 	now: Date,
@@ -64,23 +64,38 @@ function sampleEntries(
 	}
 }
 
-interface Options {
-	readonly sandbox: Pick<MemorySandbox, 'respond'>
+export interface MemoryAudit extends AuditPort {
+	record(
+		project: ProjectId,
+		change: Pick<ServiceChanged, 'action' | 'service'>,
+	): void
 }
 
-export function createMemoryAudit({ sandbox }: Options): AuditPort {
-	const entriesByProject = sampleEntries(new Date())
+interface Options {
+	readonly sandbox: Pick<MemorySandbox, 'read' | 'respond'>
+}
+
+export function createMemoryAudit({ sandbox }: Options): MemoryAudit {
+	const entriesByProject = { ...sampleEntries(new Date()) }
+
+	const recent = (project: ProjectId) => {
+		const entries = entriesByProject[project]
+		if (!entries) throw new NotFound()
+		return entries
+	}
 
 	return {
 		recent: (project, signal) =>
-			sandbox.respond(
-				'audit.recent',
-				() => {
-					const entries = entriesByProject[project]
-					if (!entries) throw new NotFound()
-					return entries
-				},
-				signal,
-			),
+			sandbox.respond('audit.recent', () => recent(project), signal),
+		record: (project, change) => {
+			const { accounts, accountId } = sandbox.read()
+			const actor = accounts.find(({ id }) => id === accountId)?.name
+			if (!actor) throw new NotFound()
+			const entries = recent(project)
+			entriesByProject[project] = [
+				{ ...change, id: `evt_new_${entries.length}`, at: new Date(), actor },
+				...entries,
+			]
+		},
 	}
 }

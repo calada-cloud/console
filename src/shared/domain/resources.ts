@@ -47,6 +47,16 @@ export function addResources(a: Resources, b: Resources): Resources {
 	}
 }
 
+export function subtractResources(a: Resources, b: Resources): Resources {
+	return {
+		memory: a.memory - b.memory,
+		cpu: a.cpu - b.cpu,
+		storage: a.storage - b.storage,
+	}
+}
+
+export const noResources: Resources = { memory: 0, cpu: 0, storage: 0 }
+
 export function formatAmount(kind: ResourceKind, amount: number): string {
 	return numberFormat.format(rounded(kind, amount))
 }

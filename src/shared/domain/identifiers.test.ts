@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { organizationId, projectId, teamId } from './identifiers'
+import {
+	organizationId,
+	parseServiceName,
+	projectId,
+	teamId,
+} from './identifiers'
 
 describe.each([
 	['organization', organizationId],
@@ -19,4 +24,11 @@ describe.each([
 			expect(() => parse(value)).toThrow(TypeError)
 		},
 	)
+})
+
+describe('parseServiceName', () => {
+	it('keeps a valid name and ignores the others', () => {
+		expect(parseServiceName('commandes-db')).toBe('commandes-db')
+		expect(parseServiceName('Commandes db')).toBeUndefined()
+	})
 })

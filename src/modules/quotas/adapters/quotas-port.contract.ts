@@ -9,14 +9,19 @@ export function describeQuotasPort(
 	createFixture: () => { readonly port: QuotasPort; readonly team: TeamId },
 ): void {
 	describe(`QuotasPort: ${adapter}`, () => {
-		it.each(resourceKinds)('gives the limit and usage of %s', async (kind) => {
-			const { port, team } = createFixture()
+		it.each(resourceKinds)(
+			'gives the limit of %s and the services that use it',
+			async (kind) => {
+				const { port, team } = createFixture()
 
-			const { limit, used } = await port.get(team)
+				const { limit, used, consumers } = await port.get(team)
 
-			expect(limit[kind]).toBeGreaterThan(0)
-			expect(used[kind]).toBeGreaterThanOrEqual(0)
-		})
+				expect(limit[kind]).toBeGreaterThan(0)
+				expect(used[kind]).toBe(
+					consumers.reduce((sum, { resources }) => sum + resources[kind], 0),
+				)
+			},
+		)
 
 		it('refuses an unknown team', async () => {
 			await expect(createFixture().port.get(teamId('unknown'))).rejects.toThrow(

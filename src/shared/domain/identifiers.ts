@@ -34,3 +34,7 @@ export const teamId = (value: string): TeamId => identifier('team', value)
 
 export const serviceName = (value: string): ServiceName =>
 	identifier('service', value)
+
+export function parseServiceName(value: string): ServiceName | undefined {
+	return isIdentifier<'service'>(value) ? value : undefined
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatMoment, formatZonedMoment } from './moment'
+import { formatMoment, formatUtcHour, formatZonedMoment } from './moment'
 
 const now = new Date(2026, 11, 24, 14, 18, 30)
 
@@ -32,5 +32,14 @@ describe('formatZonedMoment', () => {
 		['2026-07-01T03:00:00Z', 'le 1 juil. à 05:00 UTC+2'],
 	])('writes %s as %s', (at, text) => {
 		expect(formatZonedMoment(new Date(at), now)).toBe(text)
+	})
+})
+
+describe('formatUtcHour', () => {
+	it.each([
+		['2026-12-24T14:18:30Z', 'à 04:00 UTC+1'],
+		['2026-07-01T14:18:30Z', 'à 05:00 UTC+2'],
+	])('writes 03:00 UTC on %s as %s', (day, text) => {
+		expect(formatUtcHour(3, new Date(day))).toBe(text)
 	})
 })

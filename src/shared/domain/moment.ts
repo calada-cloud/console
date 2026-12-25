@@ -27,10 +27,21 @@ export function formatMoment(at: Date, now: Date): string {
 
 /** For hours fixed by the platform in UTC. Under a day old, the hour is enough. */
 export function formatZonedMoment(at: Date, now: Date): string {
-	const hour = `à ${zonedTime.format(at)}`
+	const hour = formatZonedTime(at)
 	return now.getTime() - at.getTime() < day
 		? hour
 		: `le ${formatDay(at, now)} ${hour}`
+}
+
+/** The offset depends on the day: 03:00 UTC is 04:00 in winter and 05:00 in summer. */
+export function formatUtcHour(hour: number, day: Date): string {
+	const at = new Date(day)
+	at.setUTCHours(hour, 0, 0, 0)
+	return formatZonedTime(at)
+}
+
+function formatZonedTime(at: Date): string {
+	return `à ${zonedTime.format(at)}`
 }
 
 function formatDay(at: Date, now: Date): string {
