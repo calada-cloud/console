@@ -77,7 +77,7 @@ export function SearchList({
 			</form>
 			<div
 				ref={list}
-				className="max-h-[min(380px,60dvh)] overflow-y-auto peer-focus-within:[&>div:first-child_li:first-child>a]:bg-secondary"
+				className="max-h-[min(380px,60dvh)] overflow-y-auto peer-focus-within:[&>div:first-child_li:first-child>a]:bg-highlight"
 			>
 				{results.map(({ heading, entries }, index) => (
 					<div key={heading}>
@@ -94,7 +94,7 @@ export function SearchList({
 										{...link}
 										onClick={onOpenEntry}
 										onKeyDown={moveFocus}
-										className="-outline-offset-2 flex min-h-9 items-center gap-2.5 rounded-[8px] px-2.5 hover:bg-secondary focus-visible:bg-secondary"
+										className="-outline-offset-2 flex min-h-9 items-center gap-2.5 rounded-[8px] px-2.5 hover:bg-highlight focus-visible:bg-highlight"
 									>
 										{Icon && (
 											<Icon

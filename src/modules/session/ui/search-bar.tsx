@@ -28,7 +28,7 @@ export function SearchBar({
 		<Dialog.Root open={open} onOpenChange={setOpen}>
 			<Dialog.Trigger
 				aria-keyshortcuts="Meta+K Control+K"
-				className="squircle flex size-11 flex-none cursor-pointer items-center justify-center gap-2 rounded-[9px] text-subtle md:h-9 md:w-[260px] md:justify-start md:border md:border-input md:bg-white md:px-2.5 md:hover:border-subtle"
+				className="squircle flex size-11 flex-none cursor-pointer items-center justify-center gap-2 rounded-[9px] text-subtle md:h-9 md:w-[260px] md:justify-start md:border md:border-input md:bg-surface md:px-2.5 md:hover:border-subtle"
 			>
 				<Search className="size-5 flex-none md:size-[15px]" aria-hidden />
 				<span className="flex-1 text-left text-[14px] max-md:sr-only">
@@ -39,7 +39,7 @@ export function SearchBar({
 				</kbd>
 			</Dialog.Trigger>
 			<Dialog.Portal>
-				<Dialog.Overlay className="fixed inset-0 z-20 bg-foreground/40 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+				<Dialog.Overlay className="fixed inset-0 z-20 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
 				<Dialog.Content
 					aria-describedby={undefined}
 					className={`${menuContent} fixed top-[14vh] left-1/2 w-[calc(100%-32px)] max-w-lg -translate-x-1/2`}

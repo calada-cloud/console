@@ -27,7 +27,7 @@ export function ConsoleFrame({
 		<div className="min-h-screen">
 			<a
 				href="#contenu"
-				className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-30 focus:rounded-[9px] focus:bg-white focus:px-4 focus:py-2.5 focus:text-[14px]"
+				className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-30 focus:rounded-[9px] focus:bg-popover focus:px-4 focus:py-2.5 focus:text-[14px]"
 			>
 				{texts.skipToContent}
 			</a>
@@ -76,7 +76,7 @@ function MobilePanel({ location, children }: MobilePanelProps) {
 				<Menu size={20} aria-hidden />
 			</Dialog.Trigger>
 			<Dialog.Portal>
-				<Dialog.Overlay className="fixed inset-0 z-10 bg-foreground/40 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in lg:hidden" />
+				<Dialog.Overlay className="fixed inset-0 z-10 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in lg:hidden" />
 				<Dialog.Content
 					aria-describedby={undefined}
 					className="fixed inset-y-0 left-0 z-10 w-[288px] flex max-w-[85vw] flex-col overflow-y-auto bg-rail data-[state=closed]:animate-panel-out data-[state=open]:animate-panel-in lg:hidden"

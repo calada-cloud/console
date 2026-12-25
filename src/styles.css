@@ -7,14 +7,17 @@
 
 	--color-*: initial;
 	--color-transparent: transparent;
-	--color-white: #ffffff;
 
 	/* Fonds */
 	--color-background: #fafaf9;
 	--color-rail: #f7f7f5;
 	--color-tile: #f2f2ef;
+	--color-surface: #ffffff; /* cartes et champs */
+	--color-popover: #ffffff; /* menus et fenêtres */
+	--color-scrim: rgb(22 24 29 / 0.4); /* voile derrière une fenêtre */
 	--color-secondary: #f0f0ed; /* boutons secondaires, contrôles segmentés, survol */
 	--color-rail-accent: #eaeae6; /* menu actif */
+	--color-highlight: #f0f0ed; /* ligne visée dans un menu */
 	--color-track: #e3e3df; /* fond des jauges */
 	--color-track-strong: #dcdcd7; /* capacité encore à distribuer */
 
@@ -33,6 +36,7 @@
 
 	/* Actions et accent */
 	--color-action: #16181d;
+	--color-on-action: #ffffff;
 	--color-action-raised: #33363d; /* bouton posé sur un fond noir */
 	--color-on-action-muted: #c9cbd0;
 	--color-primary: #3d5df0;
@@ -54,7 +58,7 @@
 	--text-page-title--letter-spacing: -0.04em;
 	--text-page-title--font-weight: 600;
 
-	--shadow-raised: 0 1px 0 #e3e3df, 0 8px 18px rgb(22 24 29 / 0.06);
+	--shadow-raised: 0 1px 0 var(--raised-edge), 0 8px 18px var(--raised-blur);
 	--shadow-segment: 0 1px 2px rgb(22 24 29 / 0.12);
 
 	--animate-menu-in: menu-in 140ms cubic-bezier(0.2, 0, 0, 1);
@@ -102,6 +106,55 @@
 			opacity: 0;
 			transform: translateY(4px);
 		}
+	}
+}
+
+/* Le thème suit le réglage du système. */
+:root {
+	color-scheme: light dark;
+	--raised-edge: #e3e3df;
+	--raised-blur: rgb(22 24 29 / 0.06);
+
+	@media (prefers-color-scheme: dark) {
+		--color-background: #151513;
+		--color-rail: #181816;
+		--color-tile: #242421;
+		--color-surface: #1c1c1a;
+		--color-popover: #232320;
+		--color-scrim: rgb(0 0 0 / 0.6);
+		--color-secondary: #252522;
+		--color-rail-accent: #2a2a27;
+		--color-highlight: #31312d;
+		--color-track: #3a3a35;
+		--color-track-strong: #4a4a44;
+
+		--color-foreground: #ecece8;
+		--color-soft: #bdbdb6;
+		--color-subtle: #9c9c95;
+		--color-muted: #9c9c95;
+		--color-faint: #62666e;
+
+		--color-border: #2e2e2a;
+		--color-hairline: #262623;
+		--color-border-strong: #45453f;
+		--color-input: #75756e;
+
+		--color-action: #ecece8;
+		--color-on-action: #16181d;
+		--color-action-raised: #d5d5d0;
+		--color-on-action-muted: #5b606a;
+		--color-primary: #4964ee;
+		--color-primary-soft: color-mix(in srgb, #5b7cff 18%, #1c1c1a);
+		--color-link: #8aa2ff;
+
+		--color-success: #3fb76a;
+		--color-attention-ink: #e3b04b;
+		--color-attention-soft: color-mix(in srgb, #d49a2a 18%, #1c1c1a);
+		--color-danger: #e8737a;
+		--color-danger-ink: #f0959a;
+
+		--raised-edge: rgb(0 0 0 / 0.4);
+		--raised-blur: rgb(0 0 0 / 0.32);
 	}
 }
 

@@ -22,7 +22,7 @@ export function Breadcrumb({
 		<>
 			<span
 				aria-hidden
-				className="squircle flex size-6 flex-none items-center justify-center rounded-[6px] bg-foreground font-semibold text-[12px] text-white"
+				className="squircle flex size-6 flex-none items-center justify-center rounded-[6px] bg-action font-semibold text-[12px] text-on-action"
 			>
 				{organization.name.charAt(0)}
 			</span>
