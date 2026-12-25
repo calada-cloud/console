@@ -1,6 +1,7 @@
 import type { MemoryAudit } from '#/modules/audit/adapters/memory-audit'
 import type { MemorySandbox } from '#/modules/sandbox/adapters/memory-sandbox'
 import type { MemoryServiceStore } from '#/modules/services/adapters/memory-service-store'
+import type { Service } from '#/modules/services/domain/service'
 import type { MemoryDirectory } from '#/modules/teams/adapters/memory-directory'
 import { NotFound } from '#/shared/domain/errors'
 import type {
@@ -77,7 +78,7 @@ export interface MemoryQuotas extends QuotasPort {
 
 interface Options {
 	readonly sandbox: Pick<MemorySandbox, 'respond'>
-	readonly store: Pick<MemoryServiceStore, 'list'>
+	readonly store: Pick<MemoryServiceStore, 'list' | 'deleted'>
 	readonly directory: Pick<
 		MemoryDirectory,
 		'organizations' | 'organization' | 'teams' | 'team' | 'teamOf'
@@ -99,13 +100,23 @@ export function createMemoryQuotas({
 	const rules = new Map<TeamId, readonly Rule[]>()
 
 	const quotaOf = (id: TeamId): Quota => {
-		const consumers = directory.team(id).projects.flatMap(({ id: project }) =>
-			store.list(project).map(({ name, resources }) => ({
+		const consumersIn = (
+			project: ProjectId,
+			services: readonly Service[],
+			deleted: boolean,
+		) =>
+			services.map(({ name, resources }) => ({
 				project,
 				service: name,
+				deleted,
 				resources,
-			})),
-		)
+			}))
+		const consumers = directory
+			.team(id)
+			.projects.flatMap(({ id: project }) => [
+				...consumersIn(project, store.list(project), false),
+				...consumersIn(project, store.deleted(project), true),
+			])
 		const limit = limits.get(id)
 		if (!limit) throw new NotFound()
 		return {

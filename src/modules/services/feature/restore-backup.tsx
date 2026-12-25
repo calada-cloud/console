@@ -170,7 +170,7 @@ function RestoreForm({
 						value={state.value}
 						error={
 							restore.error instanceof NameTaken
-								? texts.errors.nameTaken
+								? texts.errors.nameTaken[restore.error.by]
 								: state.meta.errors[0]
 						}
 						onChange={handleChange}

@@ -138,10 +138,11 @@ function Blocked({ quota, kind, adjustableTeam }: BlockedProps) {
 					</h3>
 					<p className="mt-[3px] mb-2.5">
 						{largest
-							.map(({ service, resources }) =>
+							.map(({ service, resources, deleted }) =>
 								texts.effect.consumer(
 									service,
 									formatQuantity(kind, resources[kind]),
+									deleted,
 								),
 							)
 							.join(', ')}

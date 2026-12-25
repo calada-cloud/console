@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryPorts } from '#/app/container'
 import { createInstantSandbox } from '#/app/testing/instant-sandbox'
 import { NotFound } from '#/shared/domain/errors'
@@ -9,6 +9,7 @@ import {
 	teamId,
 } from '#/shared/domain/identifiers'
 import { noResources, parseResources } from '#/shared/domain/resources'
+import { TeamNotEmpty } from '../domain/team'
 import { describeTeamsPort } from './teams-port.contract'
 
 describeTeamsPort('memory', () => ({
@@ -123,6 +124,39 @@ describe('team deletion in memory', () => {
 			id: 'atelier-2',
 			projects: [{ id: 'plans-2', name: 'Plans' }],
 		})
+	})
+})
+
+describe('team with a deleted service in memory', () => {
+	afterEach(() => {
+		vi.useRealTimers()
+	})
+
+	it('is kept until the data is erased', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] })
+		const { teams, services } = createMemoryPorts(createInstantSandbox())
+		const { id, projects } = await teams.create({
+			name: 'Atelier',
+			organization: organizationId('exemple'),
+			project: 'Plans',
+			owner: 'marc.lefort',
+		})
+		const [project] = projects
+		if (!project) throw new Error('The team needs a project')
+		const name = serviceName('essai-db')
+		await services.create(project.id, {
+			kind: 'db',
+			name,
+			resources: parseResources({ memory: '1Gi', cpu: '1', storage: '1Gi' }),
+			settings: {},
+		})
+		await services.delete(project.id, name)
+
+		await expect(teams.delete(id)).rejects.toThrow(TeamNotEmpty)
+
+		vi.setSystemTime(Date.now() + 8 * 24 * 60 * 60_000)
+		await teams.delete(id)
+		await expect(teams.get(id)).rejects.toThrow(NotFound)
 	})
 })
 

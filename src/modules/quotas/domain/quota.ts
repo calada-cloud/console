@@ -18,6 +18,8 @@ import {
 export interface Consumer {
 	readonly project: ProjectId
 	readonly service: ServiceName
+	/** Its data still exists, so it still counts. */
+	readonly deleted: boolean
 	readonly resources: Resources
 }
 
@@ -85,6 +87,14 @@ export function blockingResource(
 	current?: Resources,
 ): ResourceKind | undefined {
 	return resourceKinds.find((kind) => missing(quota, added, kind, current) > 0)
+}
+
+export function serviceCount({ consumers }: Quota): number {
+	return consumers.filter(({ deleted }) => !deleted).length
+}
+
+export function deletedCount({ consumers }: Quota): number {
+	return consumers.filter(({ deleted }) => deleted).length
 }
 
 export function largestConsumers(

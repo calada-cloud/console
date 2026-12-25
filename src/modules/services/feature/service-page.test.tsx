@@ -228,7 +228,7 @@ describe('service page', () => {
 		const dialog = await openDialog('Supprimer la base')
 		expect(
 			dialog.getByText(
-				/récupérable pendant 7 jours\. boutique-api, envoi-mails et Léa Martin perdront leur accès\./,
+				/récupérable pendant 7 jours, et compte dans le quota jusque-là\. boutique-api, envoi-mails et Léa Martin perdront leur accès\./,
 			),
 		).toBeVisible()
 		const submit = dialog.getByRole('button', { name: 'Supprimer la base' })
@@ -257,6 +257,41 @@ describe('service page', () => {
 			params: { project: 'boutique', name: 'boutique-db' },
 		})
 		expect(await screen.findByText('Page introuvable')).toBeVisible()
+	})
+
+	it('says where a deleted database still counts', async () => {
+		const { router } = renderApp(page)
+		const dialog = await openDialog('Supprimer la base')
+		await userEvent.type(dialog.getByRole('textbox'), 'boutique-db')
+		await userEvent.click(
+			dialog.getByRole('button', { name: 'Supprimer la base' }),
+		)
+		await title('Bases de données')
+
+		await router.navigate({
+			to: '/organizations/$organization/teams/$team',
+			params: { organization: 'exemple', team: 'produit-web' },
+		})
+		expect(
+			await screen.findByText(
+				/Produit web a 5 services et 1 service supprimé dont les données existent encore\./,
+			),
+		).toBeVisible()
+		expect(screen.getByText(/5 membres, 1 projet, 5 services\./)).toBeVisible()
+
+		await router.navigate({
+			to: '/projects/$project/create/$service',
+			params: { project: 'boutique', service: 'db' },
+		})
+		const name = await screen.findByLabelText('Nom')
+		await userEvent.clear(name)
+		await userEvent.type(name, 'boutique-db')
+		await userEvent.click(await screen.findByRole('button', { name: /^Créer/ }))
+		expect(
+			await screen.findByText(
+				'Un service supprimé garde ce nom tant que ses données existent.',
+			),
+		).toBeVisible()
 	})
 
 	it('says when the database is not backed up and the last request refused', async () => {

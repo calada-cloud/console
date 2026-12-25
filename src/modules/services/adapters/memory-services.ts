@@ -18,6 +18,7 @@ import {
 import { StorageShrink } from '../domain/resize'
 import type { Condition, Database, Service } from '../domain/service'
 import type { ServiceDetails } from '../domain/service-details'
+import type { ServiceKind } from '../domain/service-kind'
 import type { ServicesPort } from '../domain/services.port'
 import type { MemoryServiceStore, StoredService } from './memory-service-store'
 
@@ -36,7 +37,9 @@ export function createMemoryServices({
 }: Options): ServicesPort {
 	const requireFreeName = (project: ProjectId, name: ServiceName) => {
 		if (store.list(project).some((service) => service.name === name))
-			throw new NameTaken()
+			throw new NameTaken('service')
+		if (store.deleted(project).some((service) => service.name === name))
+			throw new NameTaken('deleted-service')
 	}
 	const requireRule = (
 		project: ProjectId,
@@ -184,7 +187,7 @@ export function createMemoryServices({
 		delete: (project, name) =>
 			sandbox.respond('services.delete', () => {
 				const { service } = store.get(project, name)
-				store.remove(project, name)
+				store.remove(project, name, retainDaysOf(service.kind))
 				audit.recordIn(project, {
 					action: `${service.kind}.delete`,
 					outcome: 'allowed',
@@ -194,7 +197,7 @@ export function createMemoryServices({
 	}
 }
 
-const defaultRetainDays = 7
+const retainDaysOf = (kind: ServiceKind) => (kind === 'app' ? 0 : 7)
 
 function detailsOf({
 	service,
@@ -209,7 +212,7 @@ function detailsOf({
 		createdBy,
 		access,
 		backups,
-		retainDays: service.kind === 'app' ? 0 : defaultRetainDays,
+		retainDays: retainDaysOf(service.kind),
 		...(version && { version }),
 		...(compute && {
 			measured: { ...compute, storage: service.usage.storage },

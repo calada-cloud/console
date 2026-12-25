@@ -26,7 +26,7 @@ export class LastTeamOwner extends Error {
 	readonly kind = 'last-team-owner'
 }
 
-/** A team is deleted once its projects have no service left. */
+/** A team is deleted once its projects have no service left, not even the data of a deleted one. */
 export class TeamNotEmpty extends Error {
 	readonly kind = 'team-not-empty'
 }

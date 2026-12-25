@@ -1,6 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import { texts as platformTexts } from '#/modules/platform/texts'
-import { isNearLimit, type Quota } from '#/modules/quotas/domain/quota'
+import {
+	isNearLimit,
+	type Quota,
+	serviceCount,
+} from '#/modules/quotas/domain/quota'
 import { UsedOfLimit } from '#/modules/quotas/ui/used-of-limit'
 import type { Team } from '#/modules/teams/domain/team'
 import type { ProjectId } from '#/shared/domain/identifiers'
@@ -53,7 +57,7 @@ export function TeamsList({
 						</h3>
 						<p className="mt-0.5 text-[13px] text-muted">
 							{texts.memberCount(team.members.length)},{' '}
-							{texts.serviceCount(quota.consumers.length)}
+							{texts.serviceCount(serviceCount(quota))}
 						</p>
 						<ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[13px]">
 							{team.projects.map(({ id, name }) => (

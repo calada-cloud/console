@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import {
 	isNearLimit,
 	type Quota,
+	serviceCount,
 	totalQuota,
 } from '#/modules/quotas/domain/quota'
 import { UsedOfLimit } from '#/modules/quotas/ui/used-of-limit'
@@ -74,7 +75,7 @@ export function TeamsTable({ rows }: TeamsTableProps) {
 											</span>
 										</th>
 										<td className={cell}>{team.members.length}</td>
-										<td className={cell}>{quota.consumers.length}</td>
+										<td className={cell}>{serviceCount(quota)}</td>
 										{resourceKinds.map((kind) => (
 											<td key={kind} className={cell}>
 												<UsedOfLimit
@@ -111,7 +112,7 @@ function TotalRow({ rows }: { readonly rows: readonly TeamRow[] }) {
 				{texts.teams.total}
 			</th>
 			<td className={strong}>{count(({ team }) => team.members.length)}</td>
-			<td className={strong}>{count(({ quota }) => quota.consumers.length)}</td>
+			<td className={strong}>{count(({ quota }) => serviceCount(quota))}</td>
 			{resourceKinds.map((kind) => (
 				<td key={kind} className={strong}>
 					{formatAmount(kind, used[kind])} / {formatAmount(kind, limit[kind])}

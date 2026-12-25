@@ -1,6 +1,7 @@
 import type { ResourceKind } from '#/shared/domain/resources'
 import { ofName } from '#/shared/domain/text'
 import type { AccessRole, Beneficiary } from './domain/access'
+import type { NameTaken } from './domain/create-service'
 import type { ServiceKind } from './domain/service-kind'
 
 const kinds = {
@@ -174,7 +175,7 @@ export const texts = {
 	deletion: {
 		title: (service: string) => `Supprimer ${service} ?`,
 		recoverable: (deleted: string, days: number) =>
-			`${deleted} reste récupérable pendant ${days} jours.`,
+			`${deleted} reste récupérable pendant ${days} jours, et compte dans le quota jusque-là.`,
 		final: (deleted: string) => `${deleted} ne peut pas être récupérée.`,
 		loseAccess: (names: string, plural: boolean) =>
 			`${names} ${plural ? 'perdront leur accès' : 'perdra son accès'}.`,
@@ -188,7 +189,11 @@ export const texts = {
 		nameMissing: 'Donne un nom au service.',
 		nameInvalid:
 			'Utilise des minuscules sans accent, des chiffres et des tirets, 63 caractères au plus. Commence et finis par une lettre ou un chiffre.',
-		nameTaken: 'Ce nom est déjà pris dans ce projet.',
+		nameTaken: {
+			service: 'Ce nom est déjà pris dans ce projet.',
+			'deleted-service':
+				'Un service supprimé garde ce nom tant que ses données existent.',
+		} satisfies Record<NameTaken['by'], string>,
 		notCreated: "Le service n'a pas été créé.",
 		quotaExceeded: "Le quota de l'équipe a changé et ne suffit plus.",
 		maximumExceeded: "La demande dépasse la limite fixée pour l'équipe.",

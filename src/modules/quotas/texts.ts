@@ -89,7 +89,8 @@ export const texts = {
 		total: (quantity: string, limit: string) => `${quantity} sur ${limit}`,
 		legend: 'Gris : déjà utilisé. Couleur : ce service.',
 		largest: 'Ce qui prend la place',
-		consumer: (service: string, quantity: string) => `${service} ${quantity}`,
+		consumer: (service: string, quantity: string, deleted: boolean) =>
+			`${service} ${quantity}${deleted ? ' (supprimé, données gardées)' : ''}`,
 		contact:
 			"Un responsable de l'organisation ou l'équipe infra peut augmenter ce quota.",
 	},

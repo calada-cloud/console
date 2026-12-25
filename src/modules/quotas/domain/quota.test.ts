@@ -13,6 +13,7 @@ import {
 import {
 	addedShare,
 	blockingResource,
+	deletedCount,
 	distributionOf,
 	isNearLimit,
 	largestConsumers,
@@ -21,6 +22,7 @@ import {
 	type OrganizationQuota,
 	type Quota,
 	remaining,
+	serviceCount,
 	sharedOut,
 	startingLimit,
 	steppedLimit,
@@ -38,6 +40,7 @@ const consumer = (
 ) => ({
 	project: boutique,
 	service: serviceName(name),
+	deleted: false,
 	resources: parseResources(quantities),
 })
 
@@ -112,6 +115,19 @@ describe('resizing a service', () => {
 		expect(blockingResource(quota, current, current)).toBeUndefined()
 		expect(blockingResource(quota, smaller, current)).toBeUndefined()
 		expect(blockingResource(quota, larger, current)).toBe('cpu')
+	})
+})
+
+describe('counting the services', () => {
+	it('sets apart the deleted ones, which still count in the quota', () => {
+		const old = {
+			...consumer('stats-db', { memory: '2Gi', cpu: '1', storage: '0' }),
+			deleted: true,
+		}
+		const withDeleted = { ...quota, consumers: [...quota.consumers, old] }
+
+		expect(serviceCount(withDeleted)).toBe(5)
+		expect(deletedCount(withDeleted)).toBe(1)
 	})
 })
 

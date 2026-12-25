@@ -30,7 +30,7 @@ interface Options {
 	readonly quotas: Pick<MemoryQuotas, 'open'>
 	readonly store: Pick<
 		MemoryServiceStore,
-		'list' | 'addProject' | 'removeProject'
+		'list' | 'deleted' | 'addProject' | 'removeProject'
 	>
 	readonly audit: Pick<MemoryAudit, 'record'>
 }
@@ -158,7 +158,11 @@ export function createMemoryTeams({
 		delete: (id) =>
 			sandbox.respond('teams.delete', () => {
 				const team = directory.team(id)
-				if (team.projects.some((project) => store.list(project.id).length > 0))
+				if (
+					team.projects.some(
+						({ id }) => store.list(id).length + store.deleted(id).length > 0,
+					)
+				)
 					throw new TeamNotEmpty()
 				directory.remove(id)
 				for (const project of team.projects) store.removeProject(project.id)

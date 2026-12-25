@@ -12,6 +12,11 @@ export interface CreateService {
 
 export class NameTaken extends Error {
 	readonly kind = 'name-taken'
+
+	/** A deleted service keeps its name as long as its data exists. */
+	constructor(readonly by: 'service' | 'deleted-service') {
+		super()
+	}
 }
 
 export class QuotaExceeded extends Error {

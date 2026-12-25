@@ -33,8 +33,17 @@ export const texts = {
 		viewer: 'Lecture',
 	} satisfies Record<MemberRole, string>,
 	deletion: {
-		notEmpty: (team: string, services: number) =>
-			`Seule une équipe sans service peut être supprimée. ${team} a ${counted(services, 'service', 'services')}.`,
+		notEmpty: (team: string, services: number, deleted: number) =>
+			`Seule une équipe sans service peut être supprimée. ${team} a ${list.format(
+				[
+					...(services > 0 ? [counted(services, 'service', 'services')] : []),
+					...(deleted > 0
+						? [
+								`${counted(deleted, 'service supprimé', 'services supprimés')} dont les données existent encore`,
+							]
+						: []),
+				],
+			)}.`,
 		final: 'Une équipe supprimée ne peut pas être récupérée.',
 		title: (team: string) => `Supprimer ${team} ?`,
 		consequence: (
@@ -54,7 +63,8 @@ export const texts = {
 			].join(' '),
 		submit: "Supprimer l'équipe",
 		pending: 'Suppression…',
-		refused: "Un service vient d'y être créé. L'équipe n'a pas été supprimée.",
+		refused:
+			"Elle a maintenant un service, ou les données d'un service supprimé. L'équipe n'a pas été supprimée.",
 		failed: "L'équipe n'a pas été supprimée. Réessaie.",
 	},
 	add: {

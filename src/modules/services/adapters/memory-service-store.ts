@@ -23,7 +23,10 @@ export interface MemoryServiceStore {
 		stored: Pick<StoredService, 'service' | 'createdBy' | 'version'>,
 	): void
 	replace(project: ProjectId, name: ServiceName, stored: StoredService): void
-	remove(project: ProjectId, name: ServiceName): void
+	/** Its data stays for this number of days. */
+	remove(project: ProjectId, name: ServiceName, retainDays: number): void
+	/** The deleted services whose data still exists. */
+	deleted(project: ProjectId): readonly Service[]
 	addProject(project: ProjectId): void
 	removeProject(project: ProjectId): void
 	/** Takes back what a person was given on the services of a project. */
@@ -31,11 +34,18 @@ export interface MemoryServiceStore {
 }
 
 const startupTime = 15_000
+const day = 24 * 60 * 60_000
+
+interface DeletedService {
+	readonly service: Service
+	readonly eraseAt: number
+}
 
 export function createMemoryServiceStore(): MemoryServiceStore {
 	const servicesByProject: Record<string, readonly StoredService[]> = {
 		...sampleServices(new Date()),
 	}
+	const deletedByProject = new Map<ProjectId, readonly DeletedService[]>()
 
 	const all = (project: ProjectId) => {
 		const services = servicesByProject[project]
@@ -47,6 +57,11 @@ export function createMemoryServiceStore(): MemoryServiceStore {
 		if (!stored) throw new NotFound()
 		return stored
 	}
+
+	const deleted = (project: ProjectId) =>
+		(deletedByProject.get(project) ?? []).filter(
+			({ eraseAt }) => eraseAt > Date.now(),
+		)
 
 	return {
 		list: (project) => all(project).map(({ service }) => service),
@@ -74,17 +89,23 @@ export function createMemoryServiceStore(): MemoryServiceStore {
 				stored.service.name === replaced.service.name ? replacement : stored,
 			)
 		},
-		remove: (project, name) => {
+		remove: (project, name, retainDays) => {
 			const removed = get(project, name)
+			deletedByProject.set(project, [
+				...deleted(project),
+				{ service: removed.service, eraseAt: Date.now() + retainDays * day },
+			])
 			servicesByProject[project] = all(project).filter(
 				({ service }) => service.name !== removed.service.name,
 			)
 		},
+		deleted: (project) => deleted(project).map(({ service }) => service),
 		addProject: (project) => {
 			servicesByProject[project] = []
 		},
 		removeProject: (project) => {
 			delete servicesByProject[project]
+			deletedByProject.delete(project)
 		},
 		removeAccess: (project, person) => {
 			servicesByProject[project] = all(project).map((stored) => ({

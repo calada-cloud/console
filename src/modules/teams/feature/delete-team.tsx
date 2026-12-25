@@ -1,4 +1,9 @@
 import { useNavigate } from '@tanstack/react-router'
+import {
+	deletedCount,
+	type Quota,
+	serviceCount,
+} from '#/modules/quotas/domain/quota'
 import { button } from '#/shared/ui/button-styles'
 import { ConfirmForm } from '#/shared/ui/confirm-form'
 import { Dialog } from '#/shared/ui/dialog'
@@ -8,18 +13,21 @@ import { texts } from '../texts'
 
 interface DeleteTeamProps {
 	readonly team: Team
-	readonly serviceCount: number
+	readonly quota: Quota
 }
 
-export function DeleteTeam({ team, serviceCount }: DeleteTeamProps) {
+export function DeleteTeam({ team, quota }: DeleteTeamProps) {
+	const services = serviceCount(quota)
+	const deleted = deletedCount(quota)
+	const isEmpty = services + deleted === 0
 	return (
 		<footer className="flex flex-wrap items-center justify-between gap-3 border-border border-t pt-5">
 			<p className="text-[14px] text-muted">
-				{serviceCount > 0
-					? texts.deletion.notEmpty(team.name, serviceCount)
-					: texts.deletion.final}
+				{isEmpty
+					? texts.deletion.final
+					: texts.deletion.notEmpty(team.name, services, deleted)}
 			</p>
-			{serviceCount === 0 && (
+			{isEmpty && (
 				<Dialog
 					trigger={
 						<button

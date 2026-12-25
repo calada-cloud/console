@@ -72,7 +72,45 @@ describe('creation in memory', () => {
 			state: 'missing',
 		})
 	})
-	it('gives back the quota and records each change', async () => {
+
+	it('keeps the quota and the name of a deleted database until its data is erased', async () => {
+		const { services, quotas } = createMemoryPorts(createInstantSandbox())
+		const team = teamId('produit-web')
+		const database = serviceName('boutique-db')
+		const { used, consumers } = await quotas.get(team)
+
+		await services.delete(boutique, database)
+
+		const after = await quotas.get(team)
+		expect(after.used).toEqual(used)
+		expect(after.consumers).toHaveLength(consumers.length)
+		expect(after.consumers).toContainEqual(
+			expect.objectContaining({ service: database, deleted: true }),
+		)
+		await expect(
+			services.create(boutique, { ...request, name: database }),
+		).rejects.toMatchObject({ kind: 'name-taken', by: 'deleted-service' })
+
+		vi.setSystemTime(Date.now() + 8 * 24 * 60 * 60_000)
+		expect((await quotas.get(team)).consumers).toHaveLength(
+			consumers.length - 1,
+		)
+		await services.create(boutique, { ...request, name: database })
+	})
+
+	it('gives back the quota of a deleted application at once', async () => {
+		const { services, quotas } = createMemoryPorts(createInstantSandbox())
+		const team = teamId('produit-web')
+		const { consumers } = await quotas.get(team)
+
+		await services.delete(boutique, serviceName('boutique-web'))
+
+		expect((await quotas.get(team)).consumers).toHaveLength(
+			consumers.length - 1,
+		)
+	})
+
+	it('records each change', async () => {
 		const { services, quotas, audit } = createMemoryPorts(
 			createInstantSandbox(),
 		)
@@ -87,9 +125,6 @@ describe('creation in memory', () => {
 			parseResources({ memory: '16Gi', cpu: '8', storage: '190Gi' }),
 		)
 		await services.delete(boutique, database)
-		expect((await quotas.get(teamId('produit-web'))).used).toEqual(
-			parseResources({ memory: '12Gi', cpu: '6', storage: '140Gi' }),
-		)
 		expect(
 			(await audit.recent(boutique)).slice(0, 2).map(({ action }) => action),
 		).toEqual(['db.delete', 'db.resize'])

@@ -1,4 +1,4 @@
-import { toDistribute } from '#/modules/quotas/domain/quota'
+import { serviceCount, toDistribute } from '#/modules/quotas/domain/quota'
 import { limitedCount } from '#/modules/quotas/domain/rules'
 import { RulesEditor } from '#/modules/quotas/feature/rules-editor'
 import { TeamQuotaEditor } from '#/modules/quotas/feature/team-quota-editor'
@@ -54,7 +54,7 @@ export function TeamPage({ id }: { readonly id: TeamId }) {
 						{texts.summary(
 							members.length,
 							projects.length,
-							quota.data?.consumers.length,
+							quota.data && serviceCount(quota.data),
 						)}{' '}
 						{rules.data && (
 							<span className="text-foreground">
@@ -83,9 +83,7 @@ export function TeamPage({ id }: { readonly id: TeamId }) {
 				</Loadable>
 			</Section>
 			<TeamMembers key={id} team={team} />
-			{quota.data && (
-				<DeleteTeam team={team} serviceCount={quota.data.consumers.length} />
-			)}
+			{quota.data && <DeleteTeam team={team} quota={quota.data} />}
 		</Page>
 	)
 }

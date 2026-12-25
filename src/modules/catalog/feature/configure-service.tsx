@@ -147,7 +147,7 @@ export function ConfigureService({ project, entry }: ConfigureServiceProps) {
 									value={state.value}
 									error={
 										create.error instanceof NameTaken
-											? serviceTexts.errors.nameTaken
+											? serviceTexts.errors.nameTaken[create.error.by]
 											: state.meta.errors[0]
 									}
 									onChange={handleChange}
