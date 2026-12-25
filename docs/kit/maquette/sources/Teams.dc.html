@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Équipes et quotas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#FAFAF9}
+a{color:#2B47D1;text-decoration:none}a:hover{color:#16181D}
+button:focus-visible{outline:2px solid #3D5DF0;outline-offset:2px}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #FAFAF9; color: #16181D; font-family: Inter, system-ui, sans-serif; letter-spacing: -0.01em; display: flex; flex-wrap: wrap; align-items: stretch">
+  <dc-import name="Nav" page="Équipes et quotas" hint-size="256px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0">
+    <div style="width: 100%; max-width: 1120px; margin: 0 auto; padding: 40px clamp(16px, 3vw, 36px) 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 32px">
+      <header style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 20px">
+        <div style="min-width: 0">
+          <h1 style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 600; letter-spacing: -0.04em">Produit web</h1>
+          <p style="margin: 6px 0 0; font-size: 14px; color: #6B6F76">5 membres, 1 projet, 6 services. <span style="color: #16181D">L'équipe est libre dans son quota.</span></p>
+        </div>
+        <button type="button" style="min-height: 36px; padding: 0 18px; border: none; border-radius: 11px; corner-shape: squircle; background: #16181D; color: #FFFFFF; font: 500 14px Inter, sans-serif; cursor: pointer">Créer une équipe</button>
+      </header>
+
+      <section aria-labelledby="q-h">
+        <h2 id="q-h" style="margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.025em">Quota <span style="font-weight: 400; color: #6B6F76; margin-left: 6px">Ce que l'équipe peut utiliser en tout.</span></h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin-top: 14px">
+          <sc-for list="{{quotas}}" as="q" hint-placeholder-count="3">
+            <div style="padding: 13px 14px; border-radius: 11px; corner-shape: squircle; background: #F2F2EF">
+              <div style="font-size: 14px; font-weight: 500">{{q.label}}</div>
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px">
+                <button type="button" onClick="{{q.less}}" aria-label="{{q.lessLabel}}" style="flex: none; width: 32px; height: 32px; border: none; border-radius: 8px; corner-shape: squircle; background: #FFFFFF; color: #16181D; font: 500 20px Inter, sans-serif; cursor: pointer">−</button>
+                <span aria-live="polite" style="font-size: 18px; font-weight: 600; letter-spacing: -0.03em; white-space: nowrap; font-variant-numeric: tabular-nums">{{q.value}}</span>
+                <button type="button" onClick="{{q.more}}" aria-label="{{q.moreLabel}}" style="flex: none; width: 32px; height: 32px; border: none; border-radius: 8px; corner-shape: squircle; background: #FFFFFF; color: #16181D; font: 500 20px Inter, sans-serif; cursor: pointer">+</button>
+              </div>
+              <div aria-hidden="true" style="height: 6px; border-radius: 3px; background: #FFFFFF; margin-top: 10px; overflow: hidden"><div style="height: 100%; width: {{q.pct}}; background: #16181D"></div></div>
+              <div style="font-size: 13px; color: #5F636A; margin-top: 8px">{{q.sub}}</div>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+
+      <section aria-labelledby="r-h">
+        <h2 id="r-h" style="margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.025em">Règles <span style="font-weight: 400; color: #6B6F76; margin-left: 6px">Ce que chacun peut créer seul.</span></h2>
+        <ul style="margin: 10px 0 0; padding: 0; list-style: none; border-top: 1px solid #E8E8E4">
+          <sc-for list="{{rules}}" as="r" hint-placeholder-count="3">
+            <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 9px 0; border-bottom: 1px solid #E8E8E4">
+              <span aria-hidden="true" style="flex: none; width: 34px; height: 34px; border-radius: 7px; background: #F2F2EF; display: flex; align-items: center; justify-content: center"><dc-import name="PixelIcon" kind="{{r.kind}}" size="24" hint-size="24px,24px"></dc-import></span>
+              <span style="flex: 1 1 260px; min-width: 0"><span style="display: block; font-size: 14px; font-weight: 500">{{r.label}}</span><span style="display: block; font-size: 13px; color: #6B6F76; margin-top: 2px">{{r.sub}}</span></span>
+              <span role="group" aria-label="{{r.label}}" style="display: flex; padding: 3px; border-radius: 11px; background: #EAEAE6">
+                <sc-for list="{{r.modes}}" as="m" hint-placeholder-count="2"><button type="button" aria-pressed="{{m.on}}" onClick="{{m.pick}}" style="min-height: 30px; padding: 0 12px; border: none; border-radius: 9px; background: {{m.bg}}; box-shadow: {{m.shadow}}; color: #16181D; font: 500 14px Inter, sans-serif; cursor: pointer">{{m.label}}</button></sc-for>
+              </span>
+            </li>
+          </sc-for>
+          <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 9px 0; border-bottom: 1px solid #E8E8E4">
+            <span aria-hidden="true" style="flex: none; width: 34px; height: 34px; border-radius: 7px; border: 1px dashed #A9ACB1; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #5F636A"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"></path></svg></span>
+            <span style="flex: 1 1 260px; min-width: 0"><span style="display: block; font-size: 14px; font-weight: 500">GPU</span><span style="display: block; font-size: 13px; color: #6B6F76; margin-top: 2px">Sur demande, pour une durée fixée. L'équipe infra accepte ou refuse.</span></span>
+            <span style="padding: 6px 12px; border-radius: 8px; background: #F0F0ED; font-size: 13px; color: #5F636A">Plus tard</span>
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="m-h">
+        <h2 id="m-h" style="margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.025em">Membres</h2>
+        <div style="overflow-x: auto; margin-top: 8px">
+          <table class="t" style="width: 100%; min-width: 560px; font-size: 14px; text-align: left">
+            <thead><tr>
+              <th scope="col" style="width: 34%; padding: 12px 12px 12px 0; font-size: 13px; font-weight: 500; color: #6B6F76; border-bottom: 1px solid #E8E8E4">Nom</th>
+              <th scope="col" style="width: 22%; padding: 12px; font-size: 13px; font-weight: 500; color: #6B6F76; border-bottom: 1px solid #E8E8E4">Rôle</th>
+              <th scope="col" style="width: 44%; padding: 12px 0 12px 12px; font-size: 13px; font-weight: 500; color: #6B6F76; border-bottom: 1px solid #E8E8E4">Ce qu'il peut faire</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row" style="padding: 9px 12px 9px 0; font-weight: 500; border-bottom: 1px solid #E8E8E4">Karim Haddad</th><td style="padding: 9px 12px; border-bottom: 1px solid #E8E8E4">Responsable</td><td style="padding: 9px 0 9px 12px; color: #5F636A; border-bottom: 1px solid #E8E8E4">Tout, et inviter des membres</td></tr>
+              <tr><th scope="row" style="padding: 9px 12px 9px 0; font-weight: 500; border-bottom: 1px solid #E8E8E4">Léa Martin</th><td style="padding: 9px 12px; border-bottom: 1px solid #E8E8E4">Développeuse</td><td style="padding: 9px 0 9px 12px; color: #5F636A; border-bottom: 1px solid #E8E8E4">Créer, modifier, supprimer des services</td></tr>
+              <tr><th scope="row" style="padding: 9px 12px 9px 0; font-weight: 500; border-bottom: 1px solid #E8E8E4">Tom Nguyen</th><td style="padding: 9px 12px; border-bottom: 1px solid #E8E8E4">Développeur</td><td style="padding: 9px 0 9px 12px; color: #5F636A; border-bottom: 1px solid #E8E8E4">Créer, modifier, supprimer des services</td></tr>
+              <tr><th scope="row" style="padding: 9px 12px 9px 0; font-weight: 500; border-bottom: 1px solid #E8E8E4">Inès Robert</th><td style="padding: 9px 12px; border-bottom: 1px solid #E8E8E4">Développeuse</td><td style="padding: 9px 0 9px 12px; color: #5F636A; border-bottom: 1px solid #E8E8E4">Créer, modifier, supprimer des services</td></tr>
+              <tr><th scope="row" style="padding: 9px 12px 9px 0; font-weight: 500; border-bottom: 1px solid #E8E8E4">Paul Girard</th><td style="padding: 9px 12px; border-bottom: 1px solid #E8E8E4">Lecteur</td><td style="padding: 9px 0 9px 12px; color: #5F636A; border-bottom: 1px solid #E8E8E4">Voir sans modifier</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { mem: 32, cpu: 16, disk: 500, db: 'lim', storage: 'free', app: 'free' }; }
+  renderVals() {
+    const Q = [['mem', 'Mémoire', 'Go', 20, 4, 192], ['cpu', 'Processeur', 'cœurs', 10, 2, 40], ['disk', 'Disque', 'Go', 180, 100, 10000]];
+    const R = [
+      ['db', 'Bases de données', 'Libre dans le quota', '16 Go de mémoire au maximum par base'],
+      ['storage', 'Stockage de fichiers', 'Libre dans le quota', '200 Go au maximum par espace'],
+      ['app', 'Applications', 'Libre dans le quota', '8 Go de mémoire au maximum par application']
+    ];
+    return {
+      quotas: Q.map(([k, label, unit, used, step, max]) => { const v = this.state[k]; return {
+        label, value: v.toLocaleString('fr-FR') + ' ' + unit, pct: Math.min(100, used / v * 100) + '%', sub: used + ' ' + unit + ' utilisés, ' + (v - used).toLocaleString('fr-FR') + ' libres',
+        lessLabel: 'Réduire, ' + label, moreLabel: 'Augmenter, ' + label,
+        less: () => this.setState({ [k]: v - step >= used ? v - step : v }), more: () => this.setState({ [k]: Math.min(max, v + step) }) }; }),
+      rules: R.map(([k, label, free, lim]) => ({ kind: k, label, sub: this.state[k] === 'free' ? free : lim,
+        modes: [['free', 'Libre'], ['lim', 'Limité']].map(([id, l]) => { const on = this.state[k] === id; return { label: l, on: on ? 'true' : 'false', bg: on ? '#FFFFFF' : 'transparent', shadow: on ? '0 1px 2px rgba(22,24,29,0.12)' : 'none', pick: () => this.setState({ [k]: id }) }; }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Journal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#FAFAF9}
+a{color:#2B47D1;text-decoration:none}a:hover{color:#16181D}
+button:focus-visible,input:focus-visible{outline:2px solid #3D5DF0;outline-offset:-2px}
+.row:hover,.facet:hover{background:#F2F2EF!important}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #FAFAF9; color: #16181D; font-family: Inter, system-ui, sans-serif; letter-spacing: -0.01em; display: flex; flex-wrap: wrap; align-items: stretch">
+  <dc-import name="Nav" page="Journal" hint-size="256px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0">
+    <div style="padding: 24px clamp(16px, 2vw, 24px) 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+
+      <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px">
+        <h1 style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 600; letter-spacing: -0.04em">Journal</h1>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button type="button" aria-pressed="{{liveOn}}" onClick="{{toggleLive}}" style="display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 12px; border: 1px solid {{liveBorder}}; border-radius: 8px; background: {{liveBg}}; color: #16181D; font: 500 13px Inter, sans-serif; cursor: pointer"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: {{liveDot}}"></span>En direct</button>
+          <button type="button" style="min-height: 34px; padding: 0 12px; border: 1px solid #D5D5D0; border-radius: 8px; background: #FFFFFF; color: #16181D; font: 500 13px Inter, sans-serif; cursor: pointer">Créer une alerte</button>
+          <button type="button" style="min-height: 34px; padding: 0 12px; border: 1px solid #D5D5D0; border-radius: 8px; background: #FFFFFF; color: #16181D; font: 500 13px Inter, sans-serif; cursor: pointer">Exporter</button>
+        </div>
+      </header>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <div style="flex: 1 1 380px; min-width: 0; display: flex; align-items: center; gap: 10px; height: 38px; box-sizing: border-box; padding: 0 6px 0 12px; border: 1px solid #84888F; border-radius: 9px; background: #FFFFFF">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5F636A" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+          <input aria-label="Requête" value="{{query}}" onChange="{{setQuery}}" spellcheck="false" autocomplete="off" placeholder="equipe:&quot;Produit web&quot; action:db.connect" style="flex: 1; min-width: 0; height: 100%; border: none; outline-offset: 2px; background: transparent; color: #16181D; font: 400 13px 'JetBrains Mono', monospace; letter-spacing: 0">
+          <sc-if value="{{hasQuery}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{clear}}" style="flex: none; min-height: 28px; padding: 0 10px; border: none; border-radius: 6px; background: #F0F0ED; color: #16181D; font: 500 13px Inter, sans-serif; cursor: pointer">Effacer</button></sc-if>
+        </div>
+        <div role="group" aria-label="Période" style="display: flex; padding: 3px; border-radius: 9px; background: #EAEAE6">
+          <sc-for list="{{ranges}}" as="r" hint-placeholder-count="4"><button type="button" aria-pressed="{{r.on}}" onClick="{{r.pick}}" style="min-height: 32px; padding: 0 11px; border: none; border-radius: 7px; background: {{r.bg}}; box-shadow: {{r.shadow}}; color: #16181D; font: 500 13px Inter, sans-serif; cursor: pointer">{{r.label}}</button></sc-for>
+        </div>
+      </div>
+
+      <section aria-label="Chronologie" style="padding: 11px 14px 9px; border: 1px solid #E8E8E4; border-radius: 11px; background: #FFFFFF">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: 13px"><span aria-live="polite" style="font-weight: 600; font-variant-numeric: tabular-nums">{{total}}</span><span style="display: flex; gap: 14px; color: #5F636A"><sc-for list="{{legend}}" as="l" hint-placeholder-count="3"><span style="display: inline-flex; align-items: center; gap: 5px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 2px; background: {{l.c}}"></span>{{l.label}} <span style="font-variant-numeric: tabular-nums">{{l.n}}</span></span></sc-for></span></div>
+        <div role="img" aria-label="{{chartLabel}}" style="display: flex; align-items: flex-end; gap: 2px; height: 48px; margin-top: 9px; border-bottom: 1px solid #D5D5D0">
+          <sc-for list="{{bars}}" as="b" hint-placeholder-count="48"><div title="{{b.tip}}" style="flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end"><div style="height: {{b.e}}; background: #C8414A"></div><div style="height: {{b.w}}; background: #D49A2A"></div><div style="height: {{b.i}}; background: #9DAAF3"></div></div></sc-for>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-top: 5px; font-size: 12px; color: #6B6F76; font-variant-numeric: tabular-nums"><sc-for list="{{ticks}}" as="t" hint-placeholder-count="5"><span>{{t}}</span></sc-for></div>
+      </section>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px">
+        <aside aria-label="Filtres" style="flex: 1 1 200px; min-width: 0; border: 1px solid #E8E8E4; border-radius: 11px; background: #FFFFFF; padding: 4px 6px 8px; box-sizing: border-box">
+          <sc-for list="{{facets}}" as="f" hint-placeholder-count="4">
+            <div role="group" aria-label="{{f.label}}" style="padding-top: 8px">
+              <div style="padding: 0 8px 4px; font-size: 12px; font-weight: 600; color: #5F636A">{{f.label}}</div>
+              <sc-for list="{{f.items}}" as="v" hint-placeholder-count="3">
+                <button type="button" class="facet" aria-pressed="{{v.on}}" onClick="{{v.pick}}" style="width: 100%; display: flex; align-items: center; gap: 8px; min-height: 27px; padding: 0 8px; border: none; border-radius: 6px; background: {{v.bg}}; color: #16181D; font: 400 13px Inter, sans-serif; letter-spacing: inherit; text-align: left; cursor: pointer"><span aria-hidden="true" style="flex: none; width: 13px; height: 13px; box-sizing: border-box; border: 1px solid {{v.boxLine}}; border-radius: 3px; background: {{v.boxBg}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2"><path d="{{v.tick}}"></path></svg></span><span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{v.label}}</span><span style="font-size: 12px; color: #6B6F76; font-variant-numeric: tabular-nums">{{v.n}}</span></button>
+              </sc-for>
+            </div>
+          </sc-for>
+        </aside>
+
+        <section aria-label="Entrées" style="flex: 5 1 560px; min-width: 0; border: 1px solid #E8E8E4; border-radius: 11px; background: #FFFFFF; overflow: hidden">
+          <div style="overflow-x: auto"><div style="min-width: 760px">
+            <div style="display: grid; grid-template-columns: 14px 14px 162px 124px minmax(0, 1fr) 128px 126px; gap: 10px; align-items: center; padding: 8px 12px; background: #F7F7F5; border-bottom: 1px solid #E8E8E4; font-size: 12px; font-weight: 500; color: #5F636A"><span></span><span></span><span>Heure</span><span>Acteur</span><span>Résumé</span><span>Action</span><span>Ressource</span></div>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="20">
+              <div style="border-bottom: 1px solid #EFEFEB">
+                <button type="button" class="row" aria-expanded="{{r.openAttr}}" onClick="{{r.toggle}}" style="width: 100%; display: grid; grid-template-columns: 14px 14px 162px 124px minmax(0, 1fr) 128px 126px; gap: 10px; align-items: center; min-height: 30px; padding: 0 12px; border: none; background: {{r.bg}}; color: #16181D; font: 400 13px Inter, sans-serif; letter-spacing: inherit; text-align: left; cursor: pointer">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5F636A" stroke-width="2.5" aria-hidden="true"><path d="{{r.chev}}"></path></svg>
+                  <svg width="12" height="12" viewBox="0 0 12 12" role="img" aria-label="{{r.sev}}"><path d="{{r.mark}}" fill="{{r.ink}}"></path></svg>
+                  <span style="font: 400 12px 'JetBrains Mono', monospace; letter-spacing: 0; color: #3B4049; white-space: nowrap">{{r.time}}</span>
+                  <span style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.actor}}</span>
+                  <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.text}}</span>
+                  <span style="font: 400 12px 'JetBrains Mono', monospace; letter-spacing: 0; color: #3B4049; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.action}}</span>
+                  <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #3B4049">{{r.res}}</span>
+                </button>
+                <sc-if value="{{r.open}}" hint-placeholder-val="{{false}}">
+                  <div style="padding: 12px 14px 14px 50px; background: #F7F7F5; border-top: 1px solid #E8E8E4">
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px">
+                      <button type="button" onClick="{{r.byActor}}" style="min-height: 30px; padding: 0 11px; border: 1px solid #D5D5D0; border-radius: 7px; background: #FFFFFF; color: #16181D; font: 500 13px Inter, sans-serif; cursor: pointer">Filtrer sur {{r.actor}}</button>
+                      <button type="button" onClick="{{r.byRes}}" style="min-height: 30px; padding: 0 11px; border: 1px solid #D5D5D0; border-radius: 7px; background: #FFFFFF; color: #16181D; font: 500 13px Inter, sans-serif; cursor: pointer">Filtrer sur {{r.res}}</button>
+                      <button type="button" onClick="{{r.copy}}" style="min-height: 30px; padding: 0 11px; border: 1px solid #D5D5D0; border-radius: 7px; background: #FFFFFF; color: #16181D; font: 500 13px Inter, sans-serif; cursor: pointer">{{copyText}}</button>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 14px 28px">
+                      <dl style="flex: 1 1 260px; min-width: 0; margin: 0; display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 6px 12px; font-size: 13px; align-content: start"><sc-for list="{{r.fields}}" as="d" hint-placeholder-count="7"><dt style="color: #6B6F76">{{d.k}}</dt><dd style="margin: 0; overflow-wrap: anywhere">{{d.v}}</dd></sc-for></dl>
+                      <pre style="flex: 1.4 1 320px; min-width: 0; box-sizing: border-box; margin: 0; padding: 11px 13px; border: 1px solid #E8E8E4; border-radius: 8px; max-height: 236px; background: #FFFFFF; color: #16181D; font: 400 12px/1.55 'JetBrains Mono', monospace; letter-spacing: 0; overflow: auto">{{r.json}}</pre>
+                    </div>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div></div>
+          <sc-if value="{{empty}}" hint-placeholder-val="{{false}}"><div style="padding: 36px 20px; text-align: center; font-size: 14px; color: #5F636A">Aucune entrée sur cette période. Élargis la période ou efface la requête.</div></sc-if>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; font-size: 13px; color: #5F636A"><span style="font-variant-numeric: tabular-nums">{{shown}}</span><sc-if value="{{more}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{loadMore}}" style="min-height: 30px; padding: 0 11px; border: none; border-radius: 7px; background: #F0F0ED; color: #16181D; font: 500 13px Inter, sans-serif; cursor: pointer">Charger la suite</button></sc-if></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1260}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.now = new Date(2026, 11, 24, 23, 41, 20).getTime();
+    let s = 7; this.rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    this.log = this.build();
+    this.state = { q: '', range: 24, open: this.log.find((e) => e.sev === 'Erreur').id, limit: 20, live: false, copied: false };
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+  make(t, actor, team, action, res, text, sev, extra) {
+    const type = action.startsWith('system.') ? 'Système' : /connect|read|write/.test(action) ? 'Accès aux données' : 'Administration';
+    const r = this.rnd, person = actor.includes(' ');
+    return { id: 'evt_' + Math.floor(r() * 2e9).toString(36).padStart(6, '0'), t, actor, team, action, res, text, sev: sev || 'Info', type, ok: !/refus|échou/i.test(text), ip: '10.' + (person ? 8 : 42) + '.' + Math.floor(r() * 30) + '.' + (2 + Math.floor(r() * 250)), via: actor === 'Plateforme' ? 'interne' : person ? (r() > 0.4 ? 'console' : 'cli') : 'application', extra };
+  }
+  build() {
+    const P = 'Produit web', H = 36e5, r = this.rnd, out = [];
+    const at = (d, h, m, sec) => new Date(2026, 11, d, h, m, sec, Math.floor(r() * 999)).getTime();
+    const add = (...a) => out.push(this.make(...a));
+    add(at(24, 14, 6, 12), 'Léa Martin', P, 'app.deploy', 'boutique-web', 'Nouvelle version mise en ligne', 'Info', { version: { avant: 'v41', apres: 'v42' } });
+    add(at(24, 11, 31, 47), 'export-ventes', 'Données', 'db.write', 'boutique-db', 'Écriture refusée, droit manquant', 'Attention', { motif: 'acces_manquant', droit_requis: 'ecriture' });
+    add(at(24, 9, 48, 3), 'Tom Nguyen', P, 'db.create', 'stats-db', 'Création refusée, limite de 16 Go par base', 'Attention', { motif: 'limite_depassee', demande: '24 Go', limite: '16 Go' });
+    add(at(23, 17, 42, 30), 'Karim Haddad', P, 'access.grant', 'boutique-db', 'Écriture accordée à boutique-api', 'Info', { droit: { avant: 'lecture', apres: 'ecriture' } });
+    add(at(23, 15, 10, 8), 'Samira Benali', 'Données', 'quota.update', 'Données', 'Mémoire portée de 64 à 96 Go', 'Info', { memoire: { avant: '64 Go', apres: '96 Go' } });
+    add(at(23, 10, 22, 51), 'Inès Robert', P, 'db.restore', 'catalogue-db', 'Copie restaurée', 'Info');
+    add(at(21, 10, 5, 19), 'Karim Haddad', P, 'storage.create', 'photos-produits', 'Stockage créé', 'Info');
+    add(at(21, 9, 12, 2), 'Samira Benali', 'Recherche', 'team.create', 'Recherche', 'Équipe créée', 'Info');
+    for (let d = 18; d <= 24; d++) [['boutique-db', P], ['catalogue-db', P], ['ventes-db', 'Données'], ['paie-db', 'Interne']].forEach(([n, team], i) => add(at(d, 3, i, 4), 'Plateforme', team, 'system.backup', n, 'Sauvegarde terminée', 'Info'));
+    const apps = [['boutique-api', P, 'db.connect', 'boutique-db', 'Connexion ouverte'], ['envoi-mails', P, 'db.connect', 'boutique-db', 'Connexion ouverte'], ['boutique-web', P, 'storage.read', 'photos-produits', 'Lecture de fichiers'], ['export-ventes', 'Données', 'db.connect', 'ventes-db', 'Connexion ouverte'], ['export-ventes', 'Données', 'storage.write', 'rapports', 'Écriture de fichiers']];
+    const people = [['Léa Martin', P, 'app.deploy', 'boutique-api', 'Nouvelle version mise en ligne'], ['Tom Nguyen', P, 'db.connect', 'catalogue-db', 'Connexion ouverte'], ['Marc Lefort', 'Données', 'db.connect', 'ventes-db', 'Connexion ouverte'], ['Julie Caron', 'Recherche', 'storage.write', 'corpus', 'Écriture de fichiers'], ['Hugo Blanc', 'Interne', 'app.deploy', 'intranet', 'Nouvelle version mise en ligne'], ['Inès Robert', P, 'app.restart', 'envoi-mails', 'Application redémarrée']];
+    for (let i = 0; i < 620; i++) {
+      const t = this.now - Math.floor(r() * 168 * H), D = new Date(t), work = D.getHours() >= 8 && D.getHours() < 19 && D.getDay() % 6 !== 0;
+      if (work && r() < 0.45) { const p = people[Math.floor(r() * people.length)]; if (p[2] === 'app.deploy' && r() < 0.14) add(t, p[0], p[1], p[2], p[3], 'Mise en ligne échouée', 'Erreur', { motif: 'demarrage_impossible' }); else add(t, ...p); }
+      else if (work || r() < 0.55) { const a = apps[Math.floor(r() * apps.length)]; if (r() < 0.03 && D.getDate() !== 24) add(t, a[0], a[1], 'db.write', 'catalogue-db', 'Écriture refusée, droit manquant', 'Attention', { motif: 'acces_manquant', droit_requis: 'ecriture' }); else add(t, ...a); }
+    }
+    return out.sort((a, b) => b.t - a.t);
+  }
+  norm(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  parse(q) {
+    const f = {}, re = /(gravite|type|equipe|acteur|ressource|action):("[^"]*"?|\S+)/gi;
+    const text = q.replace(re, (_, k, v) => { k = k.toLowerCase(); (f[k] = f[k] || []).push(this.norm(v.replace(/"/g, ''))); return ''; }).trim();
+    return { f, text: this.norm(text) };
+  }
+  val(e, k) { return this.norm({ gravite: e.sev, type: e.type, equipe: e.team, acteur: e.actor, ressource: e.res, action: e.action }[k]); }
+  match(e, p, skip) {
+    for (const k in p.f) if (k !== skip && !p.f[k].includes(this.val(e, k))) return false;
+    return !p.text || this.norm([e.actor, e.text, e.action, e.res, e.team, e.id].join(' ')).includes(p.text);
+  }
+  token(k, v) { const n = this.norm(v); return k + ':' + (/\s/.test(n) ? '"' + v + '"' : v); }
+  flip(k, v) {
+    const n = this.norm(v), re = new RegExp(k + ':("[^"]*"?|\\S+)', 'gi'); let hit = false;
+    let q = this.state.q.replace(re, (m, x) => { if (this.norm(x.replace(/"/g, '')) === n) { hit = true; return ''; } return m; });
+    if (!hit) q += ' ' + this.token(k, v);
+    this.setState({ q: q.replace(/\s+/g, ' ').trim(), limit: 20 });
+  }
+  stamp(t, ms) { const d = new Date(t), p = (n, l = 2) => String(n).padStart(l, '0'); return p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + (ms ? ':' + p(d.getSeconds()) + '.' + p(d.getMilliseconds(), 3) : ''); }
+  renderVals() {
+    const st = this.state, H = 36e5, from = this.now - st.range * H, p = this.parse(st.q);
+    const inRange = this.log.filter((e) => e.t >= from), hits = inRange.filter((e) => this.match(e, p));
+    const N = 48, B = Array.from({ length: N }, () => ({ Info: 0, Attention: 0, Erreur: 0 }));
+    hits.forEach((e) => { B[Math.min(N - 1, Math.floor((e.t - from) / (st.range * H) * N))][e.sev]++; });
+    const max = Math.max(1, ...B.map((b) => b.Info + b.Attention + b.Erreur));
+    const count = (s) => hits.filter((e) => e.sev === s).length, pc = (n) => n / max * 100 + '%';
+    const INK = { Info: '#7C8088', Attention: '#D49A2A', Erreur: '#C8414A' }, MARK = { Info: 'M6 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', Attention: 'M6 1 11.5 11H.5z', Erreur: 'M1.5 1.5h9v9h-9z' };
+    const fr = (n) => n.toLocaleString('fr-FR');
+    const facet = (label, k, get, values) => {
+      const base = inRange.filter((e) => this.match(e, p, k)), c = {}; base.forEach((e) => { c[get(e)] = (c[get(e)] || 0) + 1; });
+      const chosen = p.f[k] || [];
+      const vals = values || Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 6);
+      return { label, items: vals.map((v) => { const on = chosen.includes(this.norm(v)); return { label: v, n: fr(c[v] || 0), on: on ? 'true' : 'false', bg: on ? '#ECEFFD' : 'transparent', boxBg: on ? '#3D5DF0' : '#FFFFFF', boxLine: on ? '#3D5DF0' : '#84888F', tick: on ? 'M2 6l3 3 5-6' : 'M0 0', pick: () => this.flip(k, v) }; }) };
+    };
+    const rows = hits.slice(0, st.limit).map((e) => {
+      const open = st.open === e.id, person = e.actor.includes(' ');
+      const obj = { id: e.id, date: new Date(e.t).toISOString(), gravite: e.sev.toLowerCase(), acteur: { nom: e.actor, type: person ? 'personne' : e.actor === 'Plateforme' ? 'systeme' : 'application' }, action: e.action, ressource: e.res, equipe: e.team, resultat: e.ok ? 'autorise' : e.sev === 'Erreur' ? 'echec' : 'refuse', origine: { ip: e.ip, via: e.via }, ...(e.extra ? { details: e.extra } : {}) };
+      const json = open ? JSON.stringify(obj, null, 2) : '';
+      return { open, openAttr: open ? 'true' : 'false', bg: open ? '#F2F2EF' : '#FFFFFF', chev: open ? 'm6 9 6 6 6-6' : 'm9 6 6 6-6 6', sev: e.sev, ink: INK[e.sev], mark: MARK[e.sev], time: this.stamp(e.t, true), actor: e.actor, text: e.text, action: e.action, res: e.res, json,
+        fields: open ? [['Résultat', e.ok ? 'Autorisé' : e.sev === 'Erreur' ? 'Échec' : 'Refusé'], ['Type', e.type], ['Équipe', e.team], ['Acteur', e.actor + (person ? ', personne' : ', application')], ['Origine', e.ip + ', via ' + e.via], ['Identifiant', e.id]].map(([k, v]) => ({ k, v })) : [],
+        toggle: () => this.setState({ open: open ? null : e.id, copied: false }), byActor: () => this.flip('acteur', e.actor), byRes: () => this.flip('ressource', e.res),
+        copy: () => { try { navigator.clipboard.writeText(json).catch(() => {}); } catch (x) {} this.setState({ copied: true }); } };
+    });
+    return {
+      query: st.q, hasQuery: st.q !== '', setQuery: (e) => this.setState({ q: e.target.value, limit: 20 }), clear: () => this.setState({ q: '' }),
+      ranges: [[1, '1 h'], [6, '6 h'], [24, '24 h'], [168, '7 jours']].map(([h, label]) => { const on = h === st.range; return { label, on: on ? 'true' : 'false', bg: on ? '#FFFFFF' : 'transparent', shadow: on ? '0 1px 2px rgba(22,24,29,0.12)' : 'none', pick: () => this.setState({ range: h, limit: 20 }) }; }),
+      total: fr(hits.length) + (hits.length > 1 ? ' entrées' : ' entrée'), chartLabel: hits.length + ' entrées, ' + count('Attention') + ' en attention, ' + count('Erreur') + ' en erreur',
+      legend: ['Info', 'Attention', 'Erreur'].map((s) => ({ label: s, n: fr(count(s)), c: s === 'Info' ? '#9DAAF3' : INK[s] })),
+      bars: B.map((b, i) => ({ i: pc(b.Info), w: pc(b.Attention), e: pc(b.Erreur), tip: this.stamp(from + i / N * st.range * H) + ' : ' + (b.Info + b.Attention + b.Erreur) })),
+      ticks: [0, 1, 2, 3, 4].map((i) => this.stamp(from + i / 4 * st.range * H)),
+      facets: [facet('Gravité', 'gravite', (e) => e.sev, ['Info', 'Attention', 'Erreur']), facet('Type', 'type', (e) => e.type, ['Administration', 'Accès aux données', 'Système']), facet('Équipe', 'equipe', (e) => e.team, ['Produit web', 'Données', 'Recherche', 'Interne']), facet('Acteur', 'acteur', (e) => e.actor), facet('Ressource', 'ressource', (e) => e.res)],
+      rows, empty: hits.length === 0, shown: Math.min(st.limit, hits.length) + ' sur ' + fr(hits.length), more: hits.length > st.limit, loadMore: () => this.setState({ limit: st.limit + 50 }),
+      copyText: st.copied ? 'Copié' : 'Copier le JSON',
+      liveOn: st.live ? 'true' : 'false', liveBg: st.live ? '#ECEFFD' : '#FFFFFF', liveBorder: st.live ? '#3D5DF0' : '#D5D5D0', liveDot: st.live ? '#3D5DF0' : '#A9ACB1',
+      toggleLive: () => {
+        if (st.live) { clearInterval(this.timer); this.setState({ live: false }); return; }
+        const next = [['boutique-api', 'Produit web', 'db.connect', 'boutique-db', 'Connexion ouverte'], ['boutique-web', 'Produit web', 'storage.read', 'photos-produits', 'Lecture de fichiers'], ['export-ventes', 'Données', 'db.connect', 'ventes-db', 'Connexion ouverte']];
+        this.timer = setInterval(() => { this.now += 2400; this.log = [this.make(this.now - 40, ...next[Math.floor(this.rnd() * 3)]), ...this.log]; this.forceUpdate(); }, 2400);
+        this.setState({ live: true });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

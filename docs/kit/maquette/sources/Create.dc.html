@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Créer un service</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#FAFAF9}
+a{color:#2B47D1;text-decoration:none}a:hover{color:#16181D}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #3D5DF0;outline-offset:2px}
+.card:hover{border-color:#84888F!important}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #FAFAF9; color: #16181D; font-family: Inter, system-ui, sans-serif; letter-spacing: -0.01em; display: flex; flex-wrap: wrap; align-items: stretch">
+  <dc-import name="Nav" page="Créer un service" hint-size="256px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0">
+    <div style="width: 100%; max-width: 1120px; margin: 0 auto; padding: 40px clamp(16px, 3vw, 36px) 48px; box-sizing: border-box">
+
+      <sc-if value="{{isCatalog}}" hint-placeholder-val="{{true}}">
+        <div style="display: flex; flex-direction: column; gap: 24px">
+          <header>
+            <h1 style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 600; letter-spacing: -0.04em">De quoi as-tu besoin ?</h1>
+            <p style="margin: 6px 0 0; font-size: 14px; color: #6B6F76">Choisis un service. Tu règles sa taille à l'étape suivante.</p>
+          </header>
+
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; align-items: center; gap: 10px; height: 44px; box-sizing: border-box; padding: 0 8px 0 14px; border: 1px solid #84888F; border-radius: 11px; background: #FFFFFF">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#5F636A" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+              <input aria-label="Rechercher un service" value="{{q}}" onChange="{{setQ}}" autocomplete="off" placeholder="Un besoin ou un nom : cache, postgres, envoyer des messages" style="flex: 1; min-width: 0; height: 100%; border: none; background: transparent; color: #16181D; font: 400 15px Inter, sans-serif">
+              <sc-if value="{{q}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{clearQ}}" style="flex: none; min-height: 30px; padding: 0 10px; border: none; border-radius: 7px; background: #F0F0ED; color: #16181D; font: 500 13px Inter, sans-serif; cursor: pointer">Effacer</button></sc-if>
+            </div>
+            <div role="group" aria-label="Catégorie" style="display: flex; flex-wrap: wrap; gap: 6px">
+              <sc-for list="{{cats}}" as="c" hint-placeholder-count="7"><button type="button" aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="min-height: 34px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 9px; background: {{c.bg}}; color: {{c.ink}}; font: 500 13px Inter, sans-serif; cursor: pointer">{{c.label}} <span style="color: {{c.sub}}; font-weight: 400; margin-left: 3px">{{c.n}}</span></button></sc-for>
+            </div>
+          </div>
+
+          <sc-if value="{{showTop}}" hint-placeholder-val="{{true}}">
+            <section aria-labelledby="top-h">
+              <h2 id="top-h" style="margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.025em">Souvent créés par ton équipe</h2>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-top: 12px">
+                <sc-for list="{{top}}" as="t" hint-placeholder-count="3">
+                  <button type="button" onClick="{{t.pick}}" style="position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 204px; padding: 18px; box-sizing: border-box; border: 1px solid transparent; border-radius: 14px; corner-shape: squircle; background: #F2F2EF; overflow: hidden; color: #16181D; font-family: inherit; letter-spacing: inherit; text-align: left; cursor: pointer" class="card">
+                    <span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 74px; height: 1px; background: #E3E3DF"></span>
+                    <span aria-hidden="true" style="position: absolute; top: 0; bottom: 76px; left: {{t.vx}}; width: 1px; background: #E3E3DF"></span>
+                    <span aria-hidden="true" style="position: absolute; left: 50%; top: 24px; width: 92px; height: 92px; margin-left: -46px; background: #FFFFFF; border-radius: 6px; box-shadow: 0 1px 0 #E3E3DF, 0 8px 18px rgba(22,24,29,0.06); transform: rotate({{t.tilt}}); display: flex; align-items: center; justify-content: center"><dc-import name="PixelIcon" kind="{{t.id}}" size="60" hint-size="60px,60px"></dc-import></span>
+                    <span style="position: relative; font-size: 15px; font-weight: 600">{{t.title}}</span>
+                    <span style="position: relative; font-size: 13px; color: #5F636A; margin-top: 3px">{{t.sub}}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </section>
+          </sc-if>
+
+          <section aria-labelledby="all-h">
+            <h2 id="all-h" aria-live="polite" style="margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.025em">{{listTitle}} <span style="font-weight: 400; color: #6B6F76; margin-left: 4px">{{listCount}}</span></h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 10px; margin-top: 12px">
+              <sc-for list="{{list}}" as="s" hint-placeholder-count="12">
+                <button type="button" class="card" onClick="{{s.pick}}" style="display: flex; align-items: center; gap: 13px; min-height: 72px; padding: 12px 14px; border: 1px solid #E8E8E4; border-radius: 11px; corner-shape: squircle; background: #FFFFFF; color: #16181D; font-family: inherit; letter-spacing: inherit; text-align: left; cursor: pointer">
+                  <span aria-hidden="true" style="flex: none; width: 46px; height: 46px; border-radius: 8px; background: #F2F2EF; display: flex; align-items: center; justify-content: center"><dc-import name="PixelIcon" kind="{{s.id}}" size="30" hint-size="30px,30px"></dc-import></span>
+                  <span style="flex: 1; min-width: 0"><span style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600">{{s.title}}<sc-if value="{{s.ask}}" hint-placeholder-val="{{false}}"><span style="padding: 1px 7px; border-radius: 5px; background: #FAF0DD; color: #7A5506; font-size: 12px; font-weight: 500; white-space: nowrap">Sur demande</span></sc-if></span><span style="display: block; font-size: 13px; line-height: 1.4; color: #5F636A; margin-top: 2px">{{s.sub}}</span></span>
+                </button>
+              </sc-for>
+            </div>
+            <sc-if value="{{none}}" hint-placeholder-val="{{false}}"><p style="margin: 12px 0 0; padding: 24px; border-radius: 11px; background: #F2F2EF; font-size: 14px; line-height: 1.55; color: #3B4049">Aucun service ne correspond. Essaie un autre mot, ou demande à Samira Benali, de l'équipe infra, de l'ajouter.</p></sc-if>
+          </section>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isConfig}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column; gap: 28px">
+          <button type="button" onClick="{{back}}" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin: -8px 0 -12px -8px; padding: 0 8px; border: none; border-radius: 7px; background: transparent; color: #5F636A; font: 500 13px Inter, sans-serif; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>Tous les services</button>
+          <header style="display: flex; align-items: center; gap: 20px">
+            <span aria-hidden="true" style="flex: none; width: 72px; height: 72px; border-radius: 6px; background: #FFFFFF; box-shadow: 0 1px 0 #E3E3DF, 0 8px 18px rgba(22,24,29,0.06); transform: rotate(-5deg); display: flex; align-items: center; justify-content: center"><dc-import name="PixelIcon" kind="{{cur.id}}" size="46" hint-size="46px,46px"></dc-import></span>
+            <div style="min-width: 0"><h1 style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 600; letter-spacing: -0.04em">{{cur.title}}</h1><p style="margin: 6px 0 0; font-size: 14px; color: #6B6F76">{{cur.sub}}. Tout se modifie ensuite.</p></div>
+          </header>
+
+          <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 40px">
+            <section aria-label="Réglages" style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+              <div>
+                <label for="svc-name" style="display: block; font-size: 14px; font-weight: 600">Nom</label>
+                <input id="svc-name" value="{{name}}" onChange="{{setName}}" autocomplete="off" style="margin-top: 8px; width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid #84888F; border-radius: 9px; background: #FFFFFF; color: #16181D; font: 400 14px Inter, sans-serif">
+              </div>
+              <sc-if value="{{hasSizes}}" hint-placeholder-val="{{true}}">
+                <div>
+                  <div style="font-size: 14px; font-weight: 600">Taille</div>
+                  <div role="group" aria-label="Taille" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 8px">
+                    <sc-for list="{{sizes}}" as="s" hint-placeholder-count="3"><button type="button" aria-pressed="{{s.on}}" onClick="{{s.pick}}" style="padding: 11px 13px; border-radius: 10px; corner-shape: squircle; border: 2px solid {{s.border}}; background: {{s.bg}}; color: #16181D; font-family: inherit; letter-spacing: inherit; text-align: left; cursor: pointer"><span style="display: block; font-size: 14px; font-weight: 600">{{s.title}}</span><span style="display: block; font-size: 13px; line-height: 1.5; color: #5F636A; margin-top: 2px; white-space: pre-line">{{s.spec}}</span></button></sc-for>
+                  </div>
+                </div>
+              </sc-if>
+              <sc-for list="{{fields}}" as="f" hint-placeholder-count="2">
+                <div>
+                  <sc-if value="{{f.isChoice}}" hint-placeholder-val="{{true}}">
+                    <div style="font-size: 14px; font-weight: 600">{{f.label}}</div>
+                    <div role="group" aria-label="{{f.label}}" style="display: inline-flex; flex-wrap: wrap; margin-top: 8px; padding: 3px; border-radius: 10px; background: #EAEAE6"><sc-for list="{{f.options}}" as="o" hint-placeholder-count="2"><button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}" style="min-height: 34px; padding: 0 14px; border: none; border-radius: 8px; background: {{o.bg}}; box-shadow: {{o.shadow}}; color: #16181D; font: 500 13px Inter, sans-serif; cursor: pointer">{{o.label}}</button></sc-for></div>
+                  </sc-if>
+                  <sc-if value="{{f.isText}}" hint-placeholder-val="{{false}}">
+                    <div style="font-size: 14px; font-weight: 600">{{f.label}}</div>
+                    <input aria-label="{{f.label}}" value="{{f.value}}" onChange="{{f.set}}" autocomplete="off" style="margin-top: 8px; width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid #84888F; border-radius: 9px; background: #FFFFFF; color: #16181D; font: 400 14px Inter, sans-serif">
+                  </sc-if>
+                  <sc-if value="{{f.isToggle}}" hint-placeholder-val="{{false}}">
+                    <button type="button" role="switch" aria-checked="{{f.checked}}" onClick="{{f.flip}}" style="width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 0; border: none; background: transparent; color: #16181D; font-family: inherit; letter-spacing: inherit; text-align: left; cursor: pointer"><span><span style="display: block; font-size: 14px; font-weight: 600">{{f.label}}</span><span style="display: block; font-size: 13px; color: #5F636A; margin-top: 2px">{{f.hint}}</span></span><span aria-hidden="true" style="flex: none; width: 38px; height: 22px; padding: 3px; box-sizing: border-box; border-radius: 11px; background: {{f.track}}; display: flex; justify-content: {{f.side}}"><span style="width: 16px; height: 16px; border-radius: 50%; background: #FFFFFF"></span></span></button>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </section>
+
+            <section aria-label="Effet sur le quota" aria-live="polite" style="flex: 1 1 320px; min-width: 0; box-sizing: border-box; padding: 20px; border-radius: 14px; corner-shape: squircle; background: #F2F2EF">
+              <h2 style="margin: 0; font-size: 18px; line-height: 1.25; font-weight: 600; letter-spacing: -0.025em; color: {{headInk}}">{{headline}}</h2>
+              <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 16px">
+                <sc-for list="{{meters}}" as="m" hint-placeholder-count="3">
+                  <div>
+                    <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px"><span style="font-weight: 500">{{m.label}}</span><span style="color: {{m.ink}}; font-variant-numeric: tabular-nums">{{m.text}}</span></div>
+                    <div aria-hidden="true" style="display: flex; height: 8px; border-radius: 4px; background: #FFFFFF; margin-top: 6px; overflow: hidden"><div style="width: {{m.used}}; background: #A9ACB1"></div><div style="width: {{m.add}}; background: {{m.fill}}"></div></div>
+                  </div>
+                </sc-for>
+              </div>
+              <p style="margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: #5F636A">{{note}}</p>
+              <sc-if value="{{blocked}}" hint-placeholder-val="{{false}}">
+                <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid #DCDCD7; font-size: 13px; line-height: 1.55; color: #3B4049"><div style="font-weight: 600; color: #16181D">Ce qui prend la place</div><div style="margin-top: 3px">{{hogs}}</div><div style="margin-top: 10px">Samira Benali, de l'équipe infra, peut augmenter ce quota.</div></div>
+              </sc-if>
+              <sc-if value="{{created}}" hint-placeholder-val="{{false}}"><div role="status" style="margin-top: 18px; padding: 14px; border-radius: 10px; background: #FFFFFF; font-size: 14px; line-height: 1.5"><span style="font-weight: 600">{{doneTitle}}</span> {{doneText}} <a href="Main.dc.html" style="font-weight: 500">Voir le projet</a></div></sc-if>
+              <sc-if value="{{notCreated}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{create}}" disabled="{{disabled}}" style="margin-top: 18px; width: 100%; min-height: 42px; border: none; border-radius: 10px; corner-shape: squircle; background: {{btnBg}}; color: {{btnInk}}; font: 600 14px Inter, sans-serif; cursor: {{btnCursor}}">{{btnText}}</button></sc-if>
+            </section>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":null},"service":{"editor":null},"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const C = (label, ...options) => ({ type: 'choice', label, options }), X = (label, value) => ({ type: 'text', label, value }), T = (label, hint, on) => ({ type: 'toggle', label, hint, on });
+    // Chaque service déclare ses champs ; l'écran de configuration est le même pour tous.
+    const S = (id, cat, title, sub, name, kw, spec, fields, ask) => ({ id, cat, title, sub, name, kw, spec, fields, ask: !!ask });
+    this.S = [
+      S('db', 'Données', 'Base de données', 'PostgreSQL ou MySQL, sauvegardée chaque nuit', 'commandes-db', 'sql postgres mysql mariadb table', [[1, 2, 20], [2, 4, 50], [4, 16, 200]], [C('Moteur', 'PostgreSQL 18', 'MySQL 8'), T('Sauvegarde chaque nuit', 'À 03:00, gardée 14 jours', true)]),
+      S('app', 'Applications', 'Application', 'Ton code en ligne, avec son adresse', 'back-office', 'site web api conteneur docker image deployer', [[1, 1, 5], [1, 2, 10], [2, 4, 20]], [X('Image', 'boutique/back-office:latest'), C('Accès', 'Public', 'Privé au projet')]),
+      S('storage', 'Stockage', 'Stockage de fichiers', 'Images, documents, exports', 'factures', 's3 bucket minio garage objet fichier', [[0, 0, 50], [0, 0, 200], [0, 0, 500]], [C('Visibilité', 'Privé', 'Public en lecture'), T('Garder les anciennes versions', 'Pendant 30 jours', true)]),
+      S('cache', 'Données', 'Cache', 'Données rapides et temporaires', 'sessions', 'redis valkey memoire session rapide', [[1, 1, 0], [1, 2, 0], [2, 4, 0]], [T('Garder les données au redémarrage', 'Un peu plus lent, rien n\u2019est perdu', false)]),
+      S('search', 'Données', 'Moteur de recherche', 'Recherche dans tes textes', 'recherche-produits', 'elasticsearch opensearch texte index', [[1, 2, 20], [2, 4, 50], [4, 8, 100]], [C('Langue', 'Français', 'Anglais', 'Plusieurs')]),
+      S('cron', 'Applications', 'Tâche planifiée', 'Un programme lancé à heure fixe', 'nettoyage', 'cron job batch planifier heure', [[1, 1, 5], [1, 2, 5], [2, 4, 10]], [X('Image', 'boutique/nettoyage:latest'), C('Fréquence', 'Chaque heure', 'Chaque nuit', 'Chaque semaine')]),
+      S('registry', 'Stockage', 'Registre d\u2019images', 'Les images de tes applications', 'images', 'docker harbor conteneur oci image', [[0, 0, 20], [0, 0, 100], [0, 0, 250]], [T('Chercher les failles connues', 'À chaque nouvelle image', true)]),
+      S('queue', 'Messagerie', 'File de messages', 'Fait communiquer tes applications', 'commandes', 'nats rabbitmq message envoyer asynchrone', [[1, 1, 10], [1, 2, 20], [2, 4, 50]], [C('Livraison', 'Au moins une fois', 'Au plus une fois')]),
+      S('stream', 'Messagerie', 'Flux d\u2019événements', 'De gros volumes, relus à volonté', 'evenements', 'kafka iggy streaming evenement', [[1, 2, 50], [2, 4, 150], [4, 8, 300]], [C('Conservation', '1 jour', '7 jours', '30 jours')]),
+      S('model', 'IA', 'Modèle IA', 'Un modèle privé sur tes GPU', 'assistant', 'gpu llm vllm mistral qwen inference', [[2, 8, 60]], [C('Modèle', 'Mistral Small', 'Qwen 3', 'Autre'), C('Durée', '1 jour', '1 semaine', '1 mois')], true),
+      S('agent', 'IA', 'Agent IA', 'Exécute des tâches, avec ses propres droits', 'agent-support', 'matos agent automatiser llm', [[1, 1, 5], [1, 2, 10], [2, 4, 20]], [T('Validation humaine avant d\u2019écrire', 'L\u2019agent propose, tu décides', true)]),
+      S('secrets', 'Sécurité', 'Secrets', 'Clés et mots de passe, chiffrés', 'cles-boutique', 'vault coffre mot de passe cle token', null, [T('Renouveler automatiquement', 'Tous les 90 jours', false)])
+    ];
+    const id = this.props.service || 'db';
+    this.state = { step: this.props.start === 'config' ? 'config' : 'catalog', q: '', cat: 'Tous', id, size: this.get(id).spec ? Math.min(1, this.get(id).spec.length - 1) : 0, name: this.get(id).name, vals: {}, created: false };
+  }
+  get(id) { return this.S.find((s) => s.id === id); }
+  norm(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  open(id) { const s = this.get(id); this.setState({ step: 'config', id, size: s.spec ? Math.min(1, s.spec.length - 1) : 0, name: s.name, vals: {}, created: false }); }
+  renderVals() {
+    const st = this.state, words = this.norm(st.q).split(/[\s\u2019']+/).filter((w) => w.length > 1 && !/^(des|les|une?|de|du|la|le|mes|mon|ma|et|ou|pour|en|au|aux|avec)$/.test(w)).map((w) => w.length > 4 ? w.replace(/[sx]$/, '') : w);
+    const found = this.S.filter((s) => { const t = this.norm([s.title, s.sub, s.kw, s.cat].join(' ')); return !words.length || words.every((w) => t.includes(w)); });
+    const list = found.filter((s) => st.cat === 'Tous' || s.cat === st.cat);
+    const card = (s) => ({ id: s.id, title: s.title, sub: s.sub, ask: s.ask, pick: () => this.open(s.id) });
+    const cur = this.get(st.id), [cpu, mem, disk] = cur.spec ? cur.spec[st.size] : [0, 0, 0];
+    const Q = [['Mémoire', 20, 32, mem, 'Go'], ['Processeur', 10, 16, cpu, 'cœurs'], ['Disque', 180, 500, disk, 'Go']];
+    const b = Q.find((q) => q[1] + q[3] > q[2]), blocked = !!b, main = mem ? Q[0] : Q[2], reset = { created: false };
+    const free = this.S.length;
+    return {
+      isCatalog: st.step === 'catalog', isConfig: st.step === 'config', back: () => this.setState({ step: 'catalog' }),
+      q: st.q, setQ: (e) => this.setState({ q: e.target.value, cat: 'Tous' }), clearQ: () => this.setState({ q: '' }),
+      cats: ['Tous', 'Données', 'Stockage', 'Applications', 'Messagerie', 'IA', 'Sécurité'].map((c) => { const on = c === st.cat; return { label: c, n: c === 'Tous' ? found.length : found.filter((s) => s.cat === c).length, on: on ? 'true' : 'false', bg: on ? '#16181D' : '#FFFFFF', ink: on ? '#FFFFFF' : '#16181D', sub: on ? '#C9CBD0' : '#6B6F76', line: on ? '#16181D' : '#D5D5D0', pick: () => this.setState({ cat: c }) }; }),
+      showTop: !words.length && st.cat === 'Tous',
+      top: [['db', '-6deg', '28%'], ['app', '5deg', '70%'], ['storage', '0deg', '24%']].map(([id, tilt, vx]) => ({ ...card(this.get(id)), tilt, vx })),
+      list: list.map(card), none: !list.length, listTitle: words.length ? 'Résultats' : st.cat === 'Tous' ? 'Tous les services' : st.cat, listCount: words.length || st.cat !== 'Tous' ? String(list.length) : String(free),
+      cur, name: st.name, setName: (e) => this.setState({ name: e.target.value, ...reset }),
+      hasSizes: !!cur.spec && cur.spec.length > 1,
+      sizes: (cur.spec || []).map((s, i) => { const on = i === st.size; return { title: ['Petite', 'Moyenne', 'Grande'][i], spec: s[1] ? s[0] + (s[0] > 1 ? ' cœurs, ' : ' cœur, ') + s[1] + ' Go' + (s[2] ? '\n' + s[2] + ' Go de disque' : '\nen mémoire') : s[2] + ' Go', on: on ? 'true' : 'false', border: on ? '#3D5DF0' : '#E8E8E4', bg: on ? '#ECEFFD' : '#FFFFFF', pick: () => this.setState({ size: i, ...reset }) }; }),
+      fields: cur.fields.map((f, i) => {
+        const v = st.vals[i], set = (x) => this.setState({ vals: { ...st.vals, [i]: x }, ...reset }), on = v ?? f.on;
+        return { label: f.label, hint: f.hint || '', isChoice: f.type === 'choice', isText: f.type === 'text', isToggle: f.type === 'toggle', value: v ?? f.value ?? '', set: (e) => set(e.target.value),
+          options: (f.options || []).map((o, j) => { const sel = (v ?? 0) === j; return { label: o, on: sel ? 'true' : 'false', bg: sel ? '#FFFFFF' : 'transparent', shadow: sel ? '0 1px 2px rgba(22,24,29,0.12)' : 'none', pick: () => set(j) }; }),
+          checked: on ? 'true' : 'false', track: on ? '#3D5DF0' : '#84888F', side: on ? 'flex-end' : 'flex-start', flip: () => set(!on) };
+      }),
+      headline: blocked ? 'Il manque ' + (b[1] + b[3] - b[2]) + ' ' + b[4] + ' de ' + b[0].toLowerCase() : !cur.spec ? 'Aucun effet sur le quota' : 'Il te restera ' + (main[2] - main[1] - main[3]) + ' Go de ' + main[0].toLowerCase(),
+      headInk: blocked ? '#B3261E' : '#16181D',
+      meters: Q.map(([label, used, tot, add, unit]) => { const o = used + add > tot; return { label, text: (used + add) + ' ' + unit + ' sur ' + tot, ink: o ? '#B3261E' : '#5F636A', used: used / tot * 100 + '%', add: Math.min(add, tot - used) / tot * 100 + '%', fill: o ? '#C8414A' : '#3D5DF0' }; }),
+      note: cur.ask ? 'Ce service utilise un GPU. L\u2019équipe infra accepte ou refuse, et le GPU est rendu à la fin de la durée choisie.' : 'Gris : déjà utilisé. Couleur : ce service.',
+      blocked, hogs: b && b[0] === 'Disque' ? 'photos-produits 120 Go, boutique-db 40 Go, catalogue-db 20 Go' : 'boutique-db 8 Go, boutique-api 4 Go, catalogue-db 4 Go',
+      created: st.created, notCreated: !st.created, disabled: blocked || !st.name.trim(), create: () => { if (!blocked && st.name.trim()) this.setState({ created: true }); },
+      doneTitle: cur.ask ? 'Demande envoyée.' : st.name + ' démarre.', doneText: cur.ask ? 'L\u2019équipe infra va te répondre.' : 'Il sera bientôt en ligne sur l\u2019accueil du projet.',
+      btnBg: blocked ? '#E3E3DF' : '#16181D', btnInk: blocked ? '#5F636A' : '#FFFFFF', btnCursor: blocked ? 'not-allowed' : 'pointer', btnText: blocked ? 'Quota insuffisant' : cur.ask ? 'Envoyer la demande' : 'Créer le service'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Icône de service</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<svg width="{{size}}" height="{{size}}" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true" style="display: block">
+  <path d="{{o}}" fill="{{co}}"></path>
+  <path d="{{d}}" fill="{{cd}}"></path>
+  <path d="{{l}}" fill="{{cl}}"></path>
+  <path d="{{w}}" fill="#FFFFFF"></path>
+</svg>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"kind":{"editor":"enum","options":["db","storage","app","cache","search","registry","cron","queue","stream","model","agent","secrets"],"default":"db"},"size":{"editor":"int","default":120},"$preview":{"width":120,"height":120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const kind = this.props.kind || 'db';
+    const G = {
+      db: ['...llllll...', '.llllllllll.', '.oolllllloo.', '.oooooooooo.', '.ooooooowoo.', '.dddddddddd.', '.oooooooooo.', '.ooooooowoo.', '.dddddddddd.', '.oooooooooo.', '.ooooooowoo.', '...dddddd...'],
+      storage: ['............', '.dddddddddd.', 'dlllllllllld', '.oooooooooo.', '.owoooooooo.', '.owoooooooo.', '.oooooooooo.', '..oooooooo..', '..owoooooo..', '..oooooooo..', '..oooooooo..', '...dddddd...'],
+      app: ['oooooooooooo', 'owowoooooooo', 'oooooooooooo', 'dlllllllllld', 'dllollllllld', 'dlllolllllld', 'dllllollllld', 'dlllolllllld', 'dllolloooold', 'dlllllllllld', 'dddddddddddd', '............'],
+      cache: ['......ooo...', '.....ooo....', '....ooo.....', '...ooo......', '..ooooooo...', '..lllooooo..', '.....oooo...', '....oood....', '....ood.....', '...ood......', '...od.......', '...d........'],
+      search: ['...oooo.....', '..ollllo....', '.ollwlllo...', '.ollllllo...', '.ollllllo...', '..ollllo....', '...ooooodd..', '.......ddd..', '........ddd.', '.........ddd', '..........d.', '............'],
+      registry: ['............', '.llllllllll.', 'llllloolllll', 'oooooddooooo', 'oooooddooooo', 'oooooooooooo', 'oooooooooooo', 'owwwoooooooo', 'owwwoooooooo', 'oooooooooooo', 'dddddddddddd', '............'],
+      cron: ['...oooooo...', '..ollllllo..', '.ollldllllo.', 'olllldlllllo', 'olllldlllllo', 'olllldddlllo', 'ollllllllllo', 'ollllllllllo', '.ollllllllo.', '..ollllllo..', '...oooooo...', '..dd....dd..'],
+      queue: ['............', '............', 'dddddddddddd', 'dlllllllllld', 'dollllllllod', 'dloolllloold', 'dllloooollld', 'dlllllllllld', 'dlllllllllld', 'dlllllllllld', 'dddddddddddd', '............'],
+      stream: ['............', 'oooooooowo..', 'oooooooooo..', '............', '..llllllllll', '..llllllllll', '............', 'dddddddd....', 'dddddddd....', '............', '...ooooooooo', '...ooooooooo'],
+      model: ['...d.dd.d...', '...d.dd.d...', '..oooooooo..', 'ddoooooooodd', '..oolllloo..', 'ddollllllodd', '..ollllllo..', 'ddoolllloodd', '..oooooooo..', '..oooooooo..', '...d.dd.d...', '...d.dd.d...'],
+      agent: ['.....dd.....', '.....dd.....', '..oooooooo..', '.oooooooooo.', '.ollllllllo.', 'dolddllddlod', 'dolddllddlod', '.ollllllllo.', '.oolddddloo.', '.oooooooooo.', '..oooooooo..', '...dd..dd...'],
+      secrets: ['....dddd....', '...dd..dd...', '...d....d...', '...d....d...', '..oooooooo..', '.oooooooooo.', '.ooooddoooo.', '.ooooddoooo.', '.ooooddoooo.', '.oooooooooo.', '..oooooooo..', '............']
+    }[kind];
+    const C = { db: ['#3D5DF0', '#2437A8', '#A9B8FA'], storage: ['#E0A32E', '#94640A', '#F7DC9B'], app: ['#2E9B5B', '#17603A', '#D3EFDD'], cache: ['#E4572E', '#9A2F12', '#F7B39F'], search: ['#1598A6', '#0B5C66', '#C8EEF2'], registry: ['#B9783C', '#7A4A1C', '#E9C79B'], cron: ['#7A5AE0', '#4A2FA6', '#E4DCFB'], queue: ['#D6477F', '#8E2350', '#FAD3E1'], stream: ['#2A8BD6', '#14568C', '#A9D5F5'], model: ['#4A5160', '#23272F', '#F2B705'], agent: ['#3FA79A', '#1F6B62', '#CFF0EB'], secrets: ['#C8414A', '#7F1F27', '#F3C3C6'] }[kind];
+    const p = (ch) => G.map((row, y) => [...row].map((c, x) => c === ch ? 'M' + x + ' ' + y + 'h1v1h-1z' : '').join('')).join('');
+    return { size: this.props.size ?? 120, o: p('o'), d: p('d'), l: p('l'), w: p('w'), co: C[0], cd: C[1], cl: C[2] };
+  }
+}
+</script>
+</body>
+</html>

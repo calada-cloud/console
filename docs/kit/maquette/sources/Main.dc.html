@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Accueil du projet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#FAFAF9}
+a{color:#2B47D1;text-decoration:none}a:hover{color:#16181D}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #FAFAF9; color: #16181D; font-family: Inter, system-ui, sans-serif; letter-spacing: -0.01em; display: flex; flex-wrap: wrap; align-items: stretch">
+  <dc-import name="Nav" page="Accueil du projet" hint-size="256px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0">
+    <div style="width: 100%; max-width: 1120px; margin: 0 auto; padding: 40px clamp(16px, 3vw, 36px) 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 36px">
+
+      <header style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 20px">
+        <div style="min-width: 0">
+          <h1 style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 600; letter-spacing: -0.04em">Boutique</h1>
+          <p style="margin: 6px 0 0; font-size: 14px; color: #6B6F76">Un projet de l'équipe Produit web. <span style="color: #16181D">6 services, 1 à surveiller.</span></p>
+        </div>
+        <a href="Create.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 11px; corner-shape: squircle; background: #16181D; color: #FFFFFF; font-size: 14px; font-weight: 500"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Créer un service</a>
+      </header>
+
+      <section aria-labelledby="svc-h">
+        <h2 id="svc-h" style="margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.025em">Services <span style="font-weight: 400; color: #6B6F76; margin-left: 6px">Ce qui tourne dans ce projet.</span></h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-top: 14px">
+          <sc-for list="{{services}}" as="s" hint-placeholder-count="6">
+            <a href="{{s.href}}" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 14px; corner-shape: squircle; background: #F2F2EF; color: #16181D">
+              <span style="display: flex; align-items: center; justify-content: space-between">
+                <span style="width: 56px; height: 56px; border-radius: 8px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 0 #E3E3DF"><dc-import name="PixelIcon" kind="{{s.kind}}" size="36" hint-size="36px,36px"></dc-import></span>
+                <span style="font-size: 13px; color: {{s.ink}}; display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: {{s.dot}}"></span>{{s.state}}</span>
+              </span>
+              <span><span style="display: block; font-size: 16px; font-weight: 600">{{s.title}}</span><span style="display: block; font-size: 13px; color: #6B6F76; margin-top: 3px">{{s.what}}</span></span>
+              <span style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: #5F636A; border-top: 1px solid #E3E3DF; padding-top: 12px"><span>{{s.size}}</span><span>{{s.note}}</span></span>
+            </a>
+          </sc-for>
+        </div>
+      </section>
+
+      <section aria-labelledby="quota-h">
+        <h2 id="quota-h" style="margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.025em">Quota <span style="font-weight: 400; color: #6B6F76; margin-left: 6px">Ce que l'équipe peut encore créer.</span></h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 28px; margin-top: 14px">
+          <sc-for list="{{quotas}}" as="q" hint-placeholder-count="3">
+            <div>
+              <div style="font-size: 13px; color: #6B6F76">{{q.label}}</div>
+              <div style="font-size: 20px; font-weight: 600; letter-spacing: -0.03em; margin-top: 3px; font-variant-numeric: tabular-nums">{{q.left}}</div>
+              <div style="height: 6px; border-radius: 3px; background: #E3E3DF; margin-top: 8px; overflow: hidden"><div style="height: 100%; width: {{q.pct}}; background: #16181D"></div></div>
+              <div style="font-size: 13px; color: #6B6F76; margin-top: 8px">{{q.sub}}</div>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+
+      <section aria-labelledby="act-h">
+        <h2 id="act-h" style="margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.025em">Activité <span style="font-weight: 400; color: #6B6F76; margin-left: 6px">Les derniers changements.</span></h2>
+        <ul style="margin: 12px 0 0; padding: 0; list-style: none; border-top: 1px solid #E8E8E4">
+          <sc-for list="{{activity}}" as="a" hint-placeholder-count="3">
+            <li style="display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid #E8E8E4; font-size: 14px"><span style="flex: 1 1 320px; min-width: 0">{{a.text}}</span><span style="color: #6B6F76; font-size: 13px">{{a.when}}</span></li>
+          </sc-for>
+        </ul>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":920}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ok = { state: 'En ligne', dot: '#187A40', ink: '#187A40' };
+    const warn = { state: 'Disque à 86 %', dot: '#D49A2A', ink: '#8A6008' };
+    const S = (kind, title, what, size, note, st, href) => ({ kind, title, what, size, note, href: href || '#', ...(st || ok) });
+    return {
+      services: [
+        S('db', 'boutique-db', 'Base de données', '8 Go de mémoire', 'Sauvegardée à 03:00', ok, 'Service.dc.html'),
+        S('db', 'catalogue-db', 'Base de données', '4 Go de mémoire', 'Sauvegardée à 03:00', warn),
+        S('storage', 'photos-produits', 'Stockage de fichiers', '120 Go', '48 210 fichiers'),
+        S('app', 'boutique-web', 'Application', '2 Go de mémoire', 'boutique.exemple.fr'),
+        S('app', 'boutique-api', 'Application', '4 Go de mémoire', 'Privée au projet'),
+        S('app', 'envoi-mails', 'Application', '2 Go de mémoire', 'Privée au projet')
+      ],
+      quotas: [
+        { label: 'Mémoire', left: '12 Go restants', pct: '62.5%', sub: '20 Go utilisés sur 32' },
+        { label: 'Processeur', left: '6 cœurs restants', pct: '62.5%', sub: '10 cœurs utilisés sur 16' },
+        { label: 'Disque', left: '320 Go restants', pct: '36%', sub: '180 Go utilisés sur 500' }
+      ],
+      activity: [
+        { text: 'Léa Martin a mis en ligne une nouvelle version de boutique-web', when: 'Il y a 12 min' },
+        { text: 'boutique-api a obtenu l\u2019accès en écriture à boutique-db', when: 'Hier, 17:42' },
+        { text: 'Karim Haddad a créé le stockage photos-produits', when: 'Lundi, 10:05' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
