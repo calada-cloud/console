@@ -96,6 +96,7 @@ export const texts = {
 		role: 'Droit',
 		lastUsed: 'Dernier accès',
 		never: 'Jamais',
+		actions: 'Actions',
 		empty: "Personne n'a encore accès à ce service.",
 		kinds: {
 			application: 'application',
@@ -124,6 +125,17 @@ export const texts = {
 		pending: 'Envoi…',
 		done: (name: string) => `${name} a maintenant un accès.`,
 		unchanged: "L'accès n'a pas été donné.",
+	},
+	revoke: {
+		open: 'Retirer',
+		label: (name: string) => `Retirer l'accès de ${name}`,
+		title: (name: string) => `Retirer l'accès de ${name} ?`,
+		description: (name: string, service: string) =>
+			`${name} ne pourra plus utiliser ${service}. Tu pourras lui redonner un accès.`,
+		submit: "Retirer l'accès",
+		pending: 'Retrait…',
+		done: (name: string) => `${name} n'a plus d'accès.`,
+		unchanged: "L'accès n'a pas été retiré.",
 	},
 	resize: {
 		open: 'Changer de taille',

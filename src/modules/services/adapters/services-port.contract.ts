@@ -21,7 +21,7 @@ interface Fixture {
 	readonly port: ServicesPort
 	readonly project: ProjectId
 	readonly emptyProject: ProjectId
-	/** A database of `project` with at least two confirmed backups. */
+	/** A database of `project` with an access and two confirmed backups. */
 	readonly database: ServiceName
 }
 
@@ -142,6 +142,17 @@ export function describeServicesPort(
 				...access,
 				{ beneficiary, role: 'write' },
 			])
+		})
+
+		it('revokes an access and leaves the others', async () => {
+			const { port, project, database } = createFixture()
+			const { access } = await port.get(project, database)
+			const [revoked, ...others] = access
+			if (!revoked) throw new Error('The database needs an access')
+
+			await port.revokeAccess(project, database, revoked.beneficiary)
+
+			expect((await port.get(project, database)).access).toEqual(others)
 		})
 
 		it('resizes a service', async () => {

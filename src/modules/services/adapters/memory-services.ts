@@ -8,7 +8,7 @@ import {
 import { NotFound } from '#/shared/domain/errors'
 import type { ProjectId, ServiceName } from '#/shared/domain/identifiers'
 import { noResources, type Resources } from '#/shared/domain/resources'
-import { withGrant } from '../domain/access'
+import { withGrant, withoutGrant } from '../domain/access'
 import {
 	type CreateService,
 	NameTaken,
@@ -87,6 +87,19 @@ export function createMemoryServices({
 					service: name,
 					beneficiary: grant.beneficiary.name,
 					role: grant.role,
+				})
+			}),
+		revokeAccess: (project, name, beneficiary) =>
+			sandbox.respond('services.revokeAccess', () => {
+				const stored = store.get(project, name)
+				store.replace(project, name, {
+					...stored,
+					access: withoutGrant(stored.access, beneficiary),
+				})
+				audit.record(project, {
+					action: 'access.revoke',
+					service: name,
+					beneficiary: beneficiary.name,
 				})
 			}),
 		resize: (project, name, resources) =>

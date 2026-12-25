@@ -15,6 +15,11 @@ export interface AccessGranted extends CommonEntry {
 	readonly role: AccessRole
 }
 
+export interface AccessRevoked extends CommonEntry {
+	readonly action: 'access.revoke'
+	readonly beneficiary: string
+}
+
 export interface ServiceChanged extends CommonEntry {
 	readonly action:
 		| `${ServiceKind}.${'create' | 'resize' | 'delete'}`
@@ -22,4 +27,4 @@ export interface ServiceChanged extends CommonEntry {
 		| 'db.restore'
 }
 
-export type AuditEntry = AccessGranted | ServiceChanged
+export type AuditEntry = AccessGranted | AccessRevoked | ServiceChanged

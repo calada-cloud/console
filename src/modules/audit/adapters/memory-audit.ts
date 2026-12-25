@@ -7,6 +7,7 @@ import { type ProjectId, serviceName } from '#/shared/domain/identifiers'
 import type { AuditPort } from '../domain/audit.port'
 import type {
 	AccessGranted,
+	AccessRevoked,
 	AuditEntry,
 	ServiceChanged,
 } from '../domain/audit-entry'
@@ -74,6 +75,7 @@ function sampleEntries(
 type AuditChange =
 	| Pick<ServiceChanged, 'action' | 'service'>
 	| Pick<AccessGranted, 'action' | 'service' | 'beneficiary' | 'role'>
+	| Pick<AccessRevoked, 'action' | 'service' | 'beneficiary'>
 
 export interface MemoryAudit extends AuditPort {
 	record(project: ProjectId, change: AuditChange): void

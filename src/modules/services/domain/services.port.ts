@@ -1,6 +1,6 @@
 import type { ProjectId, ServiceName } from '#/shared/domain/identifiers'
 import type { Resources } from '#/shared/domain/resources'
-import type { Grant } from './access'
+import type { Beneficiary, Grant } from './access'
 import type { CreateService } from './create-service'
 import type { RestoreCopy } from './restore'
 import type { Service } from './service'
@@ -18,6 +18,11 @@ export interface ServicesPort {
 		project: ProjectId,
 		name: ServiceName,
 		grant: Pick<Grant, 'beneficiary' | 'role'>,
+	): Promise<void>
+	revokeAccess(
+		project: ProjectId,
+		name: ServiceName,
+		beneficiary: Beneficiary,
 	): Promise<void>
 	resize(
 		project: ProjectId,

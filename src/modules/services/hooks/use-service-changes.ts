@@ -5,7 +5,7 @@ import { quotasQueries } from '#/modules/quotas/hooks/quotas-queries'
 import type { Project } from '#/modules/session/domain/session'
 import type { ServiceName } from '#/shared/domain/identifiers'
 import type { Resources } from '#/shared/domain/resources'
-import type { Grant } from '../domain/access'
+import type { Beneficiary, Grant } from '../domain/access'
 import { type CreateService, QuotaExceeded } from '../domain/create-service'
 import type { RestoreCopy } from '../domain/restore'
 import type { ServicesPort } from '../domain/services.port'
@@ -22,6 +22,12 @@ export function useGrantAccess(project: Project, name: ServiceName) {
 		project,
 		(services, grant: Pick<Grant, 'beneficiary' | 'role'>) =>
 			services.grantAccess(project.id, name, grant),
+	)
+}
+
+export function useRevokeAccess(project: Project, name: ServiceName) {
+	return useServiceChange(project, (services, beneficiary: Beneficiary) =>
+		services.revokeAccess(project.id, name, beneficiary),
 	)
 }
 

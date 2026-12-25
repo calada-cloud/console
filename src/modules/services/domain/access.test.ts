@@ -4,6 +4,7 @@ import {
 	type Grant,
 	withGrant,
 	withoutAccess,
+	withoutGrant,
 } from './access'
 
 const application: Beneficiary = {
@@ -38,5 +39,14 @@ describe('access', () => {
 		const granted: Grant = { beneficiary: application, role: 'admin' }
 
 		expect(withGrant(access, granted)).toEqual([granted])
+	})
+
+	it('removes one beneficiary and not its namesake', () => {
+		const namesake: Grant = {
+			beneficiary: { ...member, id: 'boutique-api' },
+			role: 'write',
+		}
+
+		expect(withoutGrant([...access, namesake], application)).toEqual([namesake])
 	})
 })

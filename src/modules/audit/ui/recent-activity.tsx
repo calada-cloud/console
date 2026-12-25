@@ -54,7 +54,12 @@ export function RecentActivity({ entries, now }: RecentActivityProps) {
 }
 
 function sentenceOf(entry: AuditEntry): string {
-	return entry.action === 'access.grant'
-		? texts.accessGranted(entry)
-		: texts.serviceChanged(entry)
+	switch (entry.action) {
+		case 'access.grant':
+			return texts.accessGranted(entry)
+		case 'access.revoke':
+			return texts.accessRevoked(entry)
+		default:
+			return texts.serviceChanged(entry)
+	}
 }

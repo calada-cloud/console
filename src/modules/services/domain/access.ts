@@ -29,12 +29,14 @@ export function withGrant(
 	access: readonly Grant[],
 	granted: Grant,
 ): readonly Grant[] {
-	return [
-		...access.filter(
-			({ beneficiary }) => !isSame(beneficiary, granted.beneficiary),
-		),
-		granted,
-	]
+	return [...withoutGrant(access, granted.beneficiary), granted]
+}
+
+export function withoutGrant(
+	access: readonly Grant[],
+	revoked: Beneficiary,
+): readonly Grant[] {
+	return access.filter(({ beneficiary }) => !isSame(beneficiary, revoked))
 }
 
 function isSame(a: Beneficiary, b: Beneficiary): boolean {

@@ -1,4 +1,8 @@
-import type { AccessGranted, ServiceChanged } from './domain/audit-entry'
+import type {
+	AccessGranted,
+	AccessRevoked,
+	ServiceChanged,
+} from './domain/audit-entry'
 
 const roles = {
 	read: "l'accès en lecture à",
@@ -30,6 +34,8 @@ export const texts = {
 	empty: "Rien pour l'instant. Les changements du projet apparaîtront ici.",
 	accessGranted: ({ beneficiary, role, service }: AccessGranted) =>
 		`${beneficiary} a obtenu ${roles[role]} ${service}`,
+	accessRevoked: ({ beneficiary, service }: AccessRevoked) =>
+		`${beneficiary} n'a plus accès à ${service}`,
 	serviceChanged: ({ actor, action, service }: ServiceChanged) =>
 		`${actor} ${changes[action]} ${service}`,
 } as const

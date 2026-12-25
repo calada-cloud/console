@@ -1,5 +1,5 @@
 import { useForm } from '@tanstack/react-form'
-import { useState } from 'react'
+import type { Ref } from 'react'
 import type { Project } from '#/modules/session/domain/session'
 import { useMembers } from '#/modules/teams/hooks/use-members'
 import type { ServiceName } from '#/shared/domain/identifiers'
@@ -22,41 +22,46 @@ import { changeProblem } from '../problems'
 import { texts } from '../texts'
 
 interface GiveAccessProps {
+	readonly ref: Ref<HTMLButtonElement>
 	readonly project: Project
 	readonly service: ServiceName
 	readonly access: readonly Grant[]
+	readonly onGranted: (name: string) => void
 }
 
-export function GiveAccess({ project, service, access }: GiveAccessProps) {
-	const [granted, setGranted] = useState<string>()
-
+export function GiveAccess({
+	ref,
+	project,
+	service,
+	access,
+	onGranted,
+}: GiveAccessProps) {
 	return (
-		<div>
-			<Dialog
-				trigger={
-					<button type="button" className={button({ intent: 'secondary' })}>
-						{texts.grant.open}
-					</button>
-				}
-				title={texts.grant.title(service)}
-				description={texts.grant.description}
-			>
-				{(close) => (
-					<GrantCandidates
-						project={project}
-						service={service}
-						access={access}
-						onGranted={(name) => {
-							setGranted(name)
-							close()
-						}}
-					/>
-				)}
-			</Dialog>
-			<p role="status" className="sr-only">
-				{granted && texts.grant.done(granted)}
-			</p>
-		</div>
+		<Dialog
+			trigger={
+				<button
+					ref={ref}
+					type="button"
+					className={button({ intent: 'secondary' })}
+				>
+					{texts.grant.open}
+				</button>
+			}
+			title={texts.grant.title(service)}
+			description={texts.grant.description}
+		>
+			{(close) => (
+				<GrantCandidates
+					project={project}
+					service={service}
+					access={access}
+					onGranted={(name) => {
+						onGranted(name)
+						close()
+					}}
+				/>
+			)}
+		</Dialog>
 	)
 }
 

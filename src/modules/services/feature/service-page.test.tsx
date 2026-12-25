@@ -36,9 +36,9 @@ describe('service page', () => {
 		])
 		const access = within(await region(/^Accès/))
 		expect(access.getAllByRole('row').slice(1).map(textOf)).toEqual([
-			"boutique-api · applicationLire et écrireÀ l'instant",
-			'envoi-mails · applicationLireIl y a 4 min',
-			'Léa Martin · membreLire et écrireHier, 16:20',
+			"boutique-api · applicationLire et écrireÀ l'instantRetirer",
+			'envoi-mails · applicationLireIl y a 4 minRetirer',
+			'Léa Martin · membreLire et écrireHier, 16:20Retirer',
 		])
 		const nights = within(await region(/^Restaurer/)).getAllByRole('radio')
 		expect(nights).toHaveLength(14)
@@ -115,6 +115,28 @@ describe('service page', () => {
 		expect(
 			screen.getByText('Inès Robert a maintenant un accès.'),
 		).toBeInTheDocument()
+	})
+
+	it('revokes an access after a confirmation', async () => {
+		renderApp(page)
+		const dialog = await openDialog("Retirer l'accès de Léa Martin")
+		expect(
+			dialog.getByText(/Léa Martin ne pourra plus utiliser boutique-db/),
+		).toBeVisible()
+		await expectAccessible()
+
+		await userEvent.click(
+			dialog.getByRole('button', { name: "Retirer l'accès" }),
+		)
+
+		await waitFor(() =>
+			expect(screen.queryByRole('row', { name: /Léa Martin/ })).toBeNull(),
+		)
+		expect(screen.getByRole('row', { name: /boutique-api/ })).toBeVisible()
+		expect(
+			screen.getByRole('button', { name: 'Donner un accès' }),
+		).toHaveFocus()
+		expect(screen.getByText("Léa Martin n'a plus d'accès.")).toBeInTheDocument()
 	})
 
 	it('changes the size without shrinking the disk', async () => {
