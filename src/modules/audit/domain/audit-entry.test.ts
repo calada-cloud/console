@@ -69,10 +69,11 @@ const entries: readonly AuditEntry[] = [
 		...envelope,
 		id: '0',
 		at: at(6),
-		action: 'organization.role',
+		action: 'organization_member.set',
 		outcome: 'allowed',
 		member: 'Éric',
 		role: 'owner',
+		previousRole: 'member',
 	},
 ]
 
@@ -148,12 +149,16 @@ describe('audit record', () => {
 		expect(record).toMatchObject({
 			organisation: 'North',
 			ressource: 'North',
-			details: { membre: 'Éric', role: 'responsable' },
+			details: {
+				membre: 'Éric',
+				role: 'responsable',
+				ancien_role: 'membre',
+			},
 		})
 		expect(record).not.toHaveProperty('equipe')
 	})
 
-	it('keeps the old name, and the teams someone left', () => {
+	it('keeps the old name, and who left', () => {
 		const about = {
 			...envelope,
 			id: '9',
@@ -164,7 +169,7 @@ describe('audit record', () => {
 		expect(
 			recordOf({
 				...about,
-				action: 'organization.rename',
+				action: 'organization.update',
 				previousName: 'South',
 			}),
 		).toMatchObject({
@@ -174,11 +179,10 @@ describe('audit record', () => {
 		expect(
 			recordOf({
 				...about,
-				action: 'organization.leave',
+				action: 'organization_member.remove',
 				member: 'Éric',
-				teams: ['Atelier'],
 			}),
-		).toMatchObject({ details: { membre: 'Éric', equipes: ['Atelier'] } })
+		).toMatchObject({ details: { membre: 'Éric' } })
 	})
 
 	it('says the role someone has in a team', () => {
@@ -187,7 +191,7 @@ describe('audit record', () => {
 				...inTeam,
 				id: '10',
 				at: at(17),
-				action: 'member.role',
+				action: 'member.set',
 				outcome: 'allowed',
 				member: 'Éric',
 				role: 'developer',

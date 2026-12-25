@@ -33,10 +33,30 @@ describe('new member in memory', () => {
 
 		expect(await names()).toEqual(['Boutique', 'Intranet'])
 		expect((await audit.latest())[0]).toMatchObject({
-			action: 'member.add',
+			action: 'member.set',
 			team: 'Interne',
 			member: 'Léa Martin',
+			role: 'developer',
 		})
+	})
+
+	it('writes down that someone from outside joins the organization too', async () => {
+		const { teams, audit } = createMemoryPorts(createInstantSandbox())
+
+		await teams.addMember(teamId('recherche'), {
+			person: 'lea.martin',
+			role: 'viewer',
+		})
+
+		expect((await audit.latest()).slice(0, 2)).toMatchObject([
+			{ action: 'member.set', team: 'Recherche', member: 'Léa Martin' },
+			{
+				action: 'organization_member.set',
+				organization: { name: 'Exemple Labo' },
+				member: 'Léa Martin',
+				role: 'member',
+			},
+		])
 	})
 })
 
@@ -170,10 +190,11 @@ describe('team role in memory', () => {
 		})
 
 		expect((await audit.latest())[0]).toMatchObject({
-			action: 'member.role',
+			action: 'member.set',
 			team: 'Données',
 			member: 'Nadia Cherif',
 			role: 'viewer',
+			previousRole: 'developer',
 		})
 	})
 })
@@ -202,7 +223,7 @@ describe('member leaving a team in memory', () => {
 		expect(members.some(({ id }) => id === lea.id)).toBe(true)
 		expect((await services.get(boutique, base)).access).toEqual(access)
 		expect((await audit.latest())[0]).toMatchObject({
-			action: 'member.leave',
+			action: 'member.remove',
 			team: 'Produit web',
 			member: 'Léa Martin',
 		})

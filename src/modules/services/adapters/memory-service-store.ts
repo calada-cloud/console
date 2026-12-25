@@ -4,6 +4,7 @@ import {
 	projectId,
 	type ServiceName,
 } from '#/shared/domain/identifiers'
+import type { Grant } from '../domain/access'
 import type { PlacedService, Service } from '../domain/service'
 import {
 	ready,
@@ -29,8 +30,8 @@ export interface MemoryServiceStore {
 	deleted(project: ProjectId): readonly Service[]
 	addProject(project: ProjectId): void
 	removeProject(project: ProjectId): void
-	/** Takes back what a person was given on the services of a project. */
-	removeAccess(project: ProjectId, person: string): void
+	/** Takes back what a person was given, and gives the services they lose. */
+	removeAccess(project: ProjectId, person: string): readonly ServiceName[]
 }
 
 const startupTime = 15_000
@@ -108,12 +109,16 @@ export function createMemoryServiceStore(): MemoryServiceStore {
 			deletedByProject.delete(project)
 		},
 		removeAccess: (project, person) => {
-			servicesByProject[project] = all(project).map((stored) => ({
+			const isTheirs = ({ beneficiary: { kind, id } }: Grant) =>
+				kind === 'member' && id === person
+			const before = all(project)
+			servicesByProject[project] = before.map((stored) => ({
 				...stored,
-				access: stored.access.filter(
-					({ beneficiary: { kind, id } }) => kind !== 'member' || id !== person,
-				),
+				access: stored.access.filter((grant) => !isTheirs(grant)),
 			}))
+			return before
+				.filter(({ access }) => access.some(isTheirs))
+				.map(({ service }) => service.name)
 		},
 	}
 }

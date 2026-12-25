@@ -170,7 +170,7 @@ function administration(
 			at: daysAgo(6, 11, 20),
 			actor: person('Samira Benali'),
 			scope: { organization: exemple },
-			event: { action: 'organization.quota', outcome: 'allowed' },
+			event: { action: 'organization_quota.update', outcome: 'allowed' },
 		},
 		{
 			at: daysAgo(6, 11, 32),

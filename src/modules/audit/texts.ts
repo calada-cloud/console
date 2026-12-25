@@ -60,12 +60,12 @@ const teamChanges = {
 	'team.create': "a créé l'équipe",
 	'team.delete': "a supprimé l'équipe",
 	'quota.update': "a changé le quota de l'équipe",
-	'rules.update': "a changé les règles de l'équipe",
+	'rule.update': "a changé les règles de l'équipe",
 } as const satisfies Record<TeamChanged['action'], string>
 
 const organizationChanges = {
 	'organization.create': "a créé l'organisation",
-	'organization.quota': "a changé le quota de l'organisation",
+	'organization_quota.update': "a changé le quota de l'organisation",
 	'organization.delete': "a supprimé l'organisation",
 } as const satisfies Record<OrganizationChanged['action'], string>
 
@@ -225,9 +225,9 @@ const journal = {
 			'team.create': 'Équipe créée',
 			'team.delete': 'Équipe supprimée',
 			'quota.update': 'Quota changé',
-			'rules.update': 'Règles changées',
+			'rule.update': 'Règles changées',
 			'organization.create': 'Organisation créée',
-			'organization.quota': 'Quota changé',
+			'organization_quota.update': 'Quota changé',
 			'organization.delete': 'Organisation supprimée',
 		} satisfies Record<
 			ServiceAction | TeamChanged['action'] | OrganizationChanged['action'],

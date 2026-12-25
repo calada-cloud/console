@@ -193,7 +193,7 @@ export function createMemoryQuotas({
 				organizationLimits.set(id, limit)
 				audit.record(
 					{ organization: directory.organization(id) },
-					{ action: 'organization.quota', outcome: 'allowed' },
+					{ action: 'organization_quota.update', outcome: 'allowed' },
 				)
 			}),
 		rules: (team, signal) =>
@@ -210,7 +210,7 @@ export function createMemoryQuotas({
 					),
 				)
 				audit.record(team, {
-					action: 'rules.update',
+					action: 'rule.update',
 					outcome: 'allowed',
 					team: team.name,
 				})

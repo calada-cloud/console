@@ -25,8 +25,17 @@ describe('organizations in memory', () => {
 		await organizations.setRole(id, { person: 'lea.martin', role: 'owner' })
 
 		expect((await audit.latest()).slice(0, 3)).toMatchObject([
-			{ action: 'organization.role', member: 'Léa Martin', role: 'owner' },
-			{ action: 'organization.member', member: 'Léa Martin', role: 'member' },
+			{
+				action: 'organization_member.set',
+				member: 'Léa Martin',
+				role: 'owner',
+				previousRole: 'member',
+			},
+			{
+				action: 'organization_member.set',
+				member: 'Léa Martin',
+				role: 'member',
+			},
 			{ action: 'organization.create', organization: { name: 'Fabrique' } },
 		])
 		sandbox.signInAs('lea.martin')
@@ -50,7 +59,7 @@ describe('organizations in memory', () => {
 			projects.find(({ id }) => id === 'boutique')?.organization.name,
 		).toBe('Atelier')
 		expect((await audit.latest())[0]).toMatchObject({
-			action: 'organization.rename',
+			action: 'organization.update',
 			previousName: 'Exemple',
 			organization: { id: 'exemple', name: 'Atelier' },
 		})
@@ -100,10 +109,14 @@ describe('organizations in memory', () => {
 		expect((await services.get(boutique, base)).access).toEqual(
 			access.filter(({ beneficiary }) => beneficiary.id !== 'lea.martin'),
 		)
-		expect((await audit.latest())[0]).toMatchObject({
-			action: 'organization.leave',
-			member: 'Léa Martin',
-			teams: ['Produit web'],
+		expect((await audit.latest()).slice(0, 3)).toMatchObject([
+			{ action: 'organization_member.remove', member: 'Léa Martin' },
+			{ action: 'member.remove', member: 'Léa Martin', team: 'Produit web' },
+			{ action: 'access.revoke', beneficiary: 'Léa Martin', service: base },
+		])
+		expect((await audit.recent(boutique))[0]).toMatchObject({
+			action: 'access.revoke',
+			service: base,
 		})
 		sandbox.signInAs('lea.martin')
 		await expect(session.current()).rejects.toThrow(NoOrganization)

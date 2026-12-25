@@ -1,5 +1,8 @@
 import type { MemoryAudit } from '#/modules/audit/adapters/memory-audit'
-import { AlreadyMember } from '#/modules/organizations/domain/people'
+import {
+	AlreadyMember,
+	type Person,
+} from '#/modules/organizations/domain/people'
 import type { MemoryQuotas } from '#/modules/quotas/adapters/memory-quotas'
 import type { MemorySandbox } from '#/modules/sandbox/adapters/memory-sandbox'
 import type { MemoryServiceStore } from '#/modules/services/adapters/memory-service-store'
@@ -79,6 +82,20 @@ export function createMemoryTeams({
 			],
 		}
 	}
+	/** Who joins a team joins its organization. */
+	const recordArrival = ({ organization }: Team, { id, name }: Person) => {
+		const { members } = directory.organization(organization.id)
+		if (members.some((member) => member.id === id)) return
+		audit.record(
+			{ organization },
+			{
+				action: 'organization_member.set',
+				outcome: 'allowed',
+				member: name,
+				role: 'member',
+			},
+		)
+	}
 
 	return {
 		list: (signal) =>
@@ -97,6 +114,7 @@ export function createMemoryTeams({
 		create: (request) =>
 			sandbox.respond('teams.create', () => {
 				const team = newTeam(request)
+				for (const owner of team.members) recordArrival(team, owner)
 				directory.add(team)
 				givenIds.team.add(team.id)
 				for (const { id } of team.projects) {
@@ -117,11 +135,13 @@ export function createMemoryTeams({
 				if (team.members.some((member) => member.id === personId))
 					throw new AlreadyMember()
 				const person = directory.person(personId)
+				recordArrival(team, person)
 				audit.record(team, {
-					action: 'member.add',
+					action: 'member.set',
 					outcome: 'allowed',
 					team: team.name,
 					member: person.name,
+					role,
 				})
 				return directory.addMember(id, { ...person, role })
 			}),
@@ -133,11 +153,12 @@ export function createMemoryTeams({
 				if (role !== 'owner' && isLedOnlyBy(team, member))
 					throw new LastTeamOwner()
 				audit.record(team, {
-					action: 'member.role',
+					action: 'member.set',
 					outcome: 'allowed',
 					team: team.name,
 					member: member.name,
 					role,
+					previousRole: member.role,
 				})
 				return directory.setMember(id, { ...member, role })
 			}),
@@ -148,7 +169,7 @@ export function createMemoryTeams({
 				if (!member) return team
 				if (isLedOnlyBy(team, member)) throw new LastTeamOwner()
 				audit.record(team, {
-					action: 'member.leave',
+					action: 'member.remove',
 					outcome: 'allowed',
 					team: team.name,
 					member: member.name,

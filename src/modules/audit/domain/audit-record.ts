@@ -80,18 +80,27 @@ function detailsOf(entry: AuditEntry) {
 			return { beneficiaire: entry.beneficiary, droit: roles[entry.role] }
 		case 'access.revoke':
 			return { beneficiaire: entry.beneficiary }
-		case 'member.add':
-		case 'member.leave':
+		case 'member.remove':
+		case 'organization_member.remove':
 			return { membre: entry.member }
-		case 'member.role':
-			return { membre: entry.member, role: teamRoles[entry.role] }
-		case 'organization.member':
-		case 'organization.role':
-			return { membre: entry.member, role: organizationRoles[entry.role] }
-		case 'organization.rename':
+		case 'member.set':
+			return {
+				membre: entry.member,
+				role: teamRoles[entry.role],
+				...(entry.previousRole && {
+					ancien_role: teamRoles[entry.previousRole],
+				}),
+			}
+		case 'organization_member.set':
+			return {
+				membre: entry.member,
+				role: organizationRoles[entry.role],
+				...(entry.previousRole && {
+					ancien_role: organizationRoles[entry.previousRole],
+				}),
+			}
+		case 'organization.update':
 			return { ancien_nom: entry.previousName }
-		case 'organization.leave':
-			return { membre: entry.member, equipes: entry.teams }
 		default:
 			return undefined
 	}

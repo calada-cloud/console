@@ -69,43 +69,46 @@ export interface TeamChanged extends OnTeam, Allowed {
 		| 'team.create'
 		| 'team.delete'
 		| 'quota.update'
-		| 'rules.update'
+		| 'rule.update'
 }
 
-export interface MemberMoved extends OnTeam, Allowed {
-	readonly action: 'member.add' | 'member.leave'
-	readonly member: string
-}
-
-export interface MemberRoleChanged extends OnTeam, Allowed {
-	readonly action: 'member.role'
+export interface MemberSet extends OnTeam, Allowed {
+	readonly action: 'member.set'
 	readonly member: string
 	readonly role: MemberRole
+	/** Missing for someone who joins. */
+	readonly previousRole?: MemberRole
+}
+
+export interface MemberRemoved extends OnTeam, Allowed {
+	readonly action: 'member.remove'
+	readonly member: string
 }
 
 export interface OrganizationChanged extends Allowed {
 	readonly action:
 		| 'organization.create'
-		| 'organization.quota'
+		| 'organization_quota.update'
 		| 'organization.delete'
 }
 
 export interface OrganizationRenamed extends Allowed {
-	readonly action: 'organization.rename'
+	readonly action: 'organization.update'
 	readonly previousName: string
 }
 
-export interface OrganizationMemberChanged extends Allowed {
-	readonly action: 'organization.member' | 'organization.role'
+export interface OrganizationMemberSet extends Allowed {
+	readonly action: 'organization_member.set'
 	readonly member: string
 	readonly role: OrganizationRole
+	/** Missing for someone who joins. */
+	readonly previousRole?: OrganizationRole
 }
 
-export interface OrganizationMemberLeft extends Allowed {
-	readonly action: 'organization.leave'
+/** The teams they leave and the accesses they lose have their own entries. */
+export interface OrganizationMemberRemoved extends Allowed {
+	readonly action: 'organization_member.remove'
 	readonly member: string
-	/** The names of the teams the person was in. */
-	readonly teams: readonly string[]
 }
 
 export interface DataUsed extends OnService, Allowed {
@@ -141,12 +144,12 @@ export type AuditEvent =
 	| ServiceChanged
 	| DeployFailed
 	| TeamChanged
-	| MemberMoved
-	| MemberRoleChanged
+	| MemberSet
+	| MemberRemoved
 	| OrganizationChanged
 	| OrganizationRenamed
-	| OrganizationMemberChanged
-	| OrganizationMemberLeft
+	| OrganizationMemberSet
+	| OrganizationMemberRemoved
 	| DataUsed
 	| BackedUp
 	| Refusal

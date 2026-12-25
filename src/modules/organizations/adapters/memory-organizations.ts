@@ -34,7 +34,7 @@ interface Options {
 		| 'teams'
 	>
 	readonly store: Pick<MemoryServiceStore, 'removeAccess'>
-	readonly audit: Pick<MemoryAudit, 'record'>
+	readonly audit: Pick<MemoryAudit, 'record' | 'recordIn'>
 }
 
 export function createMemoryOrganizations({
@@ -97,7 +97,7 @@ export function createMemoryOrganizations({
 				audit.record(
 					{ organization },
 					{
-						action: 'organization.rename',
+						action: 'organization.update',
 						outcome: 'allowed',
 						previousName: previous.name,
 					},
@@ -123,7 +123,7 @@ export function createMemoryOrganizations({
 				audit.record(
 					{ organization },
 					{
-						action: 'organization.member',
+						action: 'organization_member.set',
 						outcome: 'allowed',
 						member: person.name,
 						role,
@@ -138,10 +138,11 @@ export function createMemoryOrganizations({
 				audit.record(
 					{ organization },
 					{
-						action: 'organization.role',
+						action: 'organization_member.set',
 						outcome: 'allowed',
 						member: member.name,
 						role,
+						previousRole: member.role,
 					},
 				)
 				return directory.setOrganizationMember(id, { ...member, role })
@@ -154,16 +155,26 @@ export function createMemoryOrganizations({
 				if (teams.some((team) => isLedOnlyBy(team, member)))
 					throw new LastTeamOwner()
 				for (const project of teams.flatMap(({ projects }) => projects))
-					store.removeAccess(project.id, member.id)
+					for (const service of store.removeAccess(project.id, member.id))
+						audit.recordIn(project.id, {
+							action: 'access.revoke',
+							outcome: 'allowed',
+							service,
+							beneficiary: member.name,
+						})
+				for (const team of teams.filter((team) => isIn(team, member)))
+					audit.record(team, {
+						action: 'member.remove',
+						outcome: 'allowed',
+						team: team.name,
+						member: member.name,
+					})
 				audit.record(
 					{ organization },
 					{
-						action: 'organization.leave',
+						action: 'organization_member.remove',
 						outcome: 'allowed',
 						member: member.name,
-						teams: teams
-							.filter((team) => isIn(team, member))
-							.map(({ name }) => name),
 					},
 				)
 				return directory.removeOrganizationMember(id, member)
