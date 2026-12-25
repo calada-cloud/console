@@ -49,7 +49,7 @@ export interface AccessRevoked extends OnService, Allowed {
 
 export interface ServiceChanged extends OnService, Allowed {
 	readonly action:
-		| `${ServiceKind}.${'create' | 'resize' | 'delete'}`
+		| `${ServiceKind}.${'create' | 'resize' | 'delete' | 'recover'}`
 		| 'app.deploy'
 		| 'app.restart'
 		| 'db.restore'

@@ -14,6 +14,12 @@ import {
 
 export type { StoredService }
 
+interface DeletedEntry {
+	readonly stored: StoredService
+	readonly deletedAt: Date
+	readonly eraseAt: Date
+}
+
 export interface MemoryServiceStore {
 	list(project: ProjectId): readonly Service[]
 	everywhere(): readonly PlacedService[]
@@ -21,13 +27,18 @@ export interface MemoryServiceStore {
 	/** Adds a service that starts, then goes online after a while. */
 	start(
 		project: ProjectId,
-		stored: Pick<StoredService, 'service' | 'createdBy' | 'version'>,
+		stored: Pick<
+			StoredService,
+			'service' | 'createdBy' | 'version' | 'backups'
+		>,
 	): void
 	replace(project: ProjectId, name: ServiceName, stored: StoredService): void
 	/** Its data stays for this number of days. */
 	remove(project: ProjectId, name: ServiceName, retainDays: number): void
-	/** The deleted services whose data still exists. */
-	deleted(project: ProjectId): readonly Service[]
+	/** The deleted services whose data still exists, the last deleted first. */
+	deleted(project: ProjectId): readonly DeletedEntry[]
+	/** Takes a service out of the deleted ones. */
+	takeDeleted(project: ProjectId, name: ServiceName): StoredService
 	addProject(project: ProjectId): void
 	removeProject(project: ProjectId): void
 	/** Takes back what a person was given, and gives the services they lose. */
@@ -37,16 +48,11 @@ export interface MemoryServiceStore {
 const startupTime = 15_000
 const day = 24 * 60 * 60_000
 
-interface DeletedService {
-	readonly service: Service
-	readonly eraseAt: number
-}
-
 export function createMemoryServiceStore(): MemoryServiceStore {
 	const servicesByProject: Record<string, readonly StoredService[]> = {
 		...sampleServices(new Date()),
 	}
-	const deletedByProject = new Map<ProjectId, readonly DeletedService[]>()
+	const deletedByProject = new Map<ProjectId, readonly DeletedEntry[]>()
 
 	const all = (project: ProjectId) => {
 		const services = servicesByProject[project]
@@ -61,7 +67,7 @@ export function createMemoryServiceStore(): MemoryServiceStore {
 
 	const deleted = (project: ProjectId) =>
 		(deletedByProject.get(project) ?? []).filter(
-			({ eraseAt }) => eraseAt > Date.now(),
+			({ eraseAt }) => eraseAt.getTime() > Date.now(),
 		)
 
 	return {
@@ -79,7 +85,6 @@ export function createMemoryServiceStore(): MemoryServiceStore {
 				{
 					...stored,
 					access: [],
-					backups: [],
 					onlineAt: Date.now() + startupTime,
 				},
 			]
@@ -92,15 +97,30 @@ export function createMemoryServiceStore(): MemoryServiceStore {
 		},
 		remove: (project, name, retainDays) => {
 			const removed = get(project, name)
+			const deletedAt = new Date()
 			deletedByProject.set(project, [
+				{
+					stored: removed,
+					deletedAt,
+					eraseAt: new Date(deletedAt.getTime() + retainDays * day),
+				},
 				...deleted(project),
-				{ service: removed.service, eraseAt: Date.now() + retainDays * day },
 			])
 			servicesByProject[project] = all(project).filter(
 				({ service }) => service.name !== removed.service.name,
 			)
 		},
-		deleted: (project) => deleted(project).map(({ service }) => service),
+		deleted,
+		takeDeleted: (project, name) => {
+			const entries = deleted(project)
+			const taken = entries.find(({ stored }) => stored.service.name === name)
+			if (!taken) throw new NotFound()
+			deletedByProject.set(
+				project,
+				entries.filter((entry) => entry !== taken),
+			)
+			return taken.stored
+		},
 		addProject: (project) => {
 			servicesByProject[project] = []
 		},

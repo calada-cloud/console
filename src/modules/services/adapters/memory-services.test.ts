@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryPorts } from '#/app/container'
 import { createInstantSandbox } from '#/app/testing/instant-sandbox'
+import { NotFound } from '#/shared/domain/errors'
 import { projectId, serviceName, teamId } from '#/shared/domain/identifiers'
 import { parseResources } from '#/shared/domain/resources'
 import type { CreateService } from '../domain/create-service'
@@ -96,6 +97,43 @@ describe('creation in memory', () => {
 			consumers.length - 1,
 		)
 		await services.create(boutique, { ...request, name: database })
+	})
+
+	it('recovers a database within the same quota, until its data is erased', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] })
+		const { services, quotas, audit } = createMemoryPorts(
+			createInstantSandbox(),
+		)
+		const team = teamId('produit-web')
+		const database = serviceName('boutique-db')
+		const { backups } = await services.get(boutique, database)
+		const { used, consumers } = await quotas.get(team)
+
+		await services.delete(boutique, database)
+		await services.recover(boutique, database)
+
+		const after = await quotas.get(team)
+		expect(after.used).toEqual(used)
+		expect(after.consumers).toHaveLength(consumers.length)
+		expect(after.consumers.some(({ deleted }) => deleted)).toBe(false)
+		expect((await services.get(boutique, database)).backups).toEqual(backups)
+		expect((await audit.recent(boutique))[0]).toMatchObject({
+			action: 'db.recover',
+			service: database,
+		})
+
+		await services.delete(boutique, database)
+		vi.setSystemTime(Date.now() + 8 * 24 * 60 * 60_000)
+		expect(await services.listDeleted(boutique)).toEqual([])
+		await expect(services.recover(boutique, database)).rejects.toThrow(NotFound)
+	})
+
+	it('has nothing to recover from a deleted application', async () => {
+		const { services } = createMemoryPorts(createInstantSandbox())
+
+		await services.delete(boutique, serviceName('boutique-web'))
+
+		expect(await services.listDeleted(boutique)).toEqual([])
 	})
 
 	it('gives back the quota of a deleted application at once', async () => {

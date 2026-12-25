@@ -111,12 +111,14 @@ export function createMemoryQuotas({
 				deleted,
 				resources,
 			}))
-		const consumers = directory
-			.team(id)
-			.projects.flatMap(({ id: project }) => [
-				...consumersIn(project, store.list(project), false),
-				...consumersIn(project, store.deleted(project), true),
-			])
+		const consumers = directory.team(id).projects.flatMap(({ id: project }) => [
+			...consumersIn(project, store.list(project), false),
+			...consumersIn(
+				project,
+				store.deleted(project).map(({ stored }) => stored.service),
+				true,
+			),
+		])
 		const limit = limits.get(id)
 		if (!limit) throw new NotFound()
 		return {

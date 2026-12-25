@@ -38,7 +38,9 @@ export function createMemoryServices({
 	const requireFreeName = (project: ProjectId, name: ServiceName) => {
 		if (store.list(project).some((service) => service.name === name))
 			throw new NameTaken('service')
-		if (store.deleted(project).some((service) => service.name === name))
+		if (
+			store.deleted(project).some(({ stored }) => stored.service.name === name)
+		)
 			throw new NameTaken('deleted-service')
 	}
 	const requireRule = (
@@ -96,6 +98,7 @@ export function createMemoryServices({
 				store.start(project, {
 					service,
 					createdBy: signedInName(sandbox),
+					backups: [],
 					...(typeof request.settings.version === 'string' && {
 						version: request.settings.version,
 					}),
@@ -175,6 +178,7 @@ export function createMemoryServices({
 				store.start(project, {
 					service: copy,
 					createdBy: signedInName(sandbox),
+					backups: [],
 					...(version && { version }),
 				})
 				audit.recordIn(project, {
@@ -193,6 +197,43 @@ export function createMemoryServices({
 					outcome: 'allowed',
 					service: name,
 				})
+			}),
+		listDeleted: (project, signal) =>
+			sandbox.respond(
+				'services.listDeleted',
+				() =>
+					store.deleted(project).map(({ stored, deletedAt, eraseAt }) => ({
+						kind: stored.service.kind,
+						name: stored.service.name,
+						deletedAt,
+						recoverableUntil: eraseAt,
+					})),
+				signal,
+			),
+		recover: (project, name) =>
+			sandbox.respond('services.recover', () => {
+				const { service, createdBy, version, backups } = store.takeDeleted(
+					project,
+					name,
+				)
+				const recovered: Service = {
+					...service,
+					conditions: service.conditions.map((condition) =>
+						condition.type === 'Ready' ? notReadyYet : condition,
+					),
+				}
+				store.start(project, {
+					service: recovered,
+					createdBy,
+					backups,
+					...(version && { version }),
+				})
+				audit.recordIn(project, {
+					action: `${service.kind}.recover`,
+					outcome: 'allowed',
+					service: name,
+				})
+				return recovered
 			}),
 	}
 }
@@ -220,8 +261,15 @@ function detailsOf({
 	}
 }
 
+const notReadyYet: Condition = {
+	type: 'Ready',
+	status: 'False',
+	reason: 'Starting',
+	message: '',
+}
+
 const starting: readonly Condition[] = [
-	{ type: 'Ready', status: 'False', reason: 'Starting', message: '' },
+	notReadyYet,
 	{ type: 'Accepted', status: 'True', reason: 'WithinLimits', message: '' },
 ]
 

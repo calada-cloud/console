@@ -244,6 +244,56 @@ export function describeServicesPort(
 			await expect(port.get(project, database)).rejects.toThrow(NotFound)
 		})
 
+		it('lists the deleted services, the last deleted first', async () => {
+			const { port, project, database } = createFixture()
+			const files = serviceName('exports')
+			await port.create(project, {
+				kind: 'storage',
+				name: files,
+				resources: request.resources,
+				settings: {},
+			})
+			expect(await port.listDeleted(project)).toEqual([])
+
+			await port.delete(project, database)
+			await port.delete(project, files)
+
+			const deleted = await port.listDeleted(project)
+			expect(deleted).toMatchObject([
+				{ kind: 'storage', name: files },
+				{ kind: 'db', name: database },
+			])
+			for (const { deletedAt, recoverableUntil } of deleted)
+				if (recoverableUntil)
+					expect(recoverableUntil.getTime()).toBeGreaterThan(
+						deletedAt.getTime(),
+					)
+		})
+
+		it('recovers a deleted service without its access', async () => {
+			const { port, project, database } = createFixture()
+			const { service, createdBy, version } = await port.get(project, database)
+			await port.delete(project, database)
+
+			const recovered = await port.recover(project, database)
+
+			expect(availabilityOf(recovered)).toEqual({ state: 'starting' })
+			const details = await port.get(project, database)
+			expect(details).toMatchObject({ createdBy, version, access: [] })
+			expect(details.service).toMatchObject({
+				kind: service.kind,
+				resources: service.resources,
+				usage: service.usage,
+			})
+			expect(await port.listDeleted(project)).toEqual([])
+		})
+
+		it('refuses to recover a service that is not deleted', async () => {
+			const { port, project, database } = createFixture()
+
+			await expect(port.recover(project, database)).rejects.toThrow(NotFound)
+		})
+
 		it('refuses every action on an unknown service', async () => {
 			const { port, project } = createFixture()
 			const unknown = serviceName('unknown')
