@@ -1,4 +1,6 @@
 import { linkOptions } from '@tanstack/react-router'
+import type { Service } from '#/modules/services/domain/service'
+import { texts as serviceTexts } from '#/modules/services/texts'
 import type { OrganizationSummary, Project } from '../domain/session'
 import { texts } from '../texts'
 import { navigationGroups } from './navigation-groups'
@@ -9,6 +11,7 @@ interface SearchScope {
 	readonly projects: readonly Project[]
 	readonly organizations: readonly OrganizationSummary[]
 	readonly showInfrastructure: boolean
+	readonly services: readonly Service[]
 }
 
 export function searchGroups({
@@ -16,6 +19,7 @@ export function searchGroups({
 	projects,
 	organizations,
 	showInfrastructure,
+	services,
 }: SearchScope): readonly SearchGroup[] {
 	return [
 		{
@@ -24,6 +28,17 @@ export function searchGroups({
 				({ label, entries }) =>
 					entries.map((entry) => ({ ...entry, detail: label })),
 			),
+		},
+		{
+			heading: texts.services,
+			entries: services.map(({ name, kind }) => ({
+				name,
+				detail: serviceTexts.kinds[kind].name,
+				link: linkOptions({
+					to: '/projets/$projet/services/$nom',
+					params: { projet: project.id, nom: name },
+				}),
+			})),
 		},
 		{
 			heading: texts.projectMenu.heading,

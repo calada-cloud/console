@@ -1,4 +1,10 @@
-import { createMemorySandbox } from '#/modules/sandbox/adapters/memory-sandbox'
+import { createMemoryAudit } from '#/modules/audit/adapters/memory-audit'
+import { createMemoryQuotas } from '#/modules/quotas/adapters/memory-quotas'
+import {
+	createMemorySandbox,
+	type MemorySandbox,
+} from '#/modules/sandbox/adapters/memory-sandbox'
+import { createMemoryServices } from '#/modules/services/adapters/memory-services'
 import {
 	createMemorySession,
 	sampleUsers,
@@ -10,9 +16,15 @@ export function createPorts(): Ports {
 		accounts: sampleUsers,
 		storage: window.sessionStorage,
 	})
-	const session = createMemorySession({
-		sandbox,
-		storage: window.sessionStorage,
-	})
-	return import.meta.env.PROD ? { session } : { session, sandbox }
+	const ports = createMemoryPorts(sandbox)
+	return import.meta.env.PROD ? ports : { ...ports, sandbox }
+}
+
+export function createMemoryPorts(sandbox: MemorySandbox): Ports {
+	return {
+		session: createMemorySession({ sandbox, storage: window.sessionStorage }),
+		services: createMemoryServices({ sandbox }),
+		quotas: createMemoryQuotas({ sandbox }),
+		audit: createMemoryAudit({ sandbox }),
+	}
 }

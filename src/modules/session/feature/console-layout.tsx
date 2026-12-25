@@ -2,9 +2,13 @@ import { useLocation } from '@tanstack/react-router'
 import { ChevronsUpDown } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { usePorts } from '#/app/use-ports'
+import { useQuota } from '#/modules/quotas/hooks/use-quota'
+import { QuotaCard } from '#/modules/quotas/ui/quota-card'
 import type { SandboxPort } from '#/modules/sandbox/domain/sandbox.port'
 import { useSandbox } from '#/modules/sandbox/hooks/use-sandbox'
 import { SandboxMenu } from '#/modules/sandbox/ui/sandbox-menu'
+import { countByKind } from '#/modules/services/domain/service'
+import { useServices } from '#/modules/services/hooks/use-services'
 import {
 	isInfra,
 	organizationsOf,
@@ -27,6 +31,8 @@ export function ConsoleLayout({ children }: { readonly children: ReactNode }) {
 	const project = useActiveProject(session)
 	const organizations = organizationsOf(session)
 	const showInfrastructure = isInfra(session)
+	const { data: services } = useServices(project.id)
+	const { data: quota } = useQuota(project.team.id)
 
 	return (
 		<ConsoleFrame
@@ -45,6 +51,7 @@ export function ConsoleLayout({ children }: { readonly children: ReactNode }) {
 						projects: session.projects,
 						organizations,
 						showInfrastructure,
+						services: services ?? [],
 					})}
 				/>
 			}
@@ -58,7 +65,12 @@ export function ConsoleLayout({ children }: { readonly children: ReactNode }) {
 				)
 			}
 			navigation={
-				<Navigation project={project} showInfrastructure={showInfrastructure} />
+				<Navigation
+					project={project}
+					showInfrastructure={showInfrastructure}
+					serviceCounts={services && countByKind(services)}
+					quota={quota && <QuotaCard project={project} quota={quota} />}
+				/>
 			}
 		>
 			{children}

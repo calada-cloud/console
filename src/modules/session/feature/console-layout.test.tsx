@@ -30,14 +30,19 @@ describe('console layout', () => {
 	])('goes to %s and marks it as the current page', async (name, href) => {
 		const { router } = renderApp('/projets/boutique')
 
-		await userEvent.click(await screen.findByRole('link', { name }))
+		await screen.findByRole('navigation', { name: 'Navigation principale' })
+		await userEvent.click(
+			within(mainNavigation()).getByRole('link', {
+				name: new RegExp(`^${name}`),
+			}),
+		)
 
 		await expect.poll(() => router.state.location.href).toBe(href)
 		await expect
 			.poll(() =>
 				within(mainNavigation())
 					.getAllByRole('link', { current: 'page' })
-					.map((link) => link.textContent),
+					.map((link) => link.textContent?.replace(/\d+$/, '')),
 			)
 			.toEqual([name])
 	})
@@ -124,15 +129,41 @@ describe('console layout', () => {
 		await userEvent.click(
 			await screen.findByRole('button', { name: /Changer de projet/ }),
 		)
-		const links = await screen.findAllByRole('link', {
-			name: /Produit web|Données$/,
-		})
+		const menu = await screen.findByRole('dialog', { name: 'Projets' })
+		const links = within(menu).getAllByRole('link')
 		await userEvent.keyboard('{ArrowDown}{ArrowDown}')
 		expect(links.at(-1)).toHaveFocus()
 		await userEvent.keyboard('{ArrowDown}')
 		expect(screen.getByRole('textbox')).toHaveFocus()
 		await userEvent.keyboard('{Escape}')
 		expect(screen.queryByRole('dialog')).toBeNull()
+	})
+
+	it('counts the services and shows the memory left in the menu', async () => {
+		renderApp('/infra')
+
+		expect(
+			await screen.findByRole('link', { name: /^Bases de données\W*2$/ }),
+		).toBeVisible()
+		const quota = await screen.findByRole('link', {
+			name: /Quota de Produit web/,
+		})
+		expect(quota).toHaveTextContent('12 Go de mémoire libres')
+
+		await userEvent.click(quota)
+		await heading('Boutique')
+	})
+
+	it('finds a service by its name', async () => {
+		const { router } = renderApp('/projets/boutique')
+
+		await screen.findByRole('link', { name: /catalogue-db/ })
+		await userEvent.keyboard('{Meta>}k{/Meta}catalogue{Enter}')
+
+		await heading('catalogue-db')
+		expect(router.state.location.pathname).toBe(
+			'/projets/boutique/services/catalogue-db',
+		)
 	})
 
 	it.each(['{Meta>}k{/Meta}', '{Control>}k{/Control}'])(

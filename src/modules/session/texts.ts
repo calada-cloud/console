@@ -10,7 +10,7 @@ export const texts = {
 	menu: 'Menu',
 	search: {
 		open: 'Rechercher',
-		label: 'Page, projet ou organisation',
+		label: 'Page, service, projet, organisation',
 		noResult: 'Aucun résultat.',
 		pages: 'Pages',
 	},

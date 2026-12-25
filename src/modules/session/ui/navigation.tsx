@@ -1,4 +1,5 @@
-import { useId } from 'react'
+import { type ReactNode, useId } from 'react'
+import type { ServiceKind } from '#/modules/services/domain/service-kind'
 import type { Project } from '../domain/session'
 import { texts } from '../texts'
 import { NavLink } from './nav-link'
@@ -7,15 +8,22 @@ import { navigationGroups } from './navigation-groups'
 interface NavigationProps {
 	readonly project: Project
 	readonly showInfrastructure: boolean
+	readonly serviceCounts: Readonly<Record<ServiceKind, number>> | undefined
+	readonly quota: ReactNode
 }
 
-export function Navigation({ project, showInfrastructure }: NavigationProps) {
+export function Navigation({
+	project,
+	showInfrastructure,
+	serviceCounts,
+	quota,
+}: NavigationProps) {
 	const id = useId()
 
 	return (
 		<nav
 			aria-label={texts.navigation}
-			className="flex flex-col gap-[22px] px-2.5 pt-3 pb-5"
+			className="flex min-h-full flex-col gap-[22px] px-2.5 pt-3 pb-2.5"
 		>
 			{navigationGroups(project, showInfrastructure).map(
 				({ label, entries }, index) => (
@@ -34,9 +42,13 @@ export function Navigation({ project, showInfrastructure }: NavigationProps) {
 							aria-labelledby={`${id}-${index}`}
 							className="flex flex-col gap-px"
 						>
-							{entries.map(({ name, icon, link }) => (
+							{entries.map(({ name, icon, link, kind }) => (
 								<li key={name}>
-									<NavLink {...link} icon={icon}>
+									<NavLink
+										{...link}
+										icon={icon}
+										count={kind && serviceCounts?.[kind]}
+									>
 										{name}
 									</NavLink>
 								</li>
@@ -45,6 +57,7 @@ export function Navigation({ project, showInfrastructure }: NavigationProps) {
 					</div>
 				),
 			)}
+			<div className="mt-auto px-0.5">{quota}</div>
 		</nav>
 	)
 }

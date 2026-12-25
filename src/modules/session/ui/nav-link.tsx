@@ -4,9 +4,10 @@ import type { ComponentProps } from 'react'
 
 interface NavAnchorProps extends ComponentProps<'a'> {
 	readonly icon: LucideIcon
+	readonly count?: number | undefined
 }
 
-function NavAnchor({ icon: Icon, children, ...anchor }: NavAnchorProps) {
+function NavAnchor({ icon: Icon, count, children, ...anchor }: NavAnchorProps) {
 	return (
 		<a
 			{...anchor}
@@ -19,6 +20,11 @@ function NavAnchor({ icon: Icon, children, ...anchor }: NavAnchorProps) {
 				aria-hidden
 			/>
 			<span className="min-w-0 flex-1">{children}</span>
+			{count !== undefined && (
+				<span className="font-semibold text-[12px] text-soft tabular-nums">
+					{count}
+				</span>
+			)}
 		</a>
 	)
 }

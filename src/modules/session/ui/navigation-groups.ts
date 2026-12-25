@@ -1,4 +1,4 @@
-import { linkOptions } from '@tanstack/react-router'
+import { type LinkProps, linkOptions } from '@tanstack/react-router'
 import {
 	AppWindow,
 	Archive,
@@ -6,20 +6,34 @@ import {
 	Database,
 	History,
 	House,
+	type LucideIcon,
 	Plus,
 	Users,
 } from 'lucide-react'
+import type { ServiceKind } from '#/modules/services/domain/service-kind'
 import type { Project } from '../domain/session'
 import { texts } from '../texts'
+
+interface NavigationEntry {
+	readonly name: string
+	readonly icon: LucideIcon
+	readonly link: LinkProps
+	readonly kind?: ServiceKind
+}
+
+interface NavigationGroup {
+	readonly label: string
+	readonly entries: readonly NavigationEntry[]
+}
 
 export function navigationGroups(
 	project: Project,
 	showInfrastructure: boolean,
-) {
+): readonly NavigationGroup[] {
 	const params = { projet: project.id }
 	const servicesPage = '/projets/$projet/services'
 
-	const projectGroup = {
+	const projectGroup: NavigationGroup = {
 		label: texts.project,
 		entries: [
 			{
@@ -38,16 +52,18 @@ export function navigationGroups(
 			},
 		],
 	}
-	const servicesGroup = {
+	const servicesGroup: NavigationGroup = {
 		label: texts.services,
 		entries: [
 			{
 				name: texts.databases,
+				kind: 'db',
 				icon: Database,
 				link: linkOptions({ to: servicesPage, params, search: { type: 'db' } }),
 			},
 			{
 				name: texts.storages,
+				kind: 'storage',
 				icon: Archive,
 				link: linkOptions({
 					to: servicesPage,
@@ -57,6 +73,7 @@ export function navigationGroups(
 			},
 			{
 				name: texts.applications,
+				kind: 'app',
 				icon: AppWindow,
 				link: linkOptions({
 					to: servicesPage,
@@ -66,7 +83,7 @@ export function navigationGroups(
 			},
 		],
 	}
-	const infrastructureGroup = {
+	const infrastructureGroup: NavigationGroup = {
 		label: texts.infrastructure,
 		entries: [
 			{

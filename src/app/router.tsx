@@ -11,7 +11,7 @@ export interface RouterContext {
 
 export function createAppRouter(ports: Ports, history?: RouterHistory) {
 	const queryClient = new QueryClient({
-		defaultOptions: { queries: { retry: false } },
+		defaultOptions: { queries: { retry: false, retryOnMount: false } },
 	})
 
 	return createRouter({
