@@ -1,0 +1,123 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { expectAccessible } from '#/app/testing/expect-accessible'
+import { renderApp } from '#/app/testing/render-app'
+
+const heading = (name: string) =>
+	screen.findByRole('heading', { level: 1, name })
+
+describe('console layout', () => {
+	it('opens the current project from the root address', async () => {
+		const { router } = renderApp('/')
+
+		await heading('Boutique')
+		expect(router.state.location.pathname).toBe('/projets/boutique')
+		await expectAccessible()
+	})
+
+	it.each([
+		['Créer un service', '/projets/boutique/creer'],
+		['Bases de données', '/projets/boutique/services?type=db'],
+		['Stockage', '/projets/boutique/services?type=storage'],
+		['Applications', '/projets/boutique/services?type=app'],
+		["Vue d'ensemble", '/infra'],
+		['Équipes et quotas', '/infra/equipes/produit-web'],
+		['Journal', '/infra/journal'],
+	])('goes to %s and marks it as the current page', async (name, href) => {
+		const { router } = renderApp('/projets/boutique')
+
+		await userEvent.click(await screen.findByRole('link', { name }))
+
+		await expect.poll(() => router.state.location.href).toBe(href)
+		await expect
+			.poll(() =>
+				within(screen.getByRole('navigation'))
+					.getAllByRole('link', { current: 'page' })
+					.map((link) => link.textContent)
+					.filter((text) => text !== 'Calada'),
+			)
+			.toEqual([name])
+	})
+
+	it('hides the infrastructure from developers', async () => {
+		renderApp('/projets/boutique', { accountId: 'lea.martin' })
+
+		await heading('Boutique')
+		expect(screen.getByText('Léa Martin')).toBeVisible()
+		expect(screen.queryByRole('link', { name: 'Journal' })).toBeNull()
+	})
+
+	it('refuses the infrastructure addresses to developers', async () => {
+		renderApp('/infra/journal', { accountId: 'lea.martin' })
+
+		await heading('Accès refusé')
+		await expectAccessible()
+	})
+
+	it('switches between the sample accounts', async () => {
+		renderApp('/infra')
+
+		await userEvent.click(
+			await screen.findByRole('button', { name: /Samira Benali/ }),
+		)
+		await expectAccessible()
+		await userEvent.click(
+			await screen.findByRole('menuitemradio', { name: 'Léa Martin' }),
+		)
+
+		await heading('Accès refusé')
+		expect(screen.getByRole('button', { name: /Léa Martin/ })).toBeVisible()
+	})
+
+	it('offers no sample account in production', async () => {
+		renderApp('/projets/boutique', { production: true })
+
+		await heading('Boutique')
+		expect(screen.getByText('Samira Benali')).toBeVisible()
+		expect(screen.queryByRole('button', { name: /Samira Benali/ })).toBeNull()
+	})
+
+	it.each(['/projets/inconnu', '/nulle-part'])(
+		'says that %s does not exist',
+		async (path) => {
+			renderApp(path)
+
+			await heading('Page introuvable')
+			expect(screen.getByRole('navigation')).toBeVisible()
+		},
+	)
+
+	it('shows a skeleton while the session loads', async () => {
+		renderApp('/projets/boutique', { network: 'slow' })
+
+		expect(await screen.findByRole('status')).toHaveTextContent(
+			'Chargement de la console',
+		)
+		await heading('Boutique')
+	})
+
+	it('recovers from a failed session after a retry', async () => {
+		renderApp('/projets/boutique', { network: 'failing' })
+
+		await heading('La console ne répond pas')
+		await expectAccessible()
+		await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
+
+		await heading('Boutique')
+	})
+
+	it('opens the menu in a panel and closes it after navigating', async () => {
+		renderApp('/projets/boutique')
+
+		await userEvent.click(
+			await screen.findByRole('button', { name: 'Ouvrir le menu' }),
+		)
+		const panel = await screen.findByRole('dialog')
+		await expectAccessible()
+		await userEvent.click(within(panel).getByRole('link', { name: 'Journal' }))
+
+		await heading('Journal')
+		expect(screen.queryByRole('dialog')).toBeNull()
+	})
+})

@@ -1,0 +1,26 @@
+import { createLink } from '@tanstack/react-router'
+import type { LucideIcon } from 'lucide-react'
+import type { ComponentProps } from 'react'
+
+interface NavAnchorProps extends ComponentProps<'a'> {
+	readonly icon: LucideIcon
+}
+
+function NavAnchor({ icon: Icon, children, ...anchor }: NavAnchorProps) {
+	return (
+		<a
+			{...anchor}
+			className="squircle flex min-h-9 items-center gap-[11px] rounded-[8px] px-2.5 text-[14px] hover:bg-chip data-[status=active]:bg-secondary data-[status=active]:font-medium"
+		>
+			<Icon
+				size={17}
+				strokeWidth={1.7}
+				className="flex-none text-soft"
+				aria-hidden
+			/>
+			<span className="min-w-0 flex-1">{children}</span>
+		</a>
+	)
+}
+
+export const NavLink = createLink(NavAnchor)

@@ -1,0 +1,8 @@
+import { useSuspenseQuery } from '@tanstack/react-query'
+import { usePorts } from '#/app/use-ports'
+import type { Session } from '../domain/session'
+import { sessionQueries } from './session-queries'
+
+export function useSession(): Session {
+	return useSuspenseQuery(sessionQueries.current(usePorts().session)).data
+}
