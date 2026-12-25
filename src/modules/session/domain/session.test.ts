@@ -107,6 +107,11 @@ describe('place', () => {
 		expect(placeOf(session, visited)).toEqual({ organization, project })
 	})
 
+	it('knows the last project by its id', () => {
+		const copied = { ...session, currentProject: { ...billing } }
+		expect(placeOf(copied, { organization: 'north' }).project).toEqual(billing)
+	})
+
 	it('is the first organization when there is no project', () => {
 		expect(
 			placeOf({ ...session, projects: [], currentProject: undefined }, {}),

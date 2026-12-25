@@ -98,6 +98,6 @@ export function placeOf(
 	const projects = projectsIn(session, organization)
 	return {
 		organization,
-		project: projects.find((candidate) => candidate === project) ?? projects[0],
+		project: projects.find(({ id }) => id === project?.id) ?? projects[0],
 	}
 }
