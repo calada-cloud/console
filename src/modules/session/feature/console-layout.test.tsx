@@ -60,8 +60,9 @@ describe('console layout', () => {
 	it('switches between the sample accounts', async () => {
 		renderApp('/infra')
 
+		const header = await screen.findByRole('banner')
 		await userEvent.click(
-			await screen.findByRole('button', { name: /Samira Benali/ }),
+			within(header).getByRole('button', { name: /Samira Benali/ }),
 		)
 		await expectAccessible()
 		await userEvent.click(
@@ -132,6 +133,47 @@ describe('console layout', () => {
 		expect(screen.getByRole('textbox')).toHaveFocus()
 		await userEvent.keyboard('{Escape}')
 		expect(screen.queryByRole('dialog')).toBeNull()
+	})
+
+	it.each(['{Meta>}k{/Meta}', '{Control>}k{/Control}'])(
+		'opens the search with %s and goes to a page',
+		async (shortcut) => {
+			const { router } = renderApp('/projets/boutique')
+
+			await heading('Boutique')
+			await userEvent.keyboard(shortcut)
+			await screen.findByRole('dialog', { name: 'Rechercher' })
+			await expectAccessible()
+			await userEvent.keyboard('equipes{Enter}')
+
+			await heading('Équipes et quotas')
+			expect(router.state.location.pathname).toBe('/infra/equipes/produit-web')
+			expect(screen.queryByRole('dialog')).toBeNull()
+		},
+	)
+
+	it('finds the projects of every organization', async () => {
+		renderApp('/projets/boutique')
+
+		await userEvent.click(
+			await screen.findByRole('button', { name: 'Rechercher' }),
+		)
+		await userEvent.keyboard('proto{Enter}')
+
+		await heading('Prototype')
+	})
+
+	it('keeps the infrastructure out of the search for developers', async () => {
+		renderApp('/projets/boutique', { accountId: 'lea.martin' })
+
+		await userEvent.click(
+			await screen.findByRole('button', { name: 'Rechercher' }),
+		)
+		await userEvent.keyboard('journal')
+
+		expect(
+			within(screen.getByRole('dialog')).getByRole('status'),
+		).toHaveTextContent('Aucun résultat.')
 	})
 
 	it('shows a single organization without a switcher', async () => {

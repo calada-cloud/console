@@ -8,10 +8,12 @@ export function ConsoleSkeleton() {
 			<span role="status" className="sr-only">
 				{texts.loading}
 			</span>
-			<div className="flex h-14 items-center gap-4 border-border border-b bg-rail pl-[18px]">
+			<div className="flex h-14 items-center gap-4 border-border border-b bg-rail px-[18px]">
 				<Block className="h-6 w-20" />
 				<Block className="h-6 w-24" />
 				<Block className="h-6 w-24" />
+				<Block className="ml-auto h-9 w-[260px] max-md:hidden" />
+				<Block className="size-8 rounded-full max-md:ml-auto lg:w-36" />
 			</div>
 			<div className="flex flex-1">
 				<div className="hidden w-[257px] flex-col gap-[17px] border-border border-r bg-rail px-5 pt-5 lg:flex">

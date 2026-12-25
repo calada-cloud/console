@@ -28,7 +28,7 @@ export function SandboxMenu({
 
 			<DropdownMenu.Content
 				className={`${menuContent} w-[232px] origin-(--radix-dropdown-menu-content-transform-origin)`}
-				side="top"
+				align="end"
 				sideOffset={6}
 			>
 				<DropdownMenu.Label className="px-2.5 py-1.5 text-[12px] text-muted">

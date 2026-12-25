@@ -17,14 +17,16 @@ import { Account } from '../ui/account'
 import { Breadcrumb } from '../ui/breadcrumb'
 import { ConsoleFrame } from '../ui/console-frame'
 import { Navigation } from '../ui/navigation'
-
-const accountSpacing = 'px-3.5 pt-3 pb-3.5'
+import { SearchBar } from '../ui/search-bar'
+import { searchGroups } from '../ui/search-entries'
 
 export function ConsoleLayout({ children }: { readonly children: ReactNode }) {
 	const session = useSession()
 	const { sandbox } = usePorts()
 	const location = useLocation({ select: ({ href }) => href })
 	const project = useActiveProject(session)
+	const organizations = organizationsOf(session)
+	const showInfrastructure = isInfra(session)
 
 	return (
 		<ConsoleFrame
@@ -33,23 +35,30 @@ export function ConsoleLayout({ children }: { readonly children: ReactNode }) {
 				<Breadcrumb
 					project={project}
 					projects={projectsIn(session, project.organization)}
-					organizations={organizationsOf(session)}
+					organizations={organizations}
 				/>
 			}
-			navigation={
-				<Navigation
-					project={project}
-					showInfrastructure={isInfra(session)}
-					account={
-						sandbox ? (
-							<SandboxAccount sandbox={sandbox} user={session.user} />
-						) : (
-							<div className={accountSpacing}>
-								<Account user={session.user} />
-							</div>
-						)
-					}
+			search={
+				<SearchBar
+					groups={searchGroups({
+						project,
+						projects: session.projects,
+						organizations,
+						showInfrastructure,
+					})}
 				/>
+			}
+			account={
+				sandbox ? (
+					<SandboxAccount sandbox={sandbox} user={session.user} />
+				) : (
+					<div className="px-1.5">
+						<Account user={session.user} />
+					</div>
+				)
+			}
+			navigation={
+				<Navigation project={project} showInfrastructure={showInfrastructure} />
 			}
 		>
 			{children}
@@ -68,10 +77,14 @@ function SandboxAccount({ sandbox, user }: SandboxAccountProps) {
 		<SandboxMenu state={state} onSignInAs={signInAs} onSetNetwork={setNetwork}>
 			<button
 				type="button"
-				className={`${accountSpacing} flex w-full cursor-pointer items-center justify-between -outline-offset-2`}
+				className="squircle flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[9px] px-1.5 hover:bg-rail-accent/60 data-[state=open]:bg-rail-accent/60"
 			>
 				<Account user={user} />
-				<ChevronsUpDown size={14} className="text-muted" aria-hidden />
+				<ChevronsUpDown
+					size={14}
+					className="text-subtle max-lg:hidden"
+					aria-hidden
+				/>
 			</button>
 		</SandboxMenu>
 	)

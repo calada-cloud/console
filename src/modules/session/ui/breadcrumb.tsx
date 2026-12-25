@@ -4,6 +4,7 @@ import { CaladaMark } from '#/shared/ui/calada-mark'
 import type { OrganizationSummary, Project } from '../domain/session'
 import { texts } from '../texts'
 import { BreadcrumbMenu } from './breadcrumb-menu'
+import { organizationEntries, projectEntries } from './search-entries'
 
 interface BreadcrumbProps {
 	readonly project: Project
@@ -33,17 +34,14 @@ export function Breadcrumb({
 	const projectName = (
 		<>
 			<span className="truncate font-semibold">{project.name}</span>
-			<span className="truncate text-muted max-sm:sr-only">
+			<span className="truncate text-subtle max-sm:sr-only">
 				{project.team.name}
 			</span>
 		</>
 	)
 
 	return (
-		<nav
-			aria-label={texts.breadcrumb}
-			className="min-w-0 flex-1 text-[14px] leading-[normal]"
-		>
+		<nav aria-label={texts.breadcrumb} className="min-w-0 flex-1 text-[14px]">
 			<ol className="flex items-center gap-1">
 				<li className="flex-none">
 					<Link
@@ -62,15 +60,7 @@ export function Breadcrumb({
 					{organizations.length > 1 ? (
 						<BreadcrumbMenu
 							texts={texts.organizationMenu}
-							entries={organizations.map((summary) => {
-								const selected = summary.organization.id === organization.id
-								return {
-									projectId: selected ? project.id : summary.firstProject.id,
-									name: summary.organization.name,
-									detail: texts.projectCount(summary.projectCount),
-									selected,
-								}
-							})}
+							entries={organizationEntries(organizations, project)}
 						>
 							{organizationName}
 						</BreadcrumbMenu>
@@ -82,12 +72,11 @@ export function Breadcrumb({
 					{projects.length > 1 ? (
 						<BreadcrumbMenu
 							texts={texts.projectMenu}
-							entries={projects.map((candidate) => ({
-								projectId: candidate.id,
-								name: candidate.name,
-								detail: candidate.team.name,
-								selected: candidate.id === project.id,
-							}))}
+							entries={projectEntries(
+								projects,
+								project,
+								({ team }) => team.name,
+							)}
 						>
 							{projectName}
 						</BreadcrumbMenu>

@@ -5,6 +5,8 @@ import { texts } from '../texts'
 
 interface ConsoleFrameProps {
 	readonly breadcrumb: ReactNode
+	readonly search: ReactNode
+	readonly account: ReactNode
 	readonly navigation: ReactNode
 	readonly location: string
 	readonly children: ReactNode
@@ -15,6 +17,8 @@ const iconButton =
 
 export function ConsoleFrame({
 	breadcrumb,
+	search,
+	account,
 	navigation,
 	location,
 	children,
@@ -29,7 +33,11 @@ export function ConsoleFrame({
 			</a>
 			<header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-border border-b bg-rail pr-1.5 pl-4 lg:pl-[18px]">
 				{breadcrumb}
-				<MobilePanel location={location}>{navigation}</MobilePanel>
+				<div className="flex flex-none items-center md:gap-2">
+					{search}
+					{account}
+					<MobilePanel location={location}>{navigation}</MobilePanel>
+				</div>
 			</header>
 			<div className="lg:flex">
 				<div className="sticky top-14 hidden h-[calc(100vh-56px)] w-[257px] flex-none overflow-y-auto border-border border-r bg-rail lg:block">
@@ -38,7 +46,7 @@ export function ConsoleFrame({
 				<main
 					id="contenu"
 					tabIndex={-1}
-					className="min-w-0 flex-1 scroll-mt-14 leading-[normal] outline-none"
+					className="min-w-0 flex-1 scroll-mt-14 outline-none"
 				>
 					{children}
 				</main>

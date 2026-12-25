@@ -8,6 +8,12 @@ export const texts = {
 	loading: 'Chargement de la console',
 	breadcrumb: "Fil d'Ariane",
 	menu: 'Menu',
+	search: {
+		open: 'Rechercher',
+		label: 'Page, projet ou organisation',
+		noResult: 'Aucun résultat.',
+		pages: 'Pages',
+	},
 	organizationMenu: {
 		change: "Changer d'organisation,",
 		search: 'Chercher une organisation',
@@ -22,6 +28,7 @@ export const texts = {
 	},
 	projectCount: (count: number) =>
 		count > 1 ? `${count} projets` : `${count} projet`,
+	project: 'Projet',
 	createService: 'Créer un service',
 	projectHome: 'Accueil du projet',
 	services: 'Services',

@@ -11,7 +11,7 @@ pnpm install
 pnpm dev
 ```
 
-En développement, le bloc du compte, en bas du menu, permet de changer de compte d'exemple et de rendre les réponses lentes ou en échec.
+En développement, le compte, en haut à droite, permet de changer de compte d'exemple et de rendre les réponses lentes ou en échec.
 
 ## Vérifier
 
