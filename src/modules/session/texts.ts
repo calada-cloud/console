@@ -1,5 +1,6 @@
 export const texts = {
 	productName: 'Calada',
+	infraTeam: 'Équipe infra',
 	homeLink: 'Calada, accueil',
 	skipToContent: 'Aller au contenu',
 	navigation: 'Navigation principale',

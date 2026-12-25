@@ -13,21 +13,55 @@ import {
 } from '#/modules/sandbox/adapters/memory-sandbox'
 import { createMemoryServiceStore } from '#/modules/services/adapters/memory-service-store'
 import { createMemoryServices } from '#/modules/services/adapters/memory-services'
+import { createHttpSession } from '#/modules/session/adapters/http-session'
 import {
 	createMemorySession,
 	sampleUsers,
 } from '#/modules/session/adapters/memory-session'
 import { createMemoryDirectory } from '#/modules/teams/adapters/memory-directory'
 import { createMemoryTeams } from '#/modules/teams/adapters/memory-teams'
+import { createHttpClient } from '#/shared/adapters/http-client'
+import { createOidc } from '#/shared/adapters/oidc'
 import type { Ports } from './ports'
 
-export function createPorts(): Ports {
+export async function createPorts(): Promise<Ports> {
 	const sandbox = createMemorySandbox({
 		accounts: sampleUsers,
 		storage: window.sessionStorage,
 	})
 	const ports = createMemoryPorts(sandbox)
+	const apiUrl = import.meta.env.VITE_API_URL
+	if (apiUrl) return { ...ports, session: await createApiSession(apiUrl) }
 	return import.meta.env.PROD ? ports : { ...ports, sandbox }
+}
+
+async function createApiSession(apiUrl: string) {
+	const issuer = import.meta.env.VITE_AUTH_ISSUER
+	if (!issuer)
+		throw new Error('VITE_AUTH_ISSUER is required when VITE_API_URL is set')
+	const send: typeof fetch = (input, init) => window.fetch(input, init)
+	const oidc = createOidc({
+		issuer,
+		clientId: import.meta.env.VITE_AUTH_CLIENT_ID || 'calada-console',
+		redirectUri: `${window.location.origin}/callback`,
+		storage: window.sessionStorage,
+		browser: {
+			href: () => window.location.href,
+			assign: (url) => window.location.assign(url),
+			replace: (path) => window.history.replaceState(null, '', path),
+		},
+		fetch: send,
+		now: Date.now,
+	})
+	await oidc.start()
+	return createHttpSession({
+		http: createHttpClient({
+			baseUrl: apiUrl,
+			authentication: oidc,
+			fetch: send,
+		}),
+		storage: window.sessionStorage,
+	})
 }
 
 export function createMemoryPorts(sandbox: MemorySandbox): Ports {
