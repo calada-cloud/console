@@ -8,14 +8,13 @@ import { servicesQueries } from '#/modules/services/hooks/services-queries'
 import { texts } from '#/modules/services/texts'
 
 interface ServicesSearch {
-	readonly type?: ServiceKind
+	readonly type?: ServiceKind | undefined
 }
 
 export const Route = createFileRoute('/projets/$projet/services/')({
-	validateSearch: (search: Record<string, unknown>): ServicesSearch => {
-		const type = parseServiceKind(search.type)
-		return type ? { type } : {}
-	},
+	validateSearch: ({ type }: Record<string, unknown>): ServicesSearch => ({
+		type: parseServiceKind(type),
+	}),
 	loader: ({ context: { ports, project, queryClient } }) => {
 		void Promise.allSettled([
 			queryClient.query(servicesQueries.list(ports.services, project.id)),

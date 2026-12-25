@@ -126,6 +126,14 @@ describe('service list', () => {
 		await expectAccessible()
 	})
 
+	it('lists every service when the type is unknown', async () => {
+		renderApp('/projets/boutique/services?type=cache')
+
+		expect(
+			await screen.findByRole('heading', { level: 1, name: 'Services' }),
+		).toBeVisible()
+	})
+
 	it('says what to do when the project has none', async () => {
 		renderApp('/projets/prototype/services?type=db')
 
