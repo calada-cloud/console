@@ -1,6 +1,5 @@
 export const texts = {
 	productName: 'Calada',
-	retry: 'Réessayer',
 	home: "Revenir à l'accueil",
 	errors: {
 		forbidden: {

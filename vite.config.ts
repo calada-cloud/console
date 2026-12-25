@@ -12,6 +12,7 @@ export default defineConfig({
 	resolve: { tsconfigPaths: true },
 	test: {
 		environment: 'jsdom',
+		env: { TZ: 'Europe/Paris' },
 		setupFiles: ['src/app/testing/setup.ts'],
 	},
 })

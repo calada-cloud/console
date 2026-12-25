@@ -58,6 +58,12 @@
 	--text-page-title--letter-spacing: -0.04em;
 	--text-page-title--font-weight: 600;
 
+	--text-section-title: 21px;
+	--text-section-title--line-height: 1.25;
+	--text-section-title--letter-spacing: -0.025em;
+	--text-section-title--font-weight: 600;
+
+	--shadow-tile: 0 1px 0 var(--raised-edge);
 	--shadow-raised: 0 1px 0 var(--raised-edge), 0 8px 18px var(--raised-blur);
 	--shadow-segment: 0 1px 2px rgb(22 24 29 / 0.12);
 

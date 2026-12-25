@@ -5,6 +5,7 @@ type Identifier<Name extends string> = string & { readonly [brand]: Name }
 export type OrganizationId = Identifier<'organization'>
 export type ProjectId = Identifier<'project'>
 export type TeamId = Identifier<'team'>
+export type ServiceName = Identifier<'service'>
 
 const slugPattern = /^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/
 
@@ -30,3 +31,6 @@ export const projectId = (value: string): ProjectId =>
 	identifier('project', value)
 
 export const teamId = (value: string): TeamId => identifier('team', value)
+
+export const serviceName = (value: string): ServiceName =>
+	identifier('service', value)

@@ -4,9 +4,10 @@ import {
 	useRouter,
 } from '@tanstack/react-router'
 import { isDomainError } from '#/shared/domain/errors'
-import { primaryButton } from '#/shared/ui/button-styles'
+import { button } from '#/shared/ui/button-styles'
 import { Message } from '#/shared/ui/message'
 import { Page } from '#/shared/ui/page'
+import { texts as sharedTexts } from '#/shared/ui/texts'
 import { texts } from './texts'
 
 export function RouteError({ error }: ErrorComponentProps) {
@@ -23,10 +24,10 @@ export function RouteError({ error }: ErrorComponentProps) {
 				) : (
 					<button
 						type="button"
-						className={primaryButton}
+						className={button()}
 						onClick={() => router.invalidate()}
 					>
-						{texts.retry}
+						{sharedTexts.retry}
 					</button>
 				)}
 			</Message>
@@ -54,7 +55,7 @@ export function RouteNotFound() {
 
 function HomeLink() {
 	return (
-		<Link to="/" className={primaryButton}>
+		<Link to="/" className={button()}>
 			{texts.home}
 		</Link>
 	)
