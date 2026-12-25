@@ -1,0 +1,108 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+	"files": {
+		"includes": [
+			"src/**",
+			"*.ts",
+			"!!docs",
+			"!src/routeTree.gen.ts",
+			"!src/styles.css"
+		]
+	},
+	"formatter": {
+		"indentStyle": "tab"
+	},
+	"javascript": {
+		"formatter": {
+			"quoteStyle": "single",
+			"semicolons": "asNeeded"
+		}
+	},
+	"linter": {
+		"rules": {
+			"preset": "recommended"
+		}
+	},
+	"overrides": [
+		{
+			"includes": [
+				"src/modules/*/domain/**",
+				"src/shared/domain/**",
+				"!**/*.test.ts"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"**",
+											"!./*",
+											"!../domain/*",
+											"!#/shared/domain/*",
+											"!#/modules/*/domain/*"
+										],
+										"message": "Le domaine n'importe que du domaine : ni React, ni TanStack, ni adaptateur."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/modules/*/ui/**", "src/shared/ui/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"@tanstack/react-query",
+											"#/app/**",
+											"**/adapters/**",
+											"**/hooks/**",
+											"**/feature/**"
+										],
+										"message": "ui/ reçoit tout par ses props : ni requête, ni hook métier, ni adaptateur."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"src/modules/*/hooks/**",
+				"src/modules/*/feature/**",
+				"src/routes/**"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["**/adapters/**"],
+										"message": "Seul src/app/container.ts choisit un adaptateur. Passe par le port."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		}
+	]
+}

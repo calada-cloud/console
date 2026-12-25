@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+/* Couleurs et textes communs avec la console de Matos. Aucun code couleur ailleurs que dans ce fichier. */
+@theme {
+	--font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+	--font-mono: "JetBrains Mono Variable", ui-monospace, Menlo, monospace;
+
+	--color-*: initial;
+	--color-transparent: transparent;
+
+	/* Fonds */
+	--color-background: #fafaf9;
+	--color-rail: #f7f7f5;
+	--color-tile: #f2f2ef;
+	--color-surface: #ffffff; /* cartes et champs */
+	--color-popover: #ffffff; /* menus et fenêtres */
+	--color-scrim: rgb(22 24 29 / 0.4); /* voile derrière une fenêtre */
+	--color-secondary: #f0f0ed; /* boutons secondaires, contrôles segmentés, survol */
+	--color-rail-accent: #eaeae6; /* menu actif */
+	--color-highlight: #f0f0ed; /* ligne visée dans un menu */
+	--color-segment: #ffffff; /* choix retenu dans un contrôle segmenté */
+	--color-track: #e3e3df; /* fond des jauges */
+	--color-track-strong: #dcdcd7; /* capacité encore à distribuer */
+
+	/* Textes */
+	--color-foreground: #16181d;
+	--color-soft: #3b4049;
+	--color-subtle: #5b606a; /* texte secondaire sur une tuile */
+	--color-muted: #6b6f76; /* texte secondaire sur le fond */
+	--color-faint: #8f949d; /* décor seulement, trop pâle pour du texte */
+
+	/* Traits */
+	--color-border: #e8e8e4;
+	--color-hairline: #efefeb;
+	--color-border-strong: #d5d5d0;
+	--color-input: #878b93;
+
+	/* Actions et accent */
+	--color-action: #16181d;
+	--color-on-action: #ffffff;
+	--color-action-raised: #33363d; /* bouton posé sur un fond noir */
+	--color-on-action-muted: #c9cbd0;
+	--color-primary: #3d5df0;
+	--color-on-primary: #ffffff;
+	--color-primary-soft: color-mix(in srgb, #3d5df0 12%, #ffffff);
+	--color-link: #2b47d1;
+	--color-brand: #f2b705; /* logo seulement */
+
+	/* États : la couleur ne sert qu'à ça */
+	--color-success: #187a40;
+	--color-attention: #d49a2a;
+	--color-attention-ink: #8a6008;
+	--color-attention-soft: color-mix(in srgb, #d49a2a 16%, #ffffff);
+	--color-danger: #c8414a;
+	--color-danger-ink: #b3261e;
+	--color-info: #9daaf3; /* barres « Info » du journal */
+
+	--text-page-title: 34px;
+	--text-page-title--line-height: 1.1;
+	--text-page-title--letter-spacing: -0.04em;
+	--text-page-title--font-weight: 600;
+
+	--text-section-title: 21px;
+	--text-section-title--line-height: 1.25;
+	--text-section-title--letter-spacing: -0.025em;
+	--text-section-title--font-weight: 600;
+
+	--shadow-tile: 0 1px 0 var(--raised-edge);
+	--shadow-raised: 0 1px 0 var(--raised-edge), 0 8px 18px var(--raised-blur);
+	--shadow-segment: 0 1px 2px rgb(22 24 29 / 0.12);
+
+	--animate-menu-in: menu-in 140ms cubic-bezier(0.2, 0, 0, 1);
+	--animate-menu-out: menu-out 100ms ease-in forwards;
+	--animate-panel-in: panel-in 220ms cubic-bezier(0.2, 0, 0, 1);
+	--animate-panel-out: panel-out 160ms ease-in forwards;
+	--animate-fade-in: fade-in 220ms ease-out;
+	--animate-fade-out: fade-out 160ms ease-in forwards;
+	--animate-screen-in: screen-in 200ms cubic-bezier(0.2, 0, 0, 1);
+
+	@keyframes menu-in {
+		from {
+			opacity: 0;
+			transform: scale(0.96);
+		}
+	}
+	@keyframes menu-out {
+		to {
+			opacity: 0;
+			transform: scale(0.96);
+		}
+	}
+	@keyframes panel-in {
+		from {
+			transform: translateX(-100%);
+		}
+	}
+	@keyframes panel-out {
+		to {
+			transform: translateX(-100%);
+		}
+	}
+	@keyframes fade-in {
+		from {
+			opacity: 0;
+		}
+	}
+	@keyframes fade-out {
+		to {
+			opacity: 0;
+		}
+	}
+	@keyframes screen-in {
+		from {
+			opacity: 0;
+			transform: translateY(4px);
+		}
+	}
+}
+
+/* Le thème suit le réglage du système. */
+:root {
+	color-scheme: light dark;
+	--raised-edge: #e3e3df;
+	--raised-blur: rgb(22 24 29 / 0.06);
+
+	@media (prefers-color-scheme: dark) {
+		--color-background: #151513;
+		--color-rail: #181816;
+		--color-tile: #242421;
+		--color-surface: #1c1c1a;
+		--color-popover: #232320;
+		--color-scrim: rgb(0 0 0 / 0.6);
+		--color-secondary: #252522;
+		--color-rail-accent: #2a2a27;
+		--color-highlight: #31312d;
+		--color-segment: #45453f;
+		--color-track: #3a3a35;
+		--color-track-strong: #4a4a44;
+
+		--color-foreground: #ecece8;
+		--color-soft: #bdbdb6;
+		--color-subtle: #9c9c95;
+		--color-muted: #9c9c95;
+		--color-faint: #62666e;
+
+		--color-border: #2e2e2a;
+		--color-hairline: #262623;
+		--color-border-strong: #45453f;
+		--color-input: #75756e;
+
+		--color-action: #ecece8;
+		--color-on-action: #16181d;
+		--color-action-raised: #d5d5d0;
+		--color-on-action-muted: #5b606a;
+		--color-primary: #4964ee;
+		--color-primary-soft: color-mix(in srgb, #5b7cff 18%, #1c1c1a);
+		--color-link: #8aa2ff;
+
+		--color-success: #3fb76a;
+		--color-attention-ink: #e3b04b;
+		--color-attention-soft: color-mix(in srgb, #d49a2a 18%, #1c1c1a);
+		--color-danger: #e8737a;
+		--color-danger-ink: #f0959a;
+
+		--raised-edge: rgb(0 0 0 / 0.4);
+		--raised-blur: rgb(0 0 0 / 0.32);
+	}
+}
+
+@utility squircle {
+	corner-shape: squircle;
+}
+
+@layer base {
+	body {
+		@apply bg-background font-sans text-[13px] text-foreground leading-[1.4] antialiased;
+	}
+	:focus-visible {
+		@apply outline-2 outline-offset-2 outline-primary;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		::before,
+		::after {
+			animation-duration: 0.01ms !important;
+			transition-duration: 0.01ms !important;
+		}
+	}
+}
