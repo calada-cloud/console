@@ -16,7 +16,7 @@
 - A member cannot be removed from one team. They can only be removed from the whole organization.
 - Roles are shown and changed, but they do not restrict what someone can do in the console yet.
 - The contract keeps a deleted service recoverable for a few days. Deleting its team in the meantime would lose it.
-- The contract describes neither of these two operations.
+- The contract describes the change of a role (`setMember`), but not the deletion of a team.
 
 ## Also changed
 
