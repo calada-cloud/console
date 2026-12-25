@@ -1,7 +1,9 @@
 import type { Organization } from '#/modules/session/domain/session'
 import type { ProjectId, TeamId } from '#/shared/domain/identifiers'
 
-export type MemberRole = 'owner' | 'developer' | 'viewer'
+export const memberRoles = ['owner', 'developer', 'viewer'] as const
+
+export type MemberRole = (typeof memberRoles)[number]
 
 export interface Person {
 	readonly id: string

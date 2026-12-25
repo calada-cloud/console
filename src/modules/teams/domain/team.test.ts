@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { organizationId, projectId, teamId } from '#/shared/domain/identifiers'
+import { candidatesFor } from './add-member'
 import { displayNameProblem } from './create-team'
 import {
 	type Member,
@@ -37,6 +38,12 @@ describe('teams', () => {
 			'Zoé',
 		])
 		expect(organizationsOf([web, data])).toEqual([north])
+	})
+
+	it('proposes the people who are not in the team yet', () => {
+		expect(candidatesFor(web, [web, data]).map(({ name }) => name)).toEqual([
+			'Ada',
+		])
 	})
 
 	it('finds the team of a project', () => {

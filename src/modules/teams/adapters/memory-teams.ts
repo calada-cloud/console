@@ -9,12 +9,18 @@ import {
 	slugOf,
 	teamId,
 } from '#/shared/domain/identifiers'
+import { AlreadyMember } from '../domain/add-member'
 import {
 	type CreateTeam,
 	type NamedField,
 	TeamNameTaken,
 } from '../domain/create-team'
-import { organizationsOf, peopleOf, type Team } from '../domain/team'
+import {
+	type MemberRole,
+	organizationsOf,
+	peopleOf,
+	type Team,
+} from '../domain/team'
 import type { TeamsPort } from '../domain/teams.port'
 import type { MemoryDirectory } from './memory-directory'
 
@@ -23,8 +29,15 @@ interface Options {
 	readonly directory: MemoryDirectory
 	readonly quotas: Pick<MemoryQuotas, 'open'>
 	readonly store: Pick<MemoryServiceStore, 'addProject'>
-	readonly audit: Pick<MemoryAudit, 'recordTeam'>
+	readonly audit: Pick<MemoryAudit, 'recordTeam' | 'recordMember'>
 }
+
+/** They say nothing about the person, unlike « Développeuse » or « Développeur ». */
+const titles = {
+	owner: 'Responsable',
+	developer: 'Développement',
+	viewer: 'Lecture',
+} as const satisfies Record<MemberRole, string>
 
 export function createMemoryTeams({
 	sandbox,
@@ -76,7 +89,7 @@ export function createMemoryTeams({
 					name: request.project.trim(),
 				},
 			],
-			members: [{ ...owner, title: 'Responsable', role: 'owner' }],
+			members: [{ ...owner, title: titles.owner, role: 'owner' }],
 		}
 	}
 
@@ -93,6 +106,22 @@ export function createMemoryTeams({
 				quotas.open(team.id)
 				audit.recordTeam({ action: 'team.create', team: team.name })
 				return team
+			}),
+		addMember: (id, { person: personId, role }) =>
+			sandbox.respond('teams.addMember', () => {
+				const team = directory.team(id)
+				if (team.members.some((member) => member.id === personId))
+					throw new AlreadyMember()
+				const person = peopleOf(directory.teams()).find(
+					(candidate) => candidate.id === personId,
+				)
+				if (!person) throw new NotFound()
+				audit.recordMember({
+					action: 'member.add',
+					team: team.name,
+					member: person.name,
+				})
+				return directory.addMember(id, { ...person, title: titles[role], role })
 			}),
 	}
 }

@@ -23,12 +23,15 @@ import type { Team } from '../domain/team'
 import { useLoadedTeam } from '../hooks/use-teams'
 import { texts } from '../texts'
 import { MembersTable } from '../ui/members-table'
+import { AddMember } from './add-member'
 import { CreateTeam } from './create-team'
 
 export function TeamPage({ id }: { readonly id: TeamId }) {
-	const { name, organization, projects, members } = useLoadedTeam(id)
+	const team = useLoadedTeam(id)
+	const { name, organization, projects, members } = team
 	const navigate = useNavigate()
 	const [created, setCreated] = useState<Team>()
+	const [added, setAdded] = useState('')
 	const quota = useQuota(id)
 	const quotas = useEveryQuota()
 	const platform = usePlatform()
@@ -42,13 +45,13 @@ export function TeamPage({ id }: { readonly id: TeamId }) {
 				quota: quota.data,
 				free: toDistribute(
 					capacityOf(platform.data.machines),
-					quotas.data.map((team) => team.quota),
+					quotas.data.map((other) => other.quota),
 				),
 			},
 	)
-	const openCreated = (team: Team) => {
-		setCreated(team)
-		void navigate({ to: '/infra/teams/$team', params: { team: team.id } })
+	const openCreated = (newTeam: Team) => {
+		setCreated(newTeam)
+		void navigate({ to: '/infra/teams/$team', params: { team: newTeam.id } })
 	}
 
 	return (
@@ -106,7 +109,19 @@ export function TeamPage({ id }: { readonly id: TeamId }) {
 					{(loaded) => <RulesEditor key={id} team={id} rules={loaded} />}
 				</Loadable>
 			</Section>
-			<Section title={texts.members.title}>
+			<Section
+				title={texts.members.title}
+				action={
+					<AddMember
+						key={id}
+						team={team}
+						onAdded={(person) => setAdded(texts.add.done(person.name, name))}
+					/>
+				}
+			>
+				<p role="status" className="sr-only">
+					{added}
+				</p>
 				<MembersTable members={members} />
 			</Section>
 		</Page>

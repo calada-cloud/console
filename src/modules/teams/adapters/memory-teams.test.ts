@@ -10,6 +10,29 @@ describeTeamsPort('memory', () => ({
 	team: teamId('produit-web'),
 }))
 
+describe('new member in memory', () => {
+	it('opens the projects of the team, and is written down', async () => {
+		const sandbox = createInstantSandbox()
+		sandbox.signInAs('lea.martin')
+		const { teams, session, audit } = createMemoryPorts(sandbox)
+		const names = async () =>
+			(await session.current()).projects.map(({ name }) => name)
+		expect(await names()).toEqual(['Boutique'])
+
+		await teams.addMember(teamId('interne'), {
+			person: 'lea.martin',
+			role: 'developer',
+		})
+
+		expect(await names()).toEqual(['Boutique', 'Intranet'])
+		expect((await audit.latest())[0]).toMatchObject({
+			action: 'member.add',
+			team: 'Interne',
+			member: 'Léa Martin',
+		})
+	})
+})
+
 describe('team creation in memory', () => {
 	it('opens the project, the quota and the journal of the team', async () => {
 		const { teams, session, services, quotas, audit } = createMemoryPorts(

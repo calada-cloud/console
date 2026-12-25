@@ -27,6 +27,28 @@ export const texts = {
 			viewer: 'Voir sans modifier',
 		} satisfies Record<MemberRole, string>,
 	},
+	add: {
+		open: 'Ajouter un membre',
+		title: (team: string) => `Ajouter un membre à ${team}`,
+		description:
+			"La personne accède aux projets de l'équipe tout de suite, et garde ses autres équipes.",
+		person: 'Personne',
+		personHint: 'Choisis une personne',
+		people: 'Personnes déjà sur la plateforme',
+		personMissing: 'Choisis une personne.',
+		roles: {
+			owner: 'Responsable',
+			developer: 'Développement',
+			viewer: 'Lecture',
+		} satisfies Record<MemberRole, string>,
+		nobodyLeft:
+			"Toutes les personnes de la plateforme sont déjà dans l'équipe.",
+		submit: 'Ajouter',
+		pending: 'Ajout…',
+		done: (person: string, team: string) => `${person} a rejoint ${team}.`,
+		already: "Cette personne est déjà dans l'équipe.",
+		failed: "Personne n'a été ajouté. Réessaie.",
+	},
 	create: {
 		loading: 'Chargement des équipes',
 		team: {

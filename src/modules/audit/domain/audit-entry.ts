@@ -49,10 +49,21 @@ export interface TeamChanged extends CommonEntry {
 	readonly team: string
 }
 
+export interface MemberAdded extends CommonEntry {
+	readonly action: 'member.add'
+	readonly team: string
+	readonly member: string
+}
+
 export type Refusal = AccessRefused | MaximumExceeded
 
 export type AuditEntry =
-	AccessGranted | AccessRevoked | ServiceChanged | TeamChanged | Refusal
+	| AccessGranted
+	| AccessRevoked
+	| ServiceChanged
+	| TeamChanged
+	| MemberAdded
+	| Refusal
 
 export interface RefusalCount {
 	readonly access: number

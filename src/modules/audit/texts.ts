@@ -62,6 +62,7 @@ export const texts = {
 		`${changes[action]} ${service}`,
 	teamChanged: (action: TeamChanged['action'], team: string) =>
 		`${teamChanges[action]} ${team}`,
+	memberAdded: (team: string) => `a rejoint l'équipe ${team}`,
 	latest: {
 		title: 'Activité',
 		openJournal: 'Tout le journal',

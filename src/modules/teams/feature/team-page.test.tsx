@@ -170,6 +170,40 @@ describe('team page', () => {
 		).toBeVisible()
 	})
 
+	it('adds a member with a role', async () => {
+		renderApp('/infra/teams/interne')
+		const open = await screen.findByRole('button', {
+			name: 'Ajouter un membre',
+		})
+		await userEvent.click(open)
+		const dialog = within(await screen.findByRole('dialog'))
+		const person = await dialog.findByLabelText('Personne')
+		await expectAccessible()
+		expect(
+			dialog.queryByRole('option', { name: 'Hugo Blanc' }),
+		).not.toBeInTheDocument()
+
+		await userEvent.click(dialog.getByRole('button', { name: 'Ajouter' }))
+		expect(await dialog.findByText('Choisis une personne.')).toBeVisible()
+		await waitFor(() => expect(person).toHaveFocus())
+
+		await userEvent.selectOptions(person, 'Marc Lefort')
+		await userEvent.click(dialog.getByRole('radio', { name: 'Lecture' }))
+		expect(dialog.getByText('Voir sans modifier')).toBeVisible()
+		await userEvent.click(dialog.getByRole('button', { name: 'Ajouter' }))
+
+		expect(
+			await screen.findByRole('row', {
+				name: 'Marc Lefort Lecture Voir sans modifier',
+			}),
+		).toBeVisible()
+		expect(
+			screen.getByText('Marc Lefort a rejoint Interne.'),
+		).toBeInTheDocument()
+		expect(screen.getByText(/4 membres/)).toBeVisible()
+		await waitFor(() => expect(open).toHaveFocus())
+	})
+
 	it('creates an organization that the breadcrumb then offers', async () => {
 		renderApp('/infra/teams/produit-web')
 		await userEvent.click(

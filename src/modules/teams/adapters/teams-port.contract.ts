@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { NotFound } from '#/shared/domain/errors'
 import { type TeamId, teamId } from '#/shared/domain/identifiers'
+import { AlreadyMember } from '../domain/add-member'
 import { type CreateTeam, TeamNameTaken } from '../domain/create-team'
 import type { TeamsPort } from '../domain/teams.port'
 
@@ -71,6 +72,29 @@ export function describeTeamsPort(
 
 			expect(created.organization.name).toBe('Fabrique')
 			expect(created.organization.id).not.toBe(request.organization)
+		})
+
+		it('adds a person of another team, once', async () => {
+			const { port, team } = createFixture()
+			const { members } = await port.get(team)
+			const [person] = (await port.list())
+				.flatMap((other) => other.members)
+				.filter(({ id }) => members.every((member) => member.id !== id))
+			if (!person) throw new Error('Another team needs a member')
+			const request = { person: person.id, role: 'viewer' } as const
+
+			const changed = await port.addMember(team, request)
+
+			expect(changed.members).toHaveLength(members.length + 1)
+			expect(changed.members.at(-1)).toMatchObject({
+				id: person.id,
+				role: 'viewer',
+			})
+			expect(await port.get(team)).toEqual(changed)
+			await expect(port.addMember(team, request)).rejects.toThrow(AlreadyMember)
+			await expect(
+				port.addMember(team, { ...request, person: 'unknown' }),
+			).rejects.toThrow(NotFound)
 		})
 
 		it('says which name is taken, and creates nothing', async () => {

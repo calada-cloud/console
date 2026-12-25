@@ -93,6 +93,7 @@ export interface MemoryDirectory {
 	team(id: TeamId): Team
 	teamOf(project: ProjectId): Team
 	add(team: Team): void
+	addMember(id: TeamId, member: Member): Team
 }
 
 export function createMemoryDirectory(): MemoryDirectory {
@@ -102,12 +103,20 @@ export function createMemoryDirectory(): MemoryDirectory {
 		return team
 	}
 
+	const teamWith = (id: TeamId) => known(teams.find((team) => team.id === id))
+
 	return {
 		teams: () => teams,
-		team: (id) => known(teams.find((team) => team.id === id)),
+		team: teamWith,
 		teamOf: (id) => known(teamOfProject(teams, id)),
 		add: (team) => {
 			teams = [...teams, team]
+		},
+		addMember: (id, newMember) => {
+			const team = teamWith(id)
+			const changed = { ...team, members: [...team.members, newMember] }
+			teams = teams.map((other) => (other === team ? changed : other))
+			return changed
 		},
 	}
 }

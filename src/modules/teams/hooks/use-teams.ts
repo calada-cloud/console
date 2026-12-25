@@ -8,6 +8,7 @@ import { usePorts } from '#/app/use-ports'
 import { quotasQueries } from '#/modules/quotas/hooks/quotas-queries'
 import { sessionQueries } from '#/modules/session/hooks/session-queries'
 import type { TeamId } from '#/shared/domain/identifiers'
+import type { AddMember } from '../domain/add-member'
 import type { CreateTeam } from '../domain/create-team'
 import { teamsQueries } from './teams-queries'
 
@@ -43,6 +44,21 @@ export function useCreateTeam() {
 					sessionQueries.current(session).queryKey,
 				].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
 			)
+		},
+	})
+}
+
+export function useAddMember(team: TeamId) {
+	const { teams } = usePorts()
+	const queryClient = useQueryClient()
+
+	return useMutation({
+		mutationFn: (request: AddMember) => teams.addMember(team, request),
+		onSuccess: async (changed) => {
+			queryClient.setQueryData(teamsQueries.team(teams, team).queryKey, changed)
+			await queryClient.invalidateQueries({
+				queryKey: teamsQueries.list(teams).queryKey,
+			})
 		},
 	})
 }

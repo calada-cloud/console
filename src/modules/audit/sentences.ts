@@ -28,6 +28,11 @@ export function sentenceOf(entry: AuditEntry): Sentence {
 				subject: entry.actor,
 				rest: texts.maximumExceeded(entry.serviceKind, entry.maximum),
 			}
+		case 'member.add':
+			return {
+				subject: entry.member,
+				rest: texts.memberAdded(entry.team),
+			}
 		case 'team.create':
 		case 'quota.update':
 		case 'rules.update':

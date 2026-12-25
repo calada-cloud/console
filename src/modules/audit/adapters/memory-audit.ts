@@ -17,6 +17,7 @@ import {
 	countRefusals,
 	isRefusal,
 	type MaximumExceeded,
+	type MemberAdded,
 	type ServiceChanged,
 	type TeamChanged,
 } from '../domain/audit-entry'
@@ -146,6 +147,7 @@ type ServiceChange =
 export interface MemoryAudit extends AuditPort {
 	record(project: ProjectId, change: ServiceChange): void
 	recordTeam(change: Pick<TeamChanged, 'action' | 'team'>): void
+	recordMember(change: Pick<MemberAdded, 'action' | 'team' | 'member'>): void
 }
 
 interface Options {
@@ -191,6 +193,9 @@ export function createMemoryAudit({
 			stored = [{ project, entry: { ...signature(), ...change } }, ...stored]
 		},
 		recordTeam: (change) => {
+			stored = [{ entry: { ...signature(), ...change } }, ...stored]
+		},
+		recordMember: (change) => {
 			stored = [{ entry: { ...signature(), ...change } }, ...stored]
 		},
 	}

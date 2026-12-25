@@ -12,10 +12,10 @@ export function MembersTable({
 		<table className="w-full table-fixed text-[14px]">
 			<thead>
 				<tr>
-					<th scope="col" className={`${heading} w-[35%]`}>
+					<th scope="col" className={`${heading} w-[31%] sm:w-[35%]`}>
 						{texts.members.name}
 					</th>
-					<th scope="col" className={`${heading} w-[28%] pr-2 sm:w-[22%]`}>
+					<th scope="col" className={`${heading} w-[33%] pr-2 sm:w-[22%]`}>
 						{texts.members.role}
 					</th>
 					<th scope="col" className={heading}>
