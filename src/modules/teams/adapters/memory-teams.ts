@@ -29,7 +29,7 @@ interface Options {
 	readonly directory: MemoryDirectory
 	readonly quotas: Pick<MemoryQuotas, 'open'>
 	readonly store: Pick<MemoryServiceStore, 'addProject'>
-	readonly audit: Pick<MemoryAudit, 'recordTeam' | 'recordMember'>
+	readonly audit: Pick<MemoryAudit, 'recordTeam'>
 }
 
 /** They say nothing about the person, unlike « Développeuse » or « Développeur ». */
@@ -104,7 +104,10 @@ export function createMemoryTeams({
 				directory.add(team)
 				for (const { id } of team.projects) store.addProject(id)
 				quotas.open(team.id)
-				audit.recordTeam({ action: 'team.create', team: team.name })
+				audit.recordTeam(team.name, {
+					action: 'team.create',
+					outcome: 'allowed',
+				})
 				return team
 			}),
 		addMember: (id, { person: personId, role }) =>
@@ -116,9 +119,9 @@ export function createMemoryTeams({
 					(candidate) => candidate.id === personId,
 				)
 				if (!person) throw new NotFound()
-				audit.recordMember({
+				audit.recordTeam(team.name, {
 					action: 'member.add',
-					team: team.name,
+					outcome: 'allowed',
 					member: person.name,
 				})
 				return directory.addMember(id, { ...person, title: titles[role], role })

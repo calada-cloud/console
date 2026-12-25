@@ -57,6 +57,25 @@ export function formatUtcHour(hour: number, day: Date): string {
 	return formatZonedTime(at)
 }
 
+/** « 23/12 23:41 » */
+export function formatDayAndTime(at: Date): string {
+	return `${digits(at.getDate())}/${digits(at.getMonth() + 1)} ${digits(at.getHours())}:${digits(at.getMinutes())}`
+}
+
+/** « 24/12 22:42:58.780 », to put entries in order. */
+export function formatPreciseTime(at: Date): string {
+	return `${formatDayAndTime(at)}:${digits(at.getSeconds())}.${digits(at.getMilliseconds(), 3)}`
+}
+
+/** « 2026-12-24 », for the name of a file. */
+export function formatFileDay(at: Date): string {
+	return `${at.getFullYear()}-${digits(at.getMonth() + 1)}-${digits(at.getDate())}`
+}
+
+function digits(value: number, length = 2): string {
+	return String(value).padStart(length, '0')
+}
+
 function formatZonedTime(at: Date): string {
 	return `à ${zonedTime.format(at)}`
 }

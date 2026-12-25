@@ -1,18 +1,10 @@
-import { useEffect, useState } from 'react'
 import type { ServiceName } from '#/shared/domain/identifiers'
+import { useCopy } from '#/shared/ui/use-copy'
 import { texts } from '../texts'
-
-const copiedTime = 2_000
 
 export function ConnectCommand({ service }: { readonly service: ServiceName }) {
 	const command = `calada connect ${service}`
-	const [copy, setCopy] = useState<'copy' | 'copied' | 'copyFailed'>('copy')
-
-	useEffect(() => {
-		if (copy === 'copy') return
-		const timer = setTimeout(() => setCopy('copy'), copiedTime)
-		return () => clearTimeout(timer)
-	}, [copy])
+	const { state, copy } = useCopy(command)
 
 	return (
 		<div className="squircle flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-action px-4 py-3 text-on-action">
@@ -22,15 +14,10 @@ export function ConnectCommand({ service }: { readonly service: ServiceName }) {
 			</div>
 			<button
 				type="button"
-				onClick={() =>
-					navigator.clipboard.writeText(command).then(
-						() => setCopy('copied'),
-						() => setCopy('copyFailed'),
-					)
-				}
+				onClick={copy}
 				className="squircle min-h-9 cursor-pointer rounded-[9px] bg-action-raised px-3.5 font-medium"
 			>
-				<span aria-live="polite">{texts.access[copy]}</span>
+				<span aria-live="polite">{texts.access[state]}</span>
 			</button>
 		</div>
 	)

@@ -86,6 +86,21 @@ describe('overview', () => {
 		])
 	})
 
+	it('opens the journal on what was refused', async () => {
+		const { router } = renderApp('/infra')
+
+		await userEvent.click(
+			await within(await card('À surveiller')).findByRole('link', {
+				name: /actions refusées/,
+			}),
+		)
+
+		expect(
+			await screen.findByRole('heading', { level: 1, name: 'Journal' }),
+		).toBeVisible()
+		expect(router.state.location.search).toEqual({ query: 'gravite:attention' })
+	})
+
 	it('opens the page of a team', async () => {
 		renderApp('/infra')
 

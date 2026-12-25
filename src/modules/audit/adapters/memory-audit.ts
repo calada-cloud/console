@@ -3,151 +3,32 @@ import {
 	signedInName,
 } from '#/modules/sandbox/adapters/memory-sandbox'
 import type { MemoryDirectory } from '#/modules/teams/adapters/memory-directory'
+import type { ProjectId } from '#/shared/domain/identifiers'
+import type {
+	AuditFilter,
+	AuditFollower,
+	AuditPort,
+} from '../domain/audit.port'
 import {
-	type ProjectId,
-	projectId,
-	serviceName,
-} from '#/shared/domain/identifiers'
-import { parseBytes } from '#/shared/domain/resources'
-import type { AuditPort } from '../domain/audit.port'
-import {
-	type AccessGranted,
-	type AccessRevoked,
 	type AuditEntry,
+	type AuditEvent,
+	categoryOf,
 	countRefusals,
-	isRefusal,
-	type MaximumExceeded,
-	type MemberAdded,
-	type ServiceChanged,
-	type TeamChanged,
 } from '../domain/audit-entry'
-
-interface StoredEntry {
-	readonly entry: AuditEntry
-	/** Missing when the entry is about the platform or a team. */
-	readonly project?: ProjectId
-}
-
-function sampleEntries(now: Date): readonly StoredEntry[] {
-	const daysAgo = (days: number, hours: number, minutes: number) =>
-		new Date(
-			now.getFullYear(),
-			now.getMonth(),
-			now.getDate() - days,
-			hours,
-			minutes,
-		)
-	const minutesAgo = (minutes: number) =>
-		new Date(now.getTime() - minutes * 60_000)
-	const boutique = projectId('boutique')
-	const ventes = projectId('ventes')
-
-	return [
-		{
-			project: ventes,
-			entry: {
-				id: 'evt_v2',
-				at: minutesAgo(2),
-				actor: 'Marc Lefort',
-				action: 'db.create',
-				service: serviceName('previsions-db'),
-			},
-		},
-		{
-			project: boutique,
-			entry: {
-				id: 'evt_b3',
-				at: minutesAgo(12),
-				actor: 'Léa Martin',
-				action: 'app.deploy',
-				service: serviceName('boutique-web'),
-			},
-		},
-		{
-			project: boutique,
-			entry: {
-				id: 'evt_r2',
-				at: minutesAgo(167),
-				actor: 'export-ventes',
-				action: 'access.refused',
-				service: serviceName('boutique-db'),
-				role: 'write',
-			},
-		},
-		{
-			project: boutique,
-			entry: {
-				id: 'evt_r1',
-				at: minutesAgo(270),
-				actor: 'Tom Nguyen',
-				action: 'limit.exceeded',
-				serviceKind: 'db',
-				maximum: { resource: 'memory', amount: parseBytes('16Gi') },
-			},
-		},
-		{
-			project: boutique,
-			entry: {
-				id: 'evt_b2',
-				at: daysAgo(1, 17, 42),
-				actor: 'Karim Haddad',
-				action: 'access.grant',
-				service: serviceName('boutique-db'),
-				beneficiary: 'boutique-api',
-				role: 'write',
-			},
-		},
-		{
-			project: ventes,
-			entry: {
-				id: 'evt_v1',
-				at: daysAgo(2, 9, 30),
-				actor: 'Marc Lefort',
-				action: 'app.create',
-				service: serviceName('export-ventes'),
-			},
-		},
-		{
-			project: boutique,
-			entry: {
-				id: 'evt_b1',
-				at: daysAgo(3, 10, 5),
-				actor: 'Karim Haddad',
-				action: 'storage.create',
-				service: serviceName('photos-produits'),
-			},
-		},
-		{
-			entry: {
-				id: 'evt_t2',
-				at: daysAgo(6, 11, 20),
-				actor: 'Samira Benali',
-				action: 'quota.update',
-				team: 'Données',
-			},
-		},
-		{
-			entry: {
-				id: 'evt_t1',
-				at: daysAgo(20, 15, 10),
-				actor: 'Samira Benali',
-				action: 'team.create',
-				team: 'Recherche',
-			},
-		},
-	]
-}
-
-type ServiceChange =
-	| Pick<ServiceChanged, 'action' | 'service'>
-	| Pick<AccessGranted, 'action' | 'service' | 'beneficiary' | 'role'>
-	| Pick<AccessRevoked, 'action' | 'service' | 'beneficiary'>
-	| Pick<MaximumExceeded, 'action' | 'serviceKind' | 'maximum'>
+import type { AuditQuery } from '../domain/audit-query'
+import {
+	type SearchableEntry,
+	search,
+	searchable,
+	summarize,
+} from '../domain/audit-search'
+import { rangeOf } from '../domain/period'
+import { createAuditSamples, type StoredEntry } from './memory-audit-samples'
 
 export interface MemoryAudit extends AuditPort {
-	record(project: ProjectId, change: ServiceChange): void
-	recordTeam(change: Pick<TeamChanged, 'action' | 'team'>): void
-	recordMember(change: Pick<MemberAdded, 'action' | 'team' | 'member'>): void
+	record(project: ProjectId, event: AuditEvent): void
+	/** For what is about a team rather than one of its projects. */
+	recordTeam(team: string, event: AuditEvent): void
 }
 
 interface Options {
@@ -155,19 +36,72 @@ interface Options {
 	readonly directory: Pick<MemoryDirectory, 'teamOf'>
 }
 
-const day = 24 * 60 * 60_000
+interface IndexedEntry extends StoredEntry {
+	readonly searched: SearchableEntry
+}
+
+const pageSize = 100
+const latestSize = 5
+const arrivalDelay = 2_400
+
+const isChange = (entry: AuditEntry) =>
+	categoryOf(entry) === 'administration' && entry.outcome === 'allowed'
+
+const indexed = (stored: StoredEntry): IndexedEntry => ({
+	...stored,
+	searched: searchable(stored.entry),
+})
 
 export function createMemoryAudit({
 	sandbox,
 	directory,
 }: Options): MemoryAudit {
-	let stored = sampleEntries(new Date())
-	const signature = () => ({
-		id: `evt_new_${stored.length}`,
-		at: new Date(),
-		actor: signedInName(sandbox),
-	})
-	const entries = () => stored.map(({ entry }) => entry)
+	const samples = createAuditSamples(new Date())
+	let journal = samples.entries.map(indexed)
+	let recorded = 0
+	const listeners = new Set<(entry: AuditEntry) => void>()
+
+	const entries = () => journal.map(({ entry }) => entry)
+	const matching = ({ query, period }: AuditFilter) =>
+		search(
+			journal.map(({ searched }) => searched),
+			query,
+			rangeOf(period, new Date()),
+		)
+	const add = (stored: StoredEntry) => {
+		journal = [indexed(stored), ...journal]
+		for (const listener of listeners) listener(stored.entry)
+	}
+	const newEntry = (team: string, event: AuditEvent): AuditEntry => {
+		recorded += 1
+		return {
+			id: `evt_new_${recorded}`,
+			at: new Date(),
+			actor: { name: signedInName(sandbox), kind: 'person' },
+			team,
+			origin: { address: '10.8.0.153', via: 'console' },
+			...event,
+		}
+	}
+
+	const listen = (query: AuditQuery, { onEntry }: AuditFollower) => {
+		const listener = (entry: AuditEntry) => {
+			for (const kept of search(
+				[searchable(entry)],
+				query,
+				rangeOf('1h', new Date()),
+			))
+				onEntry(kept)
+		}
+		listeners.add(listener)
+		const arrivals = setInterval(() => {
+			for (const stored of samples.arrive()) add(stored)
+		}, arrivalDelay)
+		return () => {
+			clearInterval(arrivals)
+			listeners.delete(listener)
+		}
+	}
 
 	return {
 		recent: (project, signal) =>
@@ -175,28 +109,79 @@ export function createMemoryAudit({
 				'audit.recent',
 				() => {
 					directory.teamOf(project)
-					return stored
+					return journal
 						.filter((candidate) => candidate.project === project)
 						.map(({ entry }) => entry)
-						.filter((entry) => !isRefusal(entry))
+						.filter(isChange)
+						.slice(0, latestSize)
 				},
 				signal,
 			),
-		latest: (signal) => sandbox.respond('audit.latest', entries, signal),
+		latest: (signal) =>
+			sandbox.respond(
+				'audit.latest',
+				() =>
+					entries()
+						.filter((entry) => isChange(entry) || entry.outcome !== 'allowed')
+						.slice(0, latestSize),
+				signal,
+			),
 		refusals: (signal) =>
 			sandbox.respond(
 				'audit.refusals',
-				() => countRefusals(entries(), new Date(Date.now() - day)),
+				() => countRefusals(entries(), rangeOf('24h', new Date()).from),
 				signal,
 			),
-		record: (project, change) => {
-			stored = [{ project, entry: { ...signature(), ...change } }, ...stored]
+		page: (filter, { after, reach }, signal) =>
+			sandbox.respond(
+				'audit.page',
+				() => {
+					const found = matching(filter)
+					const start = found.findIndex(({ id }) => id === after) + 1
+					const end = Math.max(
+						start + pageSize,
+						found.findIndex(({ id }) => id === reach) + 1,
+					)
+					return {
+						entries: found.slice(start, end),
+						hasMore: end < found.length,
+					}
+				},
+				signal,
+			),
+		summary: ({ query, period }, signal) =>
+			sandbox.respond(
+				'audit.summary',
+				() =>
+					summarize(
+						journal.map(({ searched }) => searched),
+						query,
+						rangeOf(period, new Date()),
+					),
+				signal,
+			),
+		every: (filter) => sandbox.respond('audit.every', () => matching(filter)),
+		follow: (query, follower) => {
+			const link = new AbortController()
+			let stopListening = () => {}
+			sandbox
+				.respond('audit.follow', () => listen(query, follower), link.signal)
+				.then(
+					(stop) => {
+						if (link.signal.aborted) stop()
+						else stopListening = stop
+					},
+					() => {
+						if (!link.signal.aborted) follower.onLost()
+					},
+				)
+			return () => {
+				link.abort()
+				stopListening()
+			}
 		},
-		recordTeam: (change) => {
-			stored = [{ entry: { ...signature(), ...change } }, ...stored]
-		},
-		recordMember: (change) => {
-			stored = [{ entry: { ...signature(), ...change } }, ...stored]
-		},
+		record: (project, event) =>
+			add({ project, entry: newEntry(directory.teamOf(project).name, event) }),
+		recordTeam: (team, event) => add({ entry: newEntry(team, event) }),
 	}
 }

@@ -18,7 +18,6 @@ import {
 import { StorageShrink } from '../domain/resize'
 import type { Condition, Database, Service } from '../domain/service'
 import type { ServiceDetails } from '../domain/service-details'
-import type { ServiceKind } from '../domain/service-kind'
 import type { ServicesPort } from '../domain/services.port'
 import type { MemoryServiceStore, StoredService } from './memory-service-store'
 
@@ -41,7 +40,7 @@ export function createMemoryServices({
 	}
 	const requireRule = (
 		project: ProjectId,
-		kind: ServiceKind,
+		{ kind, name }: Pick<Service, 'kind' | 'name'>,
 		resources: Resources,
 		current: Resources,
 	) => {
@@ -52,8 +51,12 @@ export function createMemoryServices({
 			current,
 		)
 		if (decision.outcome !== 'over-maximum') return
+		const exists = store.list(project).some((service) => service.name === name)
 		audit.record(project, {
-			action: 'limit.exceeded',
+			action: `${kind}.${exists ? 'resize' : 'create'}`,
+			outcome: 'refused',
+			reason: 'maximum',
+			service: name,
 			serviceKind: kind,
 			maximum: decision.maximum,
 		})
@@ -61,13 +64,13 @@ export function createMemoryServices({
 	}
 	const requireRoom = (
 		project: ProjectId,
-		{ kind, name }: Pick<Service, 'kind' | 'name'>,
+		asked: Pick<Service, 'kind' | 'name'>,
 		resources: Resources,
 		current = noResources,
 	) => {
-		const quota = withoutService(quotas.ofProject(project), project, name)
+		const quota = withoutService(quotas.ofProject(project), project, asked.name)
 		if (blockingResource(quota, resources, current)) throw new QuotaExceeded()
-		requireRule(project, kind, resources, current)
+		requireRule(project, asked, resources, current)
 	}
 
 	return {
@@ -96,6 +99,7 @@ export function createMemoryServices({
 				})
 				audit.record(project, {
 					action: `${request.kind}.create`,
+					outcome: 'allowed',
 					service: request.name,
 				})
 				return service
@@ -109,6 +113,7 @@ export function createMemoryServices({
 				})
 				audit.record(project, {
 					action: 'access.grant',
+					outcome: 'allowed',
 					service: name,
 					beneficiary: grant.beneficiary.name,
 					role: grant.role,
@@ -123,6 +128,7 @@ export function createMemoryServices({
 				})
 				audit.record(project, {
 					action: 'access.revoke',
+					outcome: 'allowed',
 					service: name,
 					beneficiary: beneficiary.name,
 				})
@@ -141,6 +147,7 @@ export function createMemoryServices({
 				})
 				audit.record(project, {
 					action: `${service.kind}.resize`,
+					outcome: 'allowed',
 					service: name,
 				})
 			}),
@@ -167,7 +174,11 @@ export function createMemoryServices({
 					createdBy: signedInName(sandbox),
 					...(version && { version }),
 				})
-				audit.record(project, { action: 'db.restore', service: name })
+				audit.record(project, {
+					action: 'db.restore',
+					outcome: 'allowed',
+					service: name,
+				})
 				return copy
 			}),
 		delete: (project, name) =>
@@ -176,6 +187,7 @@ export function createMemoryServices({
 				store.remove(project, name)
 				audit.record(project, {
 					action: `${service.kind}.delete`,
+					outcome: 'allowed',
 					service: name,
 				})
 			}),

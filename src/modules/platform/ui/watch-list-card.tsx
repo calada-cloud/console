@@ -1,4 +1,5 @@
 import { Link, type LinkProps, linkOptions } from '@tanstack/react-router'
+import { severityWords, writeQuery } from '#/modules/audit/domain/audit-query'
 import { usedShare } from '#/modules/quotas/domain/quota'
 import { availabilityOf } from '#/modules/services/domain/service'
 import { type Team, teamOfProject } from '#/modules/teams/domain/team'
@@ -12,6 +13,11 @@ import { Loadable, type Loading } from '#/shared/ui/loadable'
 import { Skeleton } from '#/shared/ui/skeleton'
 import type { WatchedItem } from '../domain/watch-list'
 import { texts } from '../texts'
+
+const refusedQuery = writeQuery({
+	filters: [{ field: 'severity', value: severityWords.attention }],
+	words: [],
+})
 
 interface WatchListCardProps {
 	readonly source: Loading<{
@@ -115,7 +121,10 @@ function lineOf(item: WatchedItem, teams: readonly Team[]): WatchedLine {
 				tone: 'danger',
 				title: texts.watch.refusals(item),
 				detail: texts.watch.refusalsDetail(item),
-				link: linkOptions({ to: '/infra/audit' }),
+				link: linkOptions({
+					to: '/infra/audit',
+					search: { query: refusedQuery },
+				}),
 			}
 		default:
 			return serviceLineOf(item, teams)

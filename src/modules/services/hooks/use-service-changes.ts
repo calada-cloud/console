@@ -49,12 +49,12 @@ export function useDeleteService(project: Project) {
 	)
 }
 
-/** Each change can move the services, the quota and the activity of the project. */
+/** Each change can move the services, the quota and the journal. */
 function useServiceChange<Request, Result>(
 	{ id, team }: Project,
 	change: (services: ServicesPort, request: Request) => Promise<Result>,
 ) {
-	const { services, quotas, audit } = usePorts()
+	const { services, quotas } = usePorts()
 	const queryClient = useQueryClient()
 	const { queryKey: quotaKey } = quotasQueries.team(quotas, team.id)
 
@@ -64,7 +64,7 @@ function useServiceChange<Request, Result>(
 			for (const queryKey of [
 				servicesQueries.project(id),
 				quotaKey,
-				auditQueries.recent(audit, id).queryKey,
+				auditQueries.everything,
 			])
 				void queryClient.invalidateQueries({ queryKey })
 		},

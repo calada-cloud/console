@@ -39,7 +39,7 @@ describe('creation in memory', () => {
 			parseResources({ memory: '24Gi', cpu: '12', storage: '230Gi' }),
 		)
 		expect((await audit.recent(boutique))[0]).toMatchObject({
-			actor: 'Samira Benali',
+			actor: { name: 'Samira Benali' },
 			action: 'db.create',
 			service: 'commandes-db',
 		})

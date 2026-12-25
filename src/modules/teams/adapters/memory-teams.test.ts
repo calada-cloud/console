@@ -55,7 +55,7 @@ describe('team creation in memory', () => {
 			parseResources({ memory: '16Gi', cpu: '8', storage: '200Gi' }),
 		)
 		expect((await audit.latest())[0]).toMatchObject({
-			actor: 'Samira Benali',
+			actor: { name: 'Samira Benali' },
 			action: 'team.create',
 			team: 'Atelier',
 		})

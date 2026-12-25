@@ -125,9 +125,9 @@ export function createMemoryQuotas({
 				)
 					throw new LimitRefused()
 				limits.set(team, limit)
-				audit.recordTeam({
+				audit.recordTeam(directory.team(team).name, {
 					action: 'quota.update',
-					team: directory.team(team).name,
+					outcome: 'allowed',
 				})
 			}),
 		rules: (team, signal) =>
@@ -142,9 +142,9 @@ export function createMemoryQuotas({
 							: rule,
 					),
 				)
-				audit.recordTeam({
+				audit.recordTeam(directory.team(team).name, {
 					action: 'rules.update',
-					team: directory.team(team).name,
+					outcome: 'allowed',
 				})
 			}),
 		ofProject: (project) => quotaOf(directory.teamOf(project).id),

@@ -2,6 +2,7 @@ import type { ProjectId } from '#/shared/domain/identifiers'
 import { Loadable } from '#/shared/ui/loadable'
 import { Page } from '#/shared/ui/page'
 import { PageHeader } from '#/shared/ui/page-header'
+import { SearchField } from '#/shared/ui/search-field'
 import { Section } from '#/shared/ui/section'
 import {
 	type CatalogEntry,
@@ -13,7 +14,6 @@ import { useCatalog } from '../hooks/use-catalog'
 import { texts } from '../texts'
 import { CatalogSkeleton } from '../ui/catalog-skeleton'
 import { CategoryFilter } from '../ui/category-filter'
-import { SearchField } from '../ui/search-field'
 import { ServiceEntries } from '../ui/service-entries'
 import { ServiceTiles } from '../ui/service-tiles'
 
@@ -43,6 +43,7 @@ export function ServiceCatalog({
 			/>
 			<div className="-mt-3 flex flex-col gap-3">
 				<SearchField
+					texts={texts.search}
 					query={filter.query}
 					onSearch={(query) => onFilter({ query, category: undefined })}
 				/>

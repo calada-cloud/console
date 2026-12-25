@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+	formatDayAndTime,
 	formatDayAndZonedTime,
+	formatFileDay,
 	formatMoment,
+	formatPreciseTime,
 	formatUtcHour,
 	formatZonedMoment,
 } from './moment'
@@ -55,5 +58,15 @@ describe('formatDayAndZonedTime', () => {
 		['2026-07-01T03:00:00Z', '1er juillet à 05:00 UTC+2'],
 	])('writes %s as %s', (at, text) => {
 		expect(formatDayAndZonedTime(new Date(at))).toBe(text)
+	})
+})
+
+describe('times in digits', () => {
+	const at = new Date(2027, 0, 5, 7, 4, 9, 38)
+
+	it('writes the day and the time, down to the millisecond when asked', () => {
+		expect(formatDayAndTime(at)).toBe('05/01 07:04')
+		expect(formatPreciseTime(at)).toBe('05/01 07:04:09.038')
+		expect(formatFileDay(at)).toBe('2027-01-05')
 	})
 })

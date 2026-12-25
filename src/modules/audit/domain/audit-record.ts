@@ -1,0 +1,74 @@
+import { formatQuantity } from '#/shared/domain/resources'
+import {
+	type Actor,
+	type AuditEntry,
+	resourceOf,
+	severityOf,
+} from './audit-entry'
+import { severityWords } from './audit-query'
+
+const actorKinds = {
+	person: 'personne',
+	application: 'application',
+	platform: 'systeme',
+} as const satisfies Record<Actor['kind'], string>
+
+const outcomes = {
+	allowed: 'autorise',
+	refused: 'refuse',
+	failed: 'echec',
+} as const satisfies Record<AuditEntry['outcome'], string>
+
+const origins = {
+	console: 'console',
+	command: 'cli',
+	application: 'application',
+	platform: 'interne',
+} as const satisfies Record<AuditEntry['origin']['via'], string>
+
+const roles = {
+	read: 'lecture',
+	write: 'ecriture',
+	admin: 'administration',
+} as const
+
+/** An entry as it leaves the console, with the words of the query. */
+export function recordOf(entry: AuditEntry) {
+	const details = detailsOf(entry)
+	return {
+		id: entry.id,
+		date: entry.at.toISOString(),
+		gravite: severityWords[severityOf(entry)],
+		acteur: { nom: entry.actor.name, type: actorKinds[entry.actor.kind] },
+		action: entry.action,
+		ressource: resourceOf(entry),
+		equipe: entry.team,
+		resultat: outcomes[entry.outcome],
+		origine: { ip: entry.origin.address, via: origins[entry.origin.via] },
+		...(details && { details }),
+	}
+}
+
+export function writeRecord(entry: AuditEntry): string {
+	return JSON.stringify(recordOf(entry), null, 2)
+}
+
+function detailsOf(entry: AuditEntry) {
+	if (entry.outcome === 'refused')
+		return entry.reason === 'access'
+			? { motif: 'acces_manquant', droit_requis: roles[entry.role] }
+			: {
+					motif: 'limite_depassee',
+					limite: formatQuantity(entry.maximum.resource, entry.maximum.amount),
+				}
+	switch (entry.action) {
+		case 'access.grant':
+			return { beneficiaire: entry.beneficiary, droit: roles[entry.role] }
+		case 'access.revoke':
+			return { beneficiaire: entry.beneficiary }
+		case 'member.add':
+			return { membre: entry.member }
+		default:
+			return undefined
+	}
+}

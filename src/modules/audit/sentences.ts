@@ -7,6 +7,18 @@ export interface Sentence {
 }
 
 export function sentenceOf(entry: AuditEntry): Sentence {
+	const subject = entry.actor.name
+	if (entry.outcome === 'refused')
+		return {
+			subject,
+			rest:
+				entry.reason === 'access'
+					? texts.accessRefused(entry.role, entry.service)
+					: texts.maximumExceeded(entry.serviceKind, entry.maximum),
+		}
+	if (entry.outcome === 'failed')
+		return { subject, rest: texts.deployFailed(entry.service) }
+
 	switch (entry.action) {
 		case 'access.grant':
 			return {
@@ -18,32 +30,37 @@ export function sentenceOf(entry: AuditEntry): Sentence {
 				subject: entry.beneficiary,
 				rest: texts.accessRevoked(entry.service),
 			}
-		case 'access.refused':
-			return {
-				subject: entry.actor,
-				rest: texts.accessRefused(entry.role, entry.service),
-			}
-		case 'limit.exceeded':
-			return {
-				subject: entry.actor,
-				rest: texts.maximumExceeded(entry.serviceKind, entry.maximum),
-			}
 		case 'member.add':
-			return {
-				subject: entry.member,
-				rest: texts.memberAdded(entry.team),
-			}
+			return { subject: entry.member, rest: texts.memberAdded(entry.team) }
 		case 'team.create':
 		case 'quota.update':
 		case 'rules.update':
-			return {
-				subject: entry.actor,
-				rest: texts.teamChanged(entry.action, entry.team),
-			}
+			return { subject, rest: texts.teamChanged(entry.action, entry.team) }
 		default:
 			return {
-				subject: entry.actor,
+				subject,
 				rest: texts.serviceChanged(entry.action, entry.service),
 			}
+	}
+}
+
+/** What happened, next to columns that already say who and to what. */
+export function summaryOf(entry: AuditEntry): string {
+	const { summaries } = texts.journal
+	if (entry.outcome === 'refused')
+		return entry.reason === 'access'
+			? summaries.accessRefused(entry.role)
+			: summaries.maximumExceeded(entry.action, entry.maximum)
+	if (entry.outcome === 'failed') return summaries.deployFailed
+
+	switch (entry.action) {
+		case 'access.grant':
+			return summaries.accessGranted(entry.role, entry.beneficiary)
+		case 'access.revoke':
+			return summaries.accessRevoked(entry.beneficiary)
+		case 'member.add':
+			return summaries.memberAdded(entry.member)
+		default:
+			return summaries.done[entry.action]
 	}
 }
