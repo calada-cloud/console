@@ -1,4 +1,5 @@
 import { createMemoryAudit } from '#/modules/audit/adapters/memory-audit'
+import { createHttpCatalog } from '#/modules/catalog/adapters/http-catalog'
 import { createMemoryCatalog } from '#/modules/catalog/adapters/memory-catalog'
 import { createMemoryOrganizations } from '#/modules/organizations/adapters/memory-organizations'
 import {
@@ -11,6 +12,7 @@ import {
 	createMemorySandbox,
 	type MemorySandbox,
 } from '#/modules/sandbox/adapters/memory-sandbox'
+import { createHttpServices } from '#/modules/services/adapters/http-services'
 import { createMemoryServiceStore } from '#/modules/services/adapters/memory-service-store'
 import { createMemoryServices } from '#/modules/services/adapters/memory-services'
 import { createHttpSession } from '#/modules/session/adapters/http-session'
@@ -31,11 +33,13 @@ export async function createPorts(): Promise<Ports> {
 	})
 	const ports = createMemoryPorts(sandbox)
 	const apiUrl = import.meta.env.VITE_API_URL
-	if (apiUrl) return { ...ports, session: await createApiSession(apiUrl) }
+	if (apiUrl) return { ...ports, ...(await createApiPorts(apiUrl)) }
 	return import.meta.env.PROD ? ports : { ...ports, sandbox }
 }
 
-async function createApiSession(apiUrl: string) {
+async function createApiPorts(
+	apiUrl: string,
+): Promise<Pick<Ports, 'session' | 'catalog' | 'services'>> {
 	const issuer = import.meta.env.VITE_AUTH_ISSUER
 	if (!issuer)
 		throw new Error('VITE_AUTH_ISSUER is required when VITE_API_URL is set')
@@ -54,14 +58,16 @@ async function createApiSession(apiUrl: string) {
 		now: Date.now,
 	})
 	await oidc.start()
-	return createHttpSession({
-		http: createHttpClient({
-			baseUrl: apiUrl,
-			authentication: oidc,
-			fetch: send,
-		}),
-		storage: window.sessionStorage,
+	const http = createHttpClient({
+		baseUrl: apiUrl,
+		authentication: oidc,
+		fetch: send,
 	})
+	return {
+		session: createHttpSession({ http, storage: window.sessionStorage }),
+		catalog: createHttpCatalog({ http }),
+		services: createHttpServices({ http }),
+	}
 }
 
 export function createMemoryPorts(sandbox: MemorySandbox): Ports {
