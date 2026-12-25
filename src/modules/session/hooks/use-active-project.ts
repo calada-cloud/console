@@ -10,7 +10,7 @@ export function useActiveProject(session: Session): Project {
 	const queryClient = useQueryClient()
 	const visitedId = useParams({
 		strict: false,
-		select: ({ projet }) => projet,
+		select: ({ project }) => project,
 	})
 	const { mutate: openProject } = useMutation({
 		mutationFn: (project: Project) => port.openProject(project.id),

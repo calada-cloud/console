@@ -11,7 +11,7 @@ const category = (name: RegExp) => screen.findByRole('button', { name })
 
 describe('service catalog', () => {
 	it('opens only the available services', async () => {
-		renderApp('/projets/boutique/creer')
+		renderApp('/projects/boutique/create')
 
 		const all = await section(/^Tous les services 12/)
 		expect(within(all).getAllByRole('listitem')).toHaveLength(12)
@@ -20,9 +20,9 @@ describe('service catalog', () => {
 				.getAllByRole('link')
 				.map((link) => link.getAttribute('href')),
 		).toEqual([
-			'/projets/boutique/creer/db',
-			'/projets/boutique/creer/app',
-			'/projets/boutique/creer/storage',
+			'/projects/boutique/create/db',
+			'/projects/boutique/create/app',
+			'/projects/boutique/create/storage',
 		])
 		expect(within(all).getAllByText('Bientôt')).toHaveLength(7)
 		expect(within(all).getAllByText('Sur demande')).toHaveLength(2)
@@ -33,7 +33,7 @@ describe('service catalog', () => {
 	})
 
 	it('finds a service from a need and keeps the search in the URL', async () => {
-		const { router } = renderApp('/projets/boutique/creer?categorie=ai')
+		const { router } = renderApp('/projects/boutique/create?category=ai')
 		await section(/^IA 2/)
 
 		await userEvent.type(await searchField(), 'envoyer des messages')
@@ -44,7 +44,7 @@ describe('service catalog', () => {
 		expect(screen.queryByText('Disponibles maintenant')).not.toBeInTheDocument()
 		expect(screen.getByText('1 service trouvé')).toBeInTheDocument()
 		expect(router.state.location.search).toEqual({
-			recherche: 'envoyer des messages',
+			search: 'envoyer des messages',
 		})
 		await expectAccessible()
 
@@ -55,7 +55,7 @@ describe('service catalog', () => {
 	})
 
 	it('opens a shared search with its category', async () => {
-		renderApp('/projets/boutique/creer?recherche=image&categorie=storage')
+		renderApp('/projects/boutique/create?search=image&category=storage')
 
 		expect(await searchField()).toHaveValue('image')
 		expect(await category(/^Stockage 2/)).toHaveAttribute(
@@ -67,7 +67,7 @@ describe('service catalog', () => {
 	})
 
 	it('empties the search when the menu opens the catalog again', async () => {
-		renderApp('/projets/boutique/creer?recherche=kafka')
+		renderApp('/projects/boutique/create?search=kafka')
 		await section(/^Résultats 1/)
 
 		await userEvent.click(
@@ -83,25 +83,25 @@ describe('service catalog', () => {
 	})
 
 	it('filters by category and ignores an unknown one', async () => {
-		const { router } = renderApp('/projets/boutique/creer?categorie=other')
+		const { router } = renderApp('/projects/boutique/create?category=other')
 		await section(/^Tous les services 12/)
 
 		await userEvent.click(await category(/^Messagerie 2/))
 
 		const messaging = await section(/^Messagerie 2/)
 		expect(within(messaging).getAllByRole('listitem')).toHaveLength(2)
-		expect(router.state.location.search).toEqual({ categorie: 'messaging' })
+		expect(router.state.location.search).toEqual({ category: 'messaging' })
 	})
 
 	it('says what to do when nothing matches', async () => {
-		renderApp('/projets/boutique/creer?recherche=blockchain')
+		renderApp('/projects/boutique/create?search=blockchain')
 
 		expect(await screen.findByText(/Aucun service ne correspond/)).toBeVisible()
 		await expectAccessible()
 	})
 
 	it('loads, fails and recovers', async () => {
-		renderApp('/projets/boutique/creer', { network: 'failing' })
+		renderApp('/projects/boutique/create', { network: 'failing' })
 		await userEvent.click(
 			await screen.findByRole('button', { name: 'Réessayer' }),
 		)

@@ -15,7 +15,7 @@ const itemsOf = (element: HTMLElement) =>
 
 describe('service configuration', () => {
 	it('creates a database, then shows it starting on the project home', async () => {
-		renderApp('/projets/boutique/creer/db')
+		renderApp('/projects/boutique/create/db')
 
 		expect(await nameField()).toHaveValue('commandes-db')
 		expect(screen.getByRole('radio', { name: /Moyenne/ })).toBeChecked()
@@ -54,7 +54,7 @@ describe('service configuration', () => {
 	})
 
 	it('says what blocks when the quota is too small', async () => {
-		renderApp('/projets/boutique/creer/db')
+		renderApp('/projects/boutique/create/db')
 		const effect = await quotaEffect()
 		await within(effect).findByText(/Il te restera/)
 
@@ -73,7 +73,7 @@ describe('service configuration', () => {
 	})
 
 	it('builds the form of an application from its catalog fields', async () => {
-		renderApp('/projets/boutique/creer/app')
+		renderApp('/projects/boutique/create/app')
 		await userEvent.click(await submit())
 
 		const image = screen.getByRole('textbox', { name: 'Image' })
@@ -100,7 +100,7 @@ describe('service configuration', () => {
 	})
 
 	it('counts only the disk for a storage', async () => {
-		renderApp('/projets/boutique/creer/storage')
+		renderApp('/projects/boutique/create/storage')
 
 		const effect = await quotaEffect()
 		expect(
@@ -117,7 +117,7 @@ describe('service configuration', () => {
 		['Commandes DB', /Utilise des minuscules sans accent/],
 		['boutique-db', 'Ce nom est déjà pris dans ce projet.'],
 	])('refuses the name "%s"', async (name, problem) => {
-		renderApp('/projets/boutique/creer/db')
+		renderApp('/projects/boutique/create/db')
 		const field = await nameField()
 		await userEvent.clear(field)
 		if (name) await userEvent.type(field, name)
@@ -135,7 +135,7 @@ describe('service configuration', () => {
 	})
 
 	it('keeps the form when the creation fails, then creates the service', async () => {
-		renderApp('/projets/boutique/creer/db', { network: 'failing' })
+		renderApp('/projects/boutique/create/db', { network: 'failing' })
 		await userEvent.click(
 			await screen.findByRole('button', { name: 'Réessayer' }),
 		)
@@ -158,7 +158,7 @@ describe('service configuration', () => {
 	})
 
 	it.each(['cache', 'model', 'mysql'])('does not open %s', async (service) => {
-		renderApp(`/projets/boutique/creer/${service}`)
+		renderApp(`/projects/boutique/create/${service}`)
 
 		expect(await screen.findByText('Page introuvable')).toBeVisible()
 	})

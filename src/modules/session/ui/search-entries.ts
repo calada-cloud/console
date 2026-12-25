@@ -35,8 +35,8 @@ export function searchGroups({
 				name,
 				detail: serviceTexts.kinds[kind].name,
 				link: linkOptions({
-					to: '/projets/$projet/services/$nom',
-					params: { projet: project.id, nom: name },
+					to: '/projects/$project/services/$name',
+					params: { project: project.id, name: name },
 				}),
 			})),
 		},
@@ -85,7 +85,7 @@ export function projectEntries(
 
 function projectLink(project: Project) {
 	return linkOptions({
-		to: '/projets/$projet',
-		params: { projet: project.id },
+		to: '/projects/$project',
+		params: { project: project.id },
 	})
 }

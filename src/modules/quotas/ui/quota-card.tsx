@@ -14,8 +14,8 @@ export function QuotaCard({ project, quota }: QuotaCardProps) {
 	const left = remaining(quota, 'memory')
 	return (
 		<Link
-			to="/projets/$projet"
-			params={{ projet: project.id }}
+			to="/projects/$project"
+			params={{ project: project.id }}
 			hash="quota"
 			activeOptions={{ exact: true, includeHash: true }}
 			className="squircle flex flex-col gap-2 rounded-[12px] border border-border bg-surface p-3.5 hover:border-border-strong"

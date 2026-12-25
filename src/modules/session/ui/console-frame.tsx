@@ -26,7 +26,7 @@ export function ConsoleFrame({
 	return (
 		<div className="min-h-screen">
 			<a
-				href="#contenu"
+				href="#content"
 				className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-30 focus:rounded-[9px] focus:bg-popover focus:px-4 focus:py-2.5 focus:text-[14px]"
 			>
 				{texts.skipToContent}
@@ -44,7 +44,7 @@ export function ConsoleFrame({
 					{navigation}
 				</div>
 				<main
-					id="contenu"
+					id="content"
 					tabIndex={-1}
 					className="min-w-0 flex-1 scroll-mt-14 outline-none"
 				>

@@ -24,6 +24,8 @@ Choices the brief leaves open:
 
 Also fixed: `/services?type=cache` crashed the page. The router keeps an invalid parameter unless `validateSearch` sets it to `undefined`.
 
+All URLs are now in English, unlike the routes of the brief: `/projects/$project/create/$service?search=…&category=…`, `/infra/teams/$team`, `/infra/audit`. The texts stay in French.
+
 The service page is still a placeholder. "Quota insuffisant" does not link to the team page yet, which comes with step 5.
 
 Verified: check, typecheck, 220 tests and build pass. In the browser, axe reports nothing on the catalog (light at 1440 and 390 px, dark at 1440 px), on the database form (light and dark at 1440 px, quota too small and created included) and on the application form (dark at 390 px). Not looked at in the browser: the loading and error states, which only the tests cover.

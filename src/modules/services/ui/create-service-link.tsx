@@ -11,8 +11,8 @@ export function CreateServiceLink({
 }) {
 	return (
 		<Link
-			to="/projets/$projet/creer"
-			params={{ projet: project }}
+			to="/projects/$project/create"
+			params={{ project: project }}
 			className={button({ size: 'large' })}
 		>
 			<Plus size={16} aria-hidden />

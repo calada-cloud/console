@@ -38,8 +38,8 @@ export function ServiceEntries({ project, entries }: ServiceEntriesProps) {
 				<li key={entry.id}>
 					{isAvailable(entry) ? (
 						<Link
-							to="/projets/$projet/creer/$service"
-							params={{ projet: project, service: entry.id }}
+							to="/projects/$project/create/$service"
+							params={{ project: project, service: entry.id }}
 							className={card({ open: true })}
 						>
 							<EntryContent entry={entry} />

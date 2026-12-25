@@ -15,20 +15,20 @@ describe('console layout', () => {
 		const { router } = renderApp('/')
 
 		await heading('Boutique')
-		expect(router.state.location.pathname).toBe('/projets/boutique')
+		expect(router.state.location.pathname).toBe('/projects/boutique')
 		await expectAccessible()
 	})
 
 	it.each([
-		['Créer un service', '/projets/boutique/creer'],
-		['Bases de données', '/projets/boutique/services?type=db'],
-		['Stockage', '/projets/boutique/services?type=storage'],
-		['Applications', '/projets/boutique/services?type=app'],
+		['Créer un service', '/projects/boutique/create'],
+		['Bases de données', '/projects/boutique/services?type=db'],
+		['Stockage', '/projects/boutique/services?type=storage'],
+		['Applications', '/projects/boutique/services?type=app'],
 		["Vue d'ensemble", '/infra'],
-		['Équipes et quotas', '/infra/equipes/produit-web'],
-		['Journal', '/infra/journal'],
+		['Équipes et quotas', '/infra/teams/produit-web'],
+		['Journal', '/infra/audit'],
 	])('goes to %s and marks it as the current page', async (name, href) => {
-		const { router } = renderApp('/projets/boutique')
+		const { router } = renderApp('/projects/boutique')
 
 		await screen.findByRole('navigation', { name: 'Navigation principale' })
 		await userEvent.click(
@@ -48,7 +48,7 @@ describe('console layout', () => {
 	})
 
 	it('hides the infrastructure from developers', async () => {
-		renderApp('/projets/boutique', { accountId: 'lea.martin' })
+		renderApp('/projects/boutique', { accountId: 'lea.martin' })
 
 		await heading('Boutique')
 		expect(screen.getByText('Léa Martin')).toBeVisible()
@@ -56,7 +56,7 @@ describe('console layout', () => {
 	})
 
 	it('refuses the infrastructure addresses to developers', async () => {
-		renderApp('/infra/journal', { accountId: 'lea.martin' })
+		renderApp('/infra/audit', { accountId: 'lea.martin' })
 
 		await heading('Accès refusé')
 		await expectAccessible()
@@ -79,7 +79,7 @@ describe('console layout', () => {
 	})
 
 	it('switches organization and keeps its project on the infra pages', async () => {
-		const { router } = renderApp('/projets/boutique')
+		const { router } = renderApp('/projects/boutique')
 
 		await userEvent.click(
 			await screen.findByRole('button', { name: /Changer d'organisation/ }),
@@ -89,7 +89,7 @@ describe('console layout', () => {
 			await screen.findByRole('link', { name: /Exemple Labo/ }),
 		)
 		await heading('Prototype')
-		expect(router.state.location.pathname).toBe('/projets/prototype')
+		expect(router.state.location.pathname).toBe('/projects/prototype')
 
 		await userEvent.click(screen.getByRole('link', { name: 'Journal' }))
 		await heading('Journal')
@@ -101,7 +101,7 @@ describe('console layout', () => {
 	})
 
 	it('searches a project and opens the first result with the keyboard', async () => {
-		renderApp('/projets/boutique')
+		renderApp('/projects/boutique')
 
 		await userEvent.click(
 			await screen.findByRole('button', { name: /Changer de projet/ }),
@@ -124,7 +124,7 @@ describe('console layout', () => {
 	})
 
 	it('moves through the results with the arrow keys', async () => {
-		renderApp('/projets/boutique')
+		renderApp('/projects/boutique')
 
 		await userEvent.click(
 			await screen.findByRole('button', { name: /Changer de projet/ }),
@@ -155,21 +155,21 @@ describe('console layout', () => {
 	})
 
 	it('finds a service by its name', async () => {
-		const { router } = renderApp('/projets/boutique')
+		const { router } = renderApp('/projects/boutique')
 
 		await screen.findByRole('link', { name: /catalogue-db/ })
 		await userEvent.keyboard('{Meta>}k{/Meta}catalogue{Enter}')
 
 		await heading('catalogue-db')
 		expect(router.state.location.pathname).toBe(
-			'/projets/boutique/services/catalogue-db',
+			'/projects/boutique/services/catalogue-db',
 		)
 	})
 
 	it.each(['{Meta>}k{/Meta}', '{Control>}k{/Control}'])(
 		'opens the search with %s and goes to a page',
 		async (shortcut) => {
-			const { router } = renderApp('/projets/boutique')
+			const { router } = renderApp('/projects/boutique')
 
 			await heading('Boutique')
 			await userEvent.keyboard(shortcut)
@@ -178,13 +178,13 @@ describe('console layout', () => {
 			await userEvent.keyboard('equipes{Enter}')
 
 			await heading('Équipes et quotas')
-			expect(router.state.location.pathname).toBe('/infra/equipes/produit-web')
+			expect(router.state.location.pathname).toBe('/infra/teams/produit-web')
 			expect(screen.queryByRole('dialog')).toBeNull()
 		},
 	)
 
 	it('finds the projects of every organization', async () => {
-		renderApp('/projets/boutique')
+		renderApp('/projects/boutique')
 
 		await userEvent.click(
 			await screen.findByRole('button', { name: 'Rechercher' }),
@@ -195,7 +195,7 @@ describe('console layout', () => {
 	})
 
 	it('keeps the infrastructure out of the search for developers', async () => {
-		renderApp('/projets/boutique', { accountId: 'lea.martin' })
+		renderApp('/projects/boutique', { accountId: 'lea.martin' })
 
 		await userEvent.click(
 			await screen.findByRole('button', { name: 'Rechercher' }),
@@ -208,7 +208,7 @@ describe('console layout', () => {
 	})
 
 	it('shows a single organization without a switcher', async () => {
-		renderApp('/projets/boutique', { accountId: 'lea.martin' })
+		renderApp('/projects/boutique', { accountId: 'lea.martin' })
 
 		await heading('Boutique')
 		expect(screen.getByText('Exemple')).toBeVisible()
@@ -218,20 +218,20 @@ describe('console layout', () => {
 	})
 
 	it('hides the projects of other organizations', async () => {
-		renderApp('/projets/prototype', { accountId: 'lea.martin' })
+		renderApp('/projects/prototype', { accountId: 'lea.martin' })
 
 		await heading('Page introuvable')
 	})
 
 	it('offers no sample account in production', async () => {
-		renderApp('/projets/boutique', { production: true })
+		renderApp('/projects/boutique', { production: true })
 
 		await heading('Boutique')
 		expect(screen.getByText('Samira Benali')).toBeVisible()
 		expect(screen.queryByRole('button', { name: /Samira Benali/ })).toBeNull()
 	})
 
-	it.each(['/projets/inconnu', '/nulle-part'])(
+	it.each(['/projects/inconnu', '/nulle-part'])(
 		'says that %s does not exist',
 		async (path) => {
 			renderApp(path)
@@ -242,7 +242,7 @@ describe('console layout', () => {
 	)
 
 	it('shows a skeleton while the session loads', async () => {
-		renderApp('/projets/boutique', { network: 'slow' })
+		renderApp('/projects/boutique', { network: 'slow' })
 
 		expect(await screen.findByRole('status')).toHaveTextContent(
 			'Chargement de la console',
@@ -251,7 +251,7 @@ describe('console layout', () => {
 	})
 
 	it('recovers from a failed session after a retry', async () => {
-		renderApp('/projets/boutique', { network: 'failing' })
+		renderApp('/projects/boutique', { network: 'failing' })
 
 		await heading('La console ne répond pas')
 		await expectAccessible()
@@ -261,7 +261,7 @@ describe('console layout', () => {
 	})
 
 	it('opens the menu in a panel and closes it after navigating', async () => {
-		const { router } = renderApp('/projets/boutique')
+		const { router } = renderApp('/projects/boutique')
 
 		await userEvent.click(
 			await screen.findByRole('button', { name: 'Ouvrir le menu' }),

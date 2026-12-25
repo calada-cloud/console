@@ -105,8 +105,8 @@ export function ConfigureService({ project, entry }: ConfigureServiceProps) {
 		<Page>
 			<div className="flex flex-col gap-7">
 				<Link
-					to="/projets/$projet/creer"
-					params={{ projet: project.id }}
+					to="/projects/$project/create"
+					params={{ project: project.id }}
 					className="-mt-2 -mb-3 -ml-2 inline-flex min-h-8 items-center gap-1.5 self-start rounded-[7px] px-2 font-medium text-muted hover:text-foreground"
 				>
 					<ChevronLeft size={14} aria-hidden />

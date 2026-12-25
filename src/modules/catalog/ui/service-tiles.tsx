@@ -23,8 +23,8 @@ export function ServiceTiles({ project, entries }: ServiceTilesProps) {
 				return (
 					<li key={id}>
 						<Link
-							to="/projets/$projet/creer/$service"
-							params={{ projet: project, service: id }}
+							to="/projects/$project/create/$service"
+							params={{ project: project, service: id }}
 							className="squircle relative flex h-[204px] flex-col justify-end overflow-hidden rounded-[14px] border border-transparent bg-tile p-[18px] hover:border-input"
 						>
 							<span

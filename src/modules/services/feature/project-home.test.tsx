@@ -11,7 +11,7 @@ const card = async (name: RegExp) =>
 
 describe('project home', () => {
 	it('shows the services, the quota and the last changes', async () => {
-		renderApp('/projets/boutique')
+		renderApp('/projects/boutique')
 
 		expect(await card(/boutique-db/)).toHaveTextContent(
 			/En ligne.*Base de données.*8 Go de mémoire.*Sauvegardée .*UTC/,
@@ -51,7 +51,7 @@ describe('project home', () => {
 	})
 
 	it('says what is wrong without hiding that a service still runs', async () => {
-		renderApp('/projets/ventes')
+		renderApp('/projects/ventes')
 
 		const refused = await card(/ventes-db/)
 		expect(refused).toHaveTextContent('En ligne')
@@ -70,7 +70,7 @@ describe('project home', () => {
 	})
 
 	it('says what to do in an empty project', async () => {
-		renderApp('/projets/prototype')
+		renderApp('/projects/prototype')
 
 		expect(await screen.findByText(/Ce projet est vide/)).toBeVisible()
 		expect(screen.getByText('Aucun service.')).toBeVisible()
@@ -79,7 +79,7 @@ describe('project home', () => {
 	})
 
 	it('shows a skeleton while each section loads', async () => {
-		renderApp('/projets/boutique', { network: 'slow' })
+		renderApp('/projects/boutique', { network: 'slow' })
 
 		expect(
 			await screen.findByText('Chargement des services'),
@@ -91,7 +91,7 @@ describe('project home', () => {
 	})
 
 	it('recovers one section at a time', async () => {
-		renderApp('/projets/boutique', { network: 'failing' })
+		renderApp('/projects/boutique', { network: 'failing' })
 		await userEvent.click(
 			await screen.findByRole('button', { name: 'Réessayer' }),
 		)
@@ -116,7 +116,7 @@ describe('service list', () => {
 		['storage', 'Stockage', ['photos-produits']],
 		['app', 'Applications', ['boutique-web', 'boutique-api', 'envoi-mails']],
 	])('keeps only the services of type %s', async (type, title, names) => {
-		renderApp(`/projets/boutique/services?type=${type}`)
+		renderApp(`/projects/boutique/services?type=${type}`)
 
 		const main = await screen.findByRole('main')
 		await within(main).findByRole('heading', { level: 1, name: title })
@@ -127,7 +127,7 @@ describe('service list', () => {
 	})
 
 	it('lists every service when the type is unknown', async () => {
-		renderApp('/projets/boutique/services?type=cache')
+		renderApp('/projects/boutique/services?type=cache')
 
 		expect(
 			await screen.findByRole('heading', { level: 1, name: 'Services' }),
@@ -135,7 +135,7 @@ describe('service list', () => {
 	})
 
 	it('says what to do when the project has none', async () => {
-		renderApp('/projets/prototype/services?type=db')
+		renderApp('/projects/prototype/services?type=db')
 
 		expect(
 			await screen.findByText(/Aucune base de données dans ce projet/),

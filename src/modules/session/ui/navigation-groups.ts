@@ -30,8 +30,8 @@ export function navigationGroups(
 	project: Project,
 	showInfrastructure: boolean,
 ): readonly NavigationGroup[] {
-	const params = { projet: project.id }
-	const servicesPage = '/projets/$projet/services'
+	const params = { project: project.id }
+	const servicesPage = '/projects/$project/services'
 
 	const projectGroup: NavigationGroup = {
 		label: texts.project,
@@ -39,13 +39,13 @@ export function navigationGroups(
 			{
 				name: texts.createService,
 				icon: Plus,
-				link: linkOptions({ to: '/projets/$projet/creer', params }),
+				link: linkOptions({ to: '/projects/$project/create', params }),
 			},
 			{
 				name: texts.projectHome,
 				icon: House,
 				link: linkOptions({
-					to: '/projets/$projet',
+					to: '/projects/$project',
 					params,
 					activeOptions: { exact: true },
 				}),
@@ -95,14 +95,14 @@ export function navigationGroups(
 				name: texts.teams,
 				icon: Users,
 				link: linkOptions({
-					to: '/infra/equipes/$equipe',
-					params: { equipe: project.team.id },
+					to: '/infra/teams/$team',
+					params: { team: project.team.id },
 				}),
 			},
 			{
 				name: texts.journal,
 				icon: History,
-				link: linkOptions({ to: '/infra/journal' }),
+				link: linkOptions({ to: '/infra/audit' }),
 			},
 		],
 	}

@@ -11,7 +11,7 @@ interface ServicesSearch {
 	readonly type?: ServiceKind | undefined
 }
 
-export const Route = createFileRoute('/projets/$projet/services/')({
+export const Route = createFileRoute('/projects/$project/services/')({
 	validateSearch: ({ type }: Record<string, unknown>): ServicesSearch => ({
 		type: parseServiceKind(type),
 	}),

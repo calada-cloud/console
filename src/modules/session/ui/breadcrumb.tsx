@@ -45,8 +45,8 @@ export function Breadcrumb({
 			<ol className="flex items-center gap-1">
 				<li className="flex-none">
 					<Link
-						to="/projets/$projet"
-						params={{ projet: project.id }}
+						to="/projects/$project"
+						params={{ project: project.id }}
 						aria-label={texts.homeLink}
 						className="flex items-center gap-[9px] pr-1.5"
 					>

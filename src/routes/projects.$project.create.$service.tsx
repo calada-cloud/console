@@ -5,7 +5,7 @@ import { catalogQueries } from '#/modules/catalog/hooks/catalog-queries'
 import { ConfigurationSkeleton } from '#/modules/catalog/ui/configuration-skeleton'
 import { quotasQueries } from '#/modules/quotas/hooks/quotas-queries'
 
-export const Route = createFileRoute('/projets/$projet/creer/$service')({
+export const Route = createFileRoute('/projects/$project/create/$service')({
 	loader: async ({ context: { ports, project, queryClient }, params }) => {
 		void Promise.allSettled([
 			queryClient.query(quotasQueries.team(ports.quotas, project.team.id)),

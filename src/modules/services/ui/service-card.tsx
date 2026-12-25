@@ -28,8 +28,8 @@ export function ServiceCard({ project, service, now }: ServiceCardProps) {
 
 	return (
 		<Link
-			to="/projets/$projet/services/$nom"
-			params={{ projet: project, nom: service.name }}
+			to="/projects/$project/services/$name"
+			params={{ project: project, name: service.name }}
 			className="squircle flex h-full flex-col gap-3 rounded-[14px] bg-tile p-4 hover:bg-rail-accent"
 		>
 			<span className="flex items-center justify-between">

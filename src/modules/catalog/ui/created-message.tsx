@@ -19,8 +19,8 @@ export function CreatedMessage({ project, service }: CreatedMessageProps) {
 			{texts.configure.soonOnline}{' '}
 			<Link
 				ref={focusOnMount}
-				to="/projets/$projet"
-				params={{ projet: project }}
+				to="/projects/$project"
+				params={{ project: project }}
 				className="font-medium text-link underline-offset-2 hover:underline"
 			>
 				{texts.configure.openProject}

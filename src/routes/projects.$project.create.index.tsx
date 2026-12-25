@@ -4,17 +4,17 @@ import { ServiceCatalog } from '#/modules/catalog/feature/service-catalog'
 import { catalogQueries } from '#/modules/catalog/hooks/catalog-queries'
 
 interface CatalogSearch {
-	readonly recherche?: string | undefined
-	readonly categorie?: Category | undefined
+	readonly search?: string | undefined
+	readonly category?: Category | undefined
 }
 
-export const Route = createFileRoute('/projets/$projet/creer/')({
+export const Route = createFileRoute('/projects/$project/create/')({
 	validateSearch: ({
-		recherche,
-		categorie,
+		search,
+		category,
 	}: Record<string, unknown>): CatalogSearch => ({
-		recherche: typeof recherche === 'string' ? recherche : undefined,
-		categorie: parseCategory(categorie),
+		search: typeof search === 'string' ? search : undefined,
+		category: parseCategory(category),
 	}),
 	loader: ({ context: { ports, queryClient } }) => {
 		void Promise.allSettled([
@@ -26,15 +26,15 @@ export const Route = createFileRoute('/projets/$projet/creer/')({
 })
 
 function Catalog() {
-	const { recherche = '', categorie } = Route.useSearch()
+	const { search = '', category } = Route.useSearch()
 	const navigate = Route.useNavigate()
 	return (
 		<ServiceCatalog
 			project={Route.useRouteContext().project.id}
-			filter={{ query: recherche, category: categorie }}
+			filter={{ query: search, category }}
 			onFilter={({ query, category }) =>
 				navigate({
-					search: { recherche: query || undefined, categorie: category },
+					search: { search: query || undefined, category },
 					replace: true,
 					resetScroll: false,
 				})
