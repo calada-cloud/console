@@ -1,21 +1,21 @@
-interface SegmentedControlProps {
+interface SegmentedControlProps<Value extends string> {
 	readonly name: string
 	readonly label: string
-	readonly value: string
+	readonly value: Value
 	readonly options: readonly {
-		readonly value: string
+		readonly value: Value
 		readonly label: string
 	}[]
-	readonly onChange: (value: string) => void
+	readonly onChange: (value: Value) => void
 }
 
-export function SegmentedControl({
+export function SegmentedControl<Value extends string>({
 	name,
 	label,
 	value,
 	options,
 	onChange,
-}: SegmentedControlProps) {
+}: SegmentedControlProps<Value>) {
 	return (
 		<fieldset>
 			<legend className="font-semibold text-[14px]">{label}</legend>

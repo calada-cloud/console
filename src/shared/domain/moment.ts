@@ -12,6 +12,11 @@ const dayAndMonth = new Intl.DateTimeFormat('fr-FR', {
 	day: 'numeric',
 	month: 'short',
 })
+const shortMonth = new Intl.DateTimeFormat('fr-FR', { month: 'short' })
+const dayAndLongMonth = new Intl.DateTimeFormat('fr-FR', {
+	day: 'numeric',
+	month: 'long',
+})
 const fullDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' })
 
 export function formatMoment(at: Date, now: Date): string {
@@ -33,6 +38,14 @@ export function formatZonedMoment(at: Date, now: Date): string {
 		: `le ${formatDay(at, now)} ${hour}`
 }
 
+export function formatShortMonth(at: Date): string {
+	return shortMonth.format(at)
+}
+
+export function formatDayAndZonedTime(at: Date): string {
+	return `${ordinal(dayAndLongMonth.format(at))} ${formatZonedTime(at)}`
+}
+
 /** The offset depends on the day: 03:00 UTC is 04:00 in winter and 05:00 in summer. */
 export function formatUtcHour(hour: number, day: Date): string {
 	const at = new Date(day)
@@ -46,7 +59,12 @@ function formatZonedTime(at: Date): string {
 
 function formatDay(at: Date, now: Date): string {
 	const sameYear = at.getFullYear() === now.getFullYear()
-	return (sameYear ? dayAndMonth : fullDate).format(at)
+	return ordinal((sameYear ? dayAndMonth : fullDate).format(at))
+}
+
+/** French writes the first of the month « 1er ». */
+function ordinal(date: string): string {
+	return date.replace(/^1 /, '1er ')
 }
 
 function daysBetween(at: Date, now: Date): number {

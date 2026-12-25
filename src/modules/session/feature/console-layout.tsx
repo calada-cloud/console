@@ -1,4 +1,4 @@
-import { useLocation } from '@tanstack/react-router'
+import { useLocation, useParams } from '@tanstack/react-router'
 import { ChevronsUpDown } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { usePorts } from '#/app/use-ports'
@@ -28,6 +28,7 @@ export function ConsoleLayout({ children }: { readonly children: ReactNode }) {
 	const session = useSession()
 	const { sandbox } = usePorts()
 	const location = useLocation({ select: ({ href }) => href })
+	const openService = useParams({ strict: false, select: ({ name }) => name })
 	const project = useActiveProject(session)
 	const organizations = organizationsOf(session)
 	const showInfrastructure = isInfra(session)
@@ -69,6 +70,7 @@ export function ConsoleLayout({ children }: { readonly children: ReactNode }) {
 					project={project}
 					showInfrastructure={showInfrastructure}
 					serviceCounts={services && countByKind(services)}
+					openKind={services?.find(({ name }) => name === openService)?.kind}
 					quota={quota && <QuotaCard project={project} quota={quota} />}
 				/>
 			}

@@ -1,3 +1,5 @@
+import type { ResourceKind } from '#/shared/domain/resources'
+import type { AccessRole, Beneficiary } from './domain/access'
 import type { ServiceKind } from './domain/service-kind'
 
 const kinds = {
@@ -5,16 +7,22 @@ const kinds = {
 		name: 'Base de données',
 		page: 'Bases de données',
 		empty: 'Aucune base de données dans ce projet.',
+		delete: 'Supprimer la base',
+		deleted: 'Une base supprimée',
 	},
 	storage: {
 		name: 'Stockage de fichiers',
 		page: 'Stockage',
 		empty: 'Aucun stockage dans ce projet.',
+		delete: 'Supprimer le stockage',
+		deleted: 'Un stockage supprimé',
 	},
 	app: {
 		name: 'Application',
 		page: 'Applications',
 		empty: 'Aucune application dans ce projet.',
+		delete: "Supprimer l'application",
+		deleted: 'Une application supprimée',
 	},
 } as const satisfies Record<ServiceKind, object>
 
@@ -51,4 +59,125 @@ export const texts = {
 	files: (count: number, formatted: string) =>
 		count > 1 ? `${formatted} fichiers` : `${formatted} fichier`,
 	privateApp: 'Privée au projet',
+	details: {
+		loading: 'Chargement du service',
+		database: (version: string | undefined, author: string) =>
+			`Base PostgreSQL${version ? ` ${version}` : ''}, créée par ${author}.`,
+		storage: (files: string, author: string) =>
+			`Stockage de ${files}, créé par ${author}.`,
+		publicApp: 'Application publique sur',
+		privateApp: 'Application privée au projet',
+		appAuthor: (author: string) => `créée par ${author}.`,
+		notBackedUp: 'Non sauvegardée.',
+		lastBackup: (moment: string) =>
+			`La dernière sauvegarde confirmée date du ${moment}.`,
+		noBackup: "Aucune sauvegarde de cette base n'est confirmée.",
+	},
+	usage: {
+		title: 'Utilisation',
+		hint: 'En ce moment.',
+		resources: {
+			memory: 'Mémoire',
+			cpu: 'Processeur',
+			storage: 'Disque',
+		} satisfies Record<ResourceKind, string>,
+		reserved: (quantity: string, plural: boolean) =>
+			`sur ${quantity} ${plural ? 'réservés' : 'réservé'}`,
+		unmeasured: 'Pas encore mesuré',
+	},
+	access: {
+		title: 'Accès',
+		hint: 'Chacun avec son identité, sans mot de passe partagé.',
+		connect: 'Te connecter depuis ton poste',
+		copy: 'Copier',
+		copied: 'Copié',
+		copyFailed: 'Copie impossible',
+		beneficiary: 'Qui',
+		role: 'Droit',
+		lastUsed: 'Dernier accès',
+		never: 'Jamais',
+		empty: "Personne n'a encore accès à ce service.",
+		kinds: {
+			application: 'application',
+			member: 'membre',
+		} satisfies Record<Beneficiary['kind'], string>,
+		roles: {
+			read: 'Lire',
+			write: 'Lire et écrire',
+			admin: 'Administrer',
+		} satisfies Record<AccessRole, string>,
+	},
+	grant: {
+		open: 'Donner un accès',
+		title: (service: string) => `Donner un accès à ${service}`,
+		description: "La personne ou l'application utilisera sa propre identité.",
+		loading: 'Chargement des membres',
+		failed: 'Les membres ne sont pas arrivés.',
+		beneficiary: 'À qui',
+		placeholder: 'Choisis une application ou un membre',
+		applications: 'Applications du projet',
+		members: (team: string) => `Membres de ${team}`,
+		beneficiaryMissing: "Choisis à qui donner l'accès.",
+		nobodyLeft:
+			"Toutes les applications du projet et tous les membres de l'équipe ont déjà un accès.",
+		submit: "Donner l'accès",
+		pending: 'Envoi…',
+		done: (name: string) => `${name} a maintenant un accès.`,
+		unchanged: "L'accès n'a pas été donné.",
+	},
+	resize: {
+		open: 'Changer de taille',
+		title: (service: string) => `Changer la taille de ${service}`,
+		current: (size: string) => `Taille actuelle : ${size}.`,
+		diskOnlyGrows: 'Le disque peut grandir, jamais rétrécir.',
+		largest: "Il n'y a pas de taille plus grande.",
+		submit: 'Changer la taille',
+		pending: 'Changement…',
+		done: 'La taille a changé.',
+		unchanged: "La taille n'a pas changé.",
+	},
+	restore: {
+		title: 'Restaurer',
+		hint: (nights: number) =>
+			nights > 1
+				? `Reviens à l'une des ${nights} nuits sauvegardées.`
+				: 'Reviens à la nuit sauvegardée.',
+		empty:
+			"Aucune sauvegarde confirmée pour l'instant. Tu pourras restaurer ici après la première.",
+		night: 'Nuit à restaurer',
+		effect: (moment: string) =>
+			`La sauvegarde du ${moment} sera restaurée dans une nouvelle base.`,
+		untouched: (source: string) => `${source} reste intacte.`,
+		open: 'Restaurer une copie',
+		dialogTitle: (source: string) => `Restaurer une copie de ${source}`,
+		name: 'Nom de la copie',
+		nameHint:
+			"Personne n'aura accès à la copie : tu donneras les accès ensuite.",
+		submit: 'Restaurer la copie',
+		pending: 'Restauration…',
+		started: (name: string) => `${name} démarre.`,
+		openCopy: 'Voir la copie',
+	},
+	deletion: {
+		title: (service: string) => `Supprimer ${service} ?`,
+		recoverable: (deleted: string, days: number) =>
+			`${deleted} reste récupérable pendant ${days} jours.`,
+		final: (deleted: string) => `${deleted} ne peut pas être récupérée.`,
+		loseAccess: (names: string, plural: boolean) =>
+			`${names} ${plural ? 'perdront leur accès' : 'perdra son accès'}.`,
+		confirm: (service: string) => `Pour confirmer, tape ${service}`,
+		pending: 'Suppression…',
+		unchanged: "Le service n'a pas été supprimé.",
+	},
+	quotaBlocked: 'Quota insuffisant',
+	errors: {
+		nameMissing: 'Donne un nom au service.',
+		nameInvalid:
+			'Utilise des minuscules sans accent, des chiffres et des tirets, 63 caractères au plus. Commence et finis par une lettre ou un chiffre.',
+		nameTaken: 'Ce nom est déjà pris dans ce projet.',
+		notCreated: "Le service n'a pas été créé.",
+		quotaExceeded: "Le quota de l'équipe a changé et ne suffit plus.",
+		forbidden: "Tu n'as pas le droit de changer les services de ce projet.",
+		retry: 'Réessaie.',
+	},
 } as const

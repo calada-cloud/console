@@ -1,0 +1,298 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { expectAccessible } from '#/app/testing/expect-accessible'
+import { renderApp } from '#/app/testing/render-app'
+
+const page = '/projects/boutique/services/boutique-db'
+
+const region = (name: RegExp) => screen.findByRole('region', { name })
+const title = (name: string) =>
+	screen.findByRole('heading', { level: 1, name }, { timeout: 3000 })
+const textOf = (element: HTMLElement) =>
+	element.textContent?.replace(/\s/g, ' ')
+
+async function openDialog(name: string) {
+	await userEvent.click(await screen.findByRole('button', { name }))
+	return within(await screen.findByRole('dialog'))
+}
+
+describe('service page', () => {
+	it('shows the usage, the access and the backups of a database', async () => {
+		renderApp(page)
+
+		await title('boutique-db')
+		expect(
+			screen.getByText('Base PostgreSQL 18, créée par Léa Martin.'),
+		).toBeVisible()
+		expect(
+			within(await region(/^Utilisation/))
+				.getAllByRole('listitem')
+				.map(textOf),
+		).toEqual([
+			'Mémoire 5,1 Go sur 8 Go réservés',
+			'Processeur 0,9 cœur sur 4 cœurs réservés',
+			'Disque 18 Go sur 40 Go réservés',
+		])
+		const access = within(await region(/^Accès/))
+		expect(access.getAllByRole('row').slice(1).map(textOf)).toEqual([
+			"boutique-api · applicationLire et écrireÀ l'instant",
+			'envoi-mails · applicationLireIl y a 4 min',
+			'Léa Martin · membreLire et écrireHier, 16:20',
+		])
+		const nights = within(await region(/^Restaurer/)).getAllByRole('radio')
+		expect(nights).toHaveLength(14)
+		expect(nights.at(-1)).toBeChecked()
+		await expectAccessible()
+	})
+
+	it('keeps the entry of the service type open in the menu', async () => {
+		renderApp(page)
+		await title('boutique-db')
+
+		const menu = within(
+			screen.getByRole('navigation', { name: 'Navigation principale' }),
+		)
+		await waitFor(() =>
+			expect(
+				menu.getByRole('link', { name: /Bases de données/ }),
+			).toHaveAttribute('aria-current', 'true'),
+		)
+		expect(menu.getByRole('link', { name: /Stockage/ })).not.toHaveAttribute(
+			'aria-current',
+		)
+	})
+
+	it('copies the command that connects to the database', async () => {
+		const user = userEvent.setup()
+		renderApp(page)
+
+		await user.click(await screen.findByRole('button', { name: 'Copier' }))
+
+		expect(await screen.findByRole('button', { name: 'Copié' })).toBeVisible()
+		expect(await navigator.clipboard.readText()).toBe(
+			'calada connect boutique-db',
+		)
+	})
+
+	it('gives an access to a member who has none', async () => {
+		renderApp(page)
+		const dialog = await openDialog('Donner un accès')
+		const beneficiary = await dialog.findByRole('combobox', { name: 'À qui' })
+		expect(
+			within(beneficiary)
+				.getAllByRole('option')
+				.map((option) => option.textContent),
+		).toEqual([
+			'Choisis une application ou un membre',
+			'boutique-web',
+			'Karim Haddad',
+			'Tom Nguyen',
+			'Inès Robert',
+			'Paul Girard',
+		])
+		await expectAccessible()
+
+		const submit = dialog.getByRole('button', { name: "Donner l'accès" })
+		await userEvent.click(submit)
+		expect(beneficiary).toHaveAccessibleDescription(
+			"Choisis à qui donner l'accès.",
+		)
+
+		await userEvent.selectOptions(beneficiary, 'Inès Robert')
+		await userEvent.click(dialog.getByRole('radio', { name: 'Lire et écrire' }))
+		await userEvent.click(submit)
+
+		expect(
+			await screen.findByRole('row', {
+				name: /Inès Robert · membre Lire et écrire Jamais/,
+			}),
+		).toBeVisible()
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+		expect(
+			screen.getByRole('button', { name: 'Donner un accès' }),
+		).toHaveFocus()
+		expect(
+			screen.getByText('Inès Robert a maintenant un accès.'),
+		).toBeInTheDocument()
+	})
+
+	it('changes the size without shrinking the disk', async () => {
+		renderApp(page)
+		const dialog = await openDialog('Changer de taille')
+		expect(
+			dialog.getByText(
+				/Taille actuelle : 4\s?cœurs, 8\s?Go, 40\s?Go de disque/,
+			),
+		).toBeVisible()
+		const submit = dialog.getByRole('button', { name: 'Changer la taille' })
+		expect(submit).toBeDisabled()
+		expect(
+			textOf(await dialog.findByText(/1\s?cœur, 2\s?Go/).then(labelOf)),
+		).toMatch(/40 Go de disque/)
+
+		await userEvent.click(dialog.getByRole('radio', { name: /Moyenne/ }))
+		expect(
+			await dialog.findByText(/Il te restera 16\s?Go de mémoire/),
+		).toBeVisible()
+		await expectAccessible()
+		await userEvent.click(submit)
+
+		expect(
+			await within(await region(/^Utilisation/)).findByText(
+				/sur 50\s?Go réservés/,
+			),
+		).toBeVisible()
+		expect(await screen.findByText(/16\s?Go de mémoire libres/)).toBeVisible()
+	})
+
+	it('says what blocks a size over the quota', async () => {
+		renderApp('/projects/boutique/services/photos-produits')
+		const dialog = await openDialog('Changer de taille')
+
+		await userEvent.click(await dialog.findByRole('radio', { name: /Grande/ }))
+
+		expect(await dialog.findByText(/Il manque 60\s?Go de disque/)).toBeVisible()
+		expect(
+			dialog.getByRole('button', { name: 'Quota insuffisant' }),
+		).toBeDisabled()
+	})
+
+	it('restores a night in a copy, then opens the copy', async () => {
+		renderApp(page)
+		const [firstNight] = await within(await region(/^Restaurer/)).findAllByRole(
+			'radio',
+		)
+		if (!firstNight) throw new Error('No night')
+		await userEvent.click(firstNight)
+		expect(firstNight).toBeChecked()
+
+		const dialog = await openDialog('Restaurer une copie')
+		const name = dialog.getByRole('textbox', { name: 'Nom de la copie' })
+		expect(name).toHaveValue('boutique-db-copie')
+		await expectAccessible()
+		const submit = dialog.getByRole('button', { name: 'Restaurer la copie' })
+
+		await userEvent.clear(name)
+		await userEvent.type(name, 'catalogue-db')
+		await userEvent.click(submit)
+		await waitFor(() =>
+			expect(name).toHaveAccessibleDescription(/Ce nom est déjà pris/),
+		)
+		await userEvent.clear(name)
+		await userEvent.type(name, 'boutique-db-test')
+		await userEvent.click(submit)
+
+		expect(await screen.findByText('boutique-db-test démarre.')).toBeVisible()
+		await userEvent.click(screen.getByRole('link', { name: 'Voir la copie' }))
+
+		await title('boutique-db-test')
+		expect(screen.getByText('Démarre')).toBeVisible()
+		expect(screen.getAllByText('Pas encore mesuré')).toHaveLength(3)
+		expect(
+			screen.getByText("Personne n'a encore accès à ce service."),
+		).toBeVisible()
+		expect(screen.getByText(/Aucune sauvegarde confirmée/)).toBeVisible()
+		await expectAccessible()
+	})
+
+	it('deletes a service once its name is typed again', async () => {
+		const { router } = renderApp(page)
+		const dialog = await openDialog('Supprimer la base')
+		expect(
+			dialog.getByText(
+				/récupérable pendant 7 jours\. boutique-api, envoi-mails et Léa Martin perdront leur accès\./,
+			),
+		).toBeVisible()
+		const submit = dialog.getByRole('button', { name: 'Supprimer la base' })
+		const field = dialog.getByRole('textbox', {
+			name: 'Pour confirmer, tape boutique-db',
+		})
+		await userEvent.type(field, 'boutique')
+		expect(submit).toBeDisabled()
+		await expectAccessible()
+
+		await userEvent.type(field, '-db')
+		await userEvent.click(submit)
+
+		await title('Bases de données')
+		expect(router.state.location.href).toBe(
+			'/projects/boutique/services?type=db',
+		)
+		const main = within(screen.getByRole('main'))
+		await waitFor(() =>
+			expect(
+				main.queryByRole('link', { name: /boutique-db/ }),
+			).not.toBeInTheDocument(),
+		)
+		await router.navigate({
+			to: '/projects/$project/services/$name',
+			params: { project: 'boutique', name: 'boutique-db' },
+		})
+		expect(await screen.findByText('Page introuvable')).toBeVisible()
+	})
+
+	it('says when the database is not backed up and the last request refused', async () => {
+		renderApp('/projects/ventes/services/ventes-db')
+
+		expect(await screen.findByText('Non sauvegardée.')).toBeVisible()
+		expect(
+			screen.getByText(/La dernière sauvegarde confirmée date du \d/),
+		).toBeVisible()
+		expect(
+			screen.getByText(/Dernière demande refusée : 16 Go de mémoire/),
+		).toBeVisible()
+		await expectAccessible()
+	})
+
+	it('shows only what an application has', async () => {
+		renderApp('/projects/boutique/services/boutique-web')
+
+		await title('boutique-web')
+		expect(
+			screen.getByRole('link', { name: 'boutique.exemple.fr' }),
+		).toHaveAttribute('href', 'https://boutique.exemple.fr')
+		expect(
+			within(await region(/^Utilisation/)).getAllByRole('listitem'),
+		).toHaveLength(2)
+		expect(screen.queryByRole('region', { name: /^Accès/ })).toBeNull()
+		expect(screen.queryByRole('region', { name: /^Restaurer/ })).toBeNull()
+		expect(
+			screen.getByText('Une application supprimée ne peut pas être récupérée.'),
+		).toBeVisible()
+		await expectAccessible()
+	})
+
+	it('keeps the dialog open when a change fails, then succeeds', async () => {
+		renderApp(page, { network: 'failing' })
+		const retry = async () =>
+			userEvent.click(await screen.findByRole('button', { name: 'Réessayer' }))
+		await retry()
+		await screen.findByRole('navigation', { name: 'Navigation principale' })
+		await retry()
+		await title('boutique-db')
+		const dialog = await openDialog('Supprimer la base')
+		await userEvent.type(dialog.getByRole('textbox'), 'boutique-db')
+		const submit = dialog.getByRole('button', { name: 'Supprimer la base' })
+
+		await userEvent.click(submit)
+
+		expect(await dialog.findByRole('alert')).toHaveTextContent(
+			"Le service n'a pas été supprimé. Réessaie.",
+		)
+		await userEvent.click(submit)
+		await title('Bases de données')
+	})
+
+	it.each(['inconnu', 'Pas_Un_Nom'])('does not open %s', async (name) => {
+		renderApp(`/projects/boutique/services/${name}`)
+
+		expect(await screen.findByText('Page introuvable')).toBeVisible()
+	})
+})
+
+function labelOf(element: HTMLElement): HTMLElement {
+	const label = element.closest('label')
+	if (!label) throw new Error('No label')
+	return label
+}

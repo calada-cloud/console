@@ -41,6 +41,7 @@
 	--color-action-raised: #33363d; /* bouton posé sur un fond noir */
 	--color-on-action-muted: #c9cbd0;
 	--color-primary: #3d5df0;
+	--color-on-primary: #ffffff;
 	--color-primary-soft: color-mix(in srgb, #3d5df0 12%, #ffffff);
 	--color-link: #2b47d1;
 	--color-brand: #f2b705; /* logo seulement */

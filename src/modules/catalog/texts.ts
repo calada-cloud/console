@@ -58,15 +58,5 @@ export const texts = {
 		soonOnline: "Il sera bientôt en ligne sur l'accueil du projet.",
 		openProject: 'Voir le projet',
 	},
-	errors: {
-		nameMissing: 'Donne un nom au service.',
-		nameInvalid:
-			'Utilise des minuscules sans accent, des chiffres et des tirets, 63 caractères au plus. Commence et finis par une lettre ou un chiffre.',
-		nameTaken: 'Ce nom est déjà pris dans ce projet.',
-		required: (label: string) => `Remplis le champ « ${label} ».`,
-		quotaExceeded:
-			"Le service n'a pas été créé : le quota de l'équipe a changé et ne suffit plus.",
-		forbidden: "Tu n'as pas le droit de créer un service dans ce projet.",
-		failed: "Le service n'a pas été créé. Réessaie.",
-	},
+	required: (label: string) => `Remplis le champ « ${label} ».`,
 } as const

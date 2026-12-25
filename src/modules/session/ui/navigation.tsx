@@ -9,6 +9,8 @@ interface NavigationProps {
 	readonly project: Project
 	readonly showInfrastructure: boolean
 	readonly serviceCounts: Readonly<Record<ServiceKind, number>> | undefined
+	/** The kind of the service whose page is open. */
+	readonly openKind: ServiceKind | undefined
 	readonly quota: ReactNode
 }
 
@@ -16,6 +18,7 @@ export function Navigation({
 	project,
 	showInfrastructure,
 	serviceCounts,
+	openKind,
 	quota,
 }: NavigationProps) {
 	const id = useId()
@@ -48,6 +51,7 @@ export function Navigation({
 										{...link}
 										icon={icon}
 										count={kind && serviceCounts?.[kind]}
+										open={kind !== undefined && kind === openKind}
 									>
 										{name}
 									</NavLink>

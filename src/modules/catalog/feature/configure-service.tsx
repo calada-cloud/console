@@ -6,13 +6,11 @@ import { blockingResource, withoutService } from '#/modules/quotas/domain/quota'
 import { useQuota } from '#/modules/quotas/hooks/use-quota'
 import { texts as quotaTexts } from '#/modules/quotas/texts'
 import { QuotaEffect } from '#/modules/quotas/ui/quota-effect'
-import {
-	NameTaken,
-	QuotaExceeded,
-} from '#/modules/services/domain/create-service'
-import { useCreateService } from '#/modules/services/hooks/use-create-service'
+import { NameTaken } from '#/modules/services/domain/create-service'
+import { useCreateService } from '#/modules/services/hooks/use-service-changes'
+import { creationProblem, nameProblem } from '#/modules/services/problems'
+import { texts as serviceTexts } from '#/modules/services/texts'
 import type { Project } from '#/modules/session/domain/session'
-import { Forbidden } from '#/shared/domain/errors'
 import { parseServiceName } from '#/shared/domain/identifiers'
 import { button } from '#/shared/ui/button-styles'
 import { Loadable } from '#/shared/ui/loadable'
@@ -145,7 +143,7 @@ export function ConfigureService({ project, entry }: ConfigureServiceProps) {
 									value={state.value}
 									error={
 										create.error instanceof NameTaken
-											? texts.errors.nameTaken
+											? serviceTexts.errors.nameTaken
 											: state.meta.errors[0]
 									}
 									onChange={handleChange}
@@ -212,7 +210,7 @@ export function ConfigureService({ project, entry }: ConfigureServiceProps) {
 								type="submit"
 								disabled={blocked}
 								aria-disabled={blocked || create.isPending}
-								className={`${button({ size: 'large' })} mt-[18px] w-full disabled:cursor-not-allowed disabled:bg-track disabled:text-subtle`}
+								className={`${button({ size: 'large' })} mt-[18px] w-full`}
 							>
 								{submitText(blocked, create.isPending)}
 							</button>
@@ -224,24 +222,13 @@ export function ConfigureService({ project, entry }: ConfigureServiceProps) {
 	)
 }
 
-function nameProblem(name: string): string | undefined {
-	if (name === '') return texts.errors.nameMissing
-	return parseServiceName(name) ? undefined : texts.errors.nameInvalid
-}
-
 function settingProblem(
 	{ type, label }: CatalogField,
 	value: string | boolean,
 ): string | undefined {
 	return type === 'text' && String(value).trim() === ''
-		? texts.errors.required(label)
+		? texts.required(label)
 		: undefined
-}
-
-function creationProblem(error: Error): string {
-	if (error instanceof QuotaExceeded) return texts.errors.quotaExceeded
-	if (error instanceof Forbidden) return texts.errors.forbidden
-	return texts.errors.failed
 }
 
 function submitText(blocked: boolean, pending: boolean): string {

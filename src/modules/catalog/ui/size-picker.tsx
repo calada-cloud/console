@@ -1,11 +1,11 @@
 import { formatQuantity, type Resources } from '#/shared/domain/resources'
-import { type AvailableEntry, type SizeId, sizeIds } from '../domain/catalog'
+import { type SizeId, sizeIds } from '../domain/catalog'
 import { texts } from '../texts'
 
 interface SizePickerProps {
 	readonly name: string
-	readonly sizes: AvailableEntry['sizes']
-	readonly selected: SizeId
+	readonly sizes: Readonly<Partial<Record<SizeId, Resources>>>
+	readonly selected: SizeId | undefined
 	readonly onSelect: (size: SizeId) => void
 }
 
@@ -21,25 +21,30 @@ export function SizePicker({
 				{texts.configure.size}
 			</legend>
 			<div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-2">
-				{sizeIds.map((size) => (
-					<label
-						key={size}
-						className="squircle relative cursor-pointer rounded-[10px] border-2 border-border bg-surface px-[13px] py-[11px] hover:border-border-strong has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:outline-2 has-focus-visible:outline-primary has-focus-visible:outline-offset-2"
-					>
-						<input
-							type="radio"
-							name={name}
-							value={size}
-							checked={size === selected}
-							onChange={() => onSelect(size)}
-							className="sr-only"
-						/>
-						<span className="block font-semibold text-[14px]">
-							{texts.configure.sizes[size]}
-						</span>{' '}
-						<SizeDetail resources={sizes[size]} />
-					</label>
-				))}
+				{sizeIds.map((size) => {
+					const resources = sizes[size]
+					return (
+						resources && (
+							<label
+								key={size}
+								className="squircle relative cursor-pointer rounded-[10px] border-2 border-border bg-surface px-[13px] py-[11px] hover:border-border-strong has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:outline-2 has-focus-visible:outline-primary has-focus-visible:outline-offset-2"
+							>
+								<input
+									type="radio"
+									name={name}
+									value={size}
+									checked={size === selected}
+									onChange={() => onSelect(size)}
+									className="sr-only"
+								/>
+								<span className="block font-semibold text-[14px]">
+									{texts.configure.sizes[size]}
+								</span>{' '}
+								<SizeDetail resources={resources} />
+							</label>
+						)
+					)
+				})}
 			</div>
 		</fieldset>
 	)

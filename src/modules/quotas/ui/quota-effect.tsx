@@ -1,6 +1,7 @@
 import {
 	formatAmount,
 	formatQuantity,
+	noResources,
 	type ResourceKind,
 	type Resources,
 	resourceKinds,
@@ -19,11 +20,18 @@ import { texts } from '../texts'
 interface QuotaEffectProps {
 	readonly quota: Quota
 	readonly added: Resources
-	readonly done: boolean
+	/** What the service takes today, when it changes size. */
+	readonly current?: Resources
+	readonly done?: boolean
 }
 
-export function QuotaEffect({ quota, added, done }: QuotaEffectProps) {
-	const blocking = done ? undefined : blockingResource(quota, added)
+export function QuotaEffect({
+	quota,
+	added,
+	current = noResources,
+	done = false,
+}: QuotaEffectProps) {
+	const blocking = done ? undefined : blockingResource(quota, added, current)
 
 	return (
 		<>
@@ -33,14 +41,23 @@ export function QuotaEffect({ quota, added, done }: QuotaEffectProps) {
 			>
 				{blocking
 					? texts.effect.missing(
-							formatQuantity(blocking, missing(quota, added, blocking)),
+							formatQuantity(
+								blocking,
+								missing(quota, added, blocking, current),
+							),
 							blocking,
 						)
 					: remainingText(quota, added, done)}
 			</h2>
 			<ul className="mt-4 flex flex-col gap-3.5">
 				{resourceKinds.map((kind) => (
-					<ResourceEffect key={kind} quota={quota} added={added} kind={kind} />
+					<ResourceEffect
+						key={kind}
+						quota={quota}
+						added={added}
+						current={current}
+						kind={kind}
+					/>
 				))}
 			</ul>
 			<p className="mt-3 text-subtle leading-normal">{texts.effect.legend}</p>
@@ -59,11 +76,12 @@ function remainingText(quota: Quota, added: Resources, done: boolean): string {
 interface ResourceEffectProps {
 	readonly quota: Quota
 	readonly added: Resources
+	readonly current: Resources
 	readonly kind: ResourceKind
 }
 
-function ResourceEffect({ quota, added, kind }: ResourceEffectProps) {
-	const over = missing(quota, added, kind) > 0
+function ResourceEffect({ quota, added, current, kind }: ResourceEffectProps) {
+	const over = missing(quota, added, kind, current) > 0
 	return (
 		<li>
 			<div className="flex justify-between gap-3">
