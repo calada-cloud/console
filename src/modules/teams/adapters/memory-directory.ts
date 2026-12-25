@@ -144,6 +144,7 @@ export interface MemoryDirectory {
 	add(team: Team): void
 	addMember(id: TeamId, member: Member): Team
 	setMember(id: TeamId, member: Member): Team
+	removeMember(id: TeamId, person: Person): Team
 	remove(id: TeamId): void
 }
 
@@ -250,6 +251,10 @@ export function createMemoryDirectory(): MemoryDirectory {
 					other.id === changed.id ? changed : other,
 				),
 			)
+		},
+		removeMember: (id, person) => {
+			const team = teamWith(id)
+			return changeMembers(team, without(team.members, person))
 		},
 		remove: (id) => {
 			const removed = teamWith(id)

@@ -34,7 +34,7 @@ describe('team page', () => {
 		).toBeVisible()
 		expect(
 			screen.getByRole('row', {
-				name: /^Paul Girard .*Voir sans modifier$/,
+				name: /^Paul Girard .*Voir sans modifier/,
 			}),
 		).toBeVisible()
 		expect(
@@ -148,7 +148,7 @@ describe('team page', () => {
 
 		expect(
 			await screen.findByRole('row', {
-				name: /^Marc Lefort .*Voir sans modifier$/,
+				name: /^Marc Lefort .*Voir sans modifier/,
 			}),
 		).toBeVisible()
 		expect(
@@ -208,6 +208,93 @@ describe('team page', () => {
 			await screen.findByText("Le rôle n'a pas changé. Réessaie."),
 		).toBeVisible()
 		expect(role).toHaveTextContent('Développement')
+	})
+
+	it('removes a member from this team only', async () => {
+		renderApp('/organizations/exemple/teams/donnees')
+		await userEvent.click(
+			await screen.findByRole('button', { name: 'Retirer Nadia Cherif' }),
+		)
+		expect(
+			screen.queryByRole('button', { name: 'Retirer Marc Lefort' }),
+		).toBeNull()
+		const dialog = within(
+			await screen.findByRole('dialog', {
+				name: 'Retirer Nadia Cherif de Données ?',
+			}),
+		)
+		expect(dialog.getByText(/Elle reste dans Exemple/)).toBeVisible()
+		expect(dialog.getByText(/Elle garde les accès/)).toBeVisible()
+		await expectAccessible()
+		await userEvent.click(
+			dialog.getByRole('button', { name: "Retirer de l'équipe" }),
+		)
+
+		expect(
+			await screen.findByText("Nadia Cherif n'est plus dans Données."),
+		).toBeInTheDocument()
+		await waitFor(() =>
+			expect(screen.queryByRole('row', { name: /Nadia Cherif/ })).toBeNull(),
+		)
+		expect(await screen.findByText(/^8 membres/)).toBeVisible()
+		await waitFor(() =>
+			expect(
+				screen.getByRole('button', { name: 'Ajouter un membre' }),
+			).toHaveFocus(),
+		)
+
+		await userEvent.click(
+			within(screen.getByRole('main')).getByRole('link', { name: 'Exemple' }),
+		)
+		expect(
+			await screen.findByText('3 équipes, 4 projets, 17 membres.'),
+		).toBeVisible()
+	})
+
+	it('says when nobody was removed', async () => {
+		renderApp('/organizations/exemple/teams/donnees')
+		await userEvent.click(
+			await screen.findByRole('button', { name: 'Retirer Nadia Cherif' }),
+		)
+		sessionStorage.setItem('calada.sandbox.network', 'failing')
+		await userEvent.click(
+			await screen.findByRole('button', { name: "Retirer de l'équipe" }),
+		)
+
+		expect(
+			await screen.findByText("Personne n'a été retiré. Réessaie."),
+		).toBeVisible()
+	})
+
+	it('opens the projects of a team to the owner who joins it', async () => {
+		renderApp('/organizations/exemple/teams/donnees', {
+			accountId: 'karim.haddad',
+		})
+		await userEvent.click(
+			await screen.findByRole('button', { name: 'Ajouter un membre' }),
+		)
+		const dialog = within(await screen.findByRole('dialog'))
+		await choose(await dialog.findByLabelText('Personne'), 'Karim Haddad')
+		await userEvent.click(dialog.getByRole('button', { name: 'Ajouter' }))
+		await screen.findByText('Karim Haddad a rejoint Données.')
+		await userEvent.click(
+			await screen.findByRole('button', { name: /Changer de projet/ }),
+		)
+		expect(await screen.findByRole('link', { name: /^Ventes/ })).toBeVisible()
+		await userEvent.keyboard('{Escape}')
+
+		await userEvent.click(
+			screen.getByRole('button', { name: 'Retirer Karim Haddad' }),
+		)
+		await userEvent.click(
+			await screen.findByRole('button', { name: "Retirer de l'équipe" }),
+		)
+		await screen.findByText("Karim Haddad n'est plus dans Données.")
+		await waitFor(() =>
+			expect(
+				screen.queryByRole('button', { name: /Changer de projet/ }),
+			).toBeNull(),
+		)
 	})
 
 	it('keeps a team that has services, and says why', async () => {

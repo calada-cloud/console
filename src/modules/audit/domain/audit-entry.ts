@@ -72,8 +72,8 @@ export interface TeamChanged extends OnTeam, Allowed {
 		| 'rules.update'
 }
 
-export interface MemberAdded extends OnTeam, Allowed {
-	readonly action: 'member.add'
+export interface MemberMoved extends OnTeam, Allowed {
+	readonly action: 'member.add' | 'member.leave'
 	readonly member: string
 }
 
@@ -141,7 +141,7 @@ export type AuditEvent =
 	| ServiceChanged
 	| DeployFailed
 	| TeamChanged
-	| MemberAdded
+	| MemberMoved
 	| MemberRoleChanged
 	| OrganizationChanged
 	| OrganizationRenamed

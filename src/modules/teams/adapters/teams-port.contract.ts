@@ -154,6 +154,28 @@ export function describeTeamsPort(
 			).rejects.toThrow(NotFound)
 		})
 
+		it('removes a member, and always keeps an owner', async () => {
+			const { port, team } = createFixture()
+			const { members } = await port.get(team)
+			const owner = members.find(({ role }) => role === 'owner')
+			const other = members.find(({ role }) => role !== 'owner')
+			if (!owner || !other) throw new Error('The team needs both')
+
+			await expect(port.removeMember(team, owner.id)).rejects.toThrow(
+				LastTeamOwner,
+			)
+			const changed = await port.removeMember(team, other.id)
+
+			expect(changed.members).toEqual(
+				members.filter((member) => member !== other),
+			)
+			expect(await port.get(team)).toEqual(changed)
+			expect(await port.removeMember(team, other.id)).toEqual(changed)
+			await expect(
+				port.removeMember(teamId('unknown'), other.id),
+			).rejects.toThrow(NotFound)
+		})
+
 		it('deletes a team once it has no service', async () => {
 			const fixture = createFixture()
 			const { port, team } = fixture

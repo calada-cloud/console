@@ -1,3 +1,4 @@
+import type { Ref } from 'react'
 import {
 	candidatesFor,
 	type Person,
@@ -14,16 +15,21 @@ import { useAddMember } from '../hooks/use-teams'
 import { texts } from '../texts'
 
 interface AddMemberProps {
+	readonly ref?: Ref<HTMLButtonElement>
 	readonly team: Team
 	readonly onAdded: (person: Person) => void
 }
 
-export function AddMember({ team, onAdded }: AddMemberProps) {
+export function AddMember({ ref, team, onAdded }: AddMemberProps) {
 	const people = usePeople()
 	return (
 		<Dialog
 			trigger={
-				<button type="button" className={button({ intent: 'secondary' })}>
+				<button
+					ref={ref}
+					type="button"
+					className={button({ intent: 'secondary' })}
+				>
 					{texts.add.open}
 				</button>
 			}
@@ -44,7 +50,7 @@ export function AddMember({ team, onAdded }: AddMemberProps) {
 	)
 }
 
-interface AddMemberFormProps extends AddMemberProps {
+interface AddMemberFormProps extends Omit<AddMemberProps, 'ref'> {
 	readonly people: Loading<readonly Person[]>
 }
 

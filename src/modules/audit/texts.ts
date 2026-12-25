@@ -277,6 +277,7 @@ export const texts = {
 	teamChanged: (action: TeamChanged['action'], team: string) =>
 		`${teamChanges[action]} ${team}`,
 	memberAdded: (team: string) => `a rejoint l'équipe ${team}`,
+	memberLeft: (team: string) => `n'est plus membre de l'équipe ${team}`,
 	memberRole: (role: MemberRole, team: string) =>
 		`a maintenant le rôle « ${teamTexts.roles[role]} » dans l'équipe ${team}`,
 	organizationChanged: (

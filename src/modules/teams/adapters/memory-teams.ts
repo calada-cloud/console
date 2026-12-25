@@ -141,6 +141,20 @@ export function createMemoryTeams({
 				})
 				return directory.setMember(id, { ...member, role })
 			}),
+		removeMember: (id, person) =>
+			sandbox.respond('teams.removeMember', () => {
+				const team = directory.team(id)
+				const member = team.members.find((other) => other.id === person)
+				if (!member) return team
+				if (isLedOnlyBy(team, member)) throw new LastTeamOwner()
+				audit.record(team, {
+					action: 'member.leave',
+					outcome: 'allowed',
+					team: team.name,
+					member: member.name,
+				})
+				return directory.removeMember(id, member)
+			}),
 		delete: (id) =>
 			sandbox.respond('teams.delete', () => {
 				const team = directory.team(id)

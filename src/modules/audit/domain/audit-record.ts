@@ -81,6 +81,7 @@ function detailsOf(entry: AuditEntry) {
 		case 'access.revoke':
 			return { beneficiaire: entry.beneficiary }
 		case 'member.add':
+		case 'member.leave':
 			return { membre: entry.member }
 		case 'member.role':
 			return { membre: entry.member, role: teamRoles[entry.role] }

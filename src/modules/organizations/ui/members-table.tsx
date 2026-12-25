@@ -25,17 +25,14 @@ export function MembersTable<Member extends Person>({
 					<th scope="col" className={`${heading} sm:w-[32%]`}>
 						{texts.members.name}
 					</th>
-					<th
-						scope="col"
-						className={`${heading} pr-3 sm:w-[22%] ${renderAction ? 'w-[37%]' : 'w-[156px]'}`}
-					>
+					<th scope="col" className={`${heading} w-[160px] pr-3 sm:w-[22%]`}>
 						{texts.members.role}
 					</th>
 					<th scope="col" className={`${heading} max-sm:hidden`}>
 						{texts.members.rights}
 					</th>
 					{renderAction && (
-						<th scope="col" className={`${heading} w-[72px]`}>
+						<th scope="col" className={`${heading} w-[64px]`}>
 							<span className="sr-only">{texts.members.actions}</span>
 						</th>
 					)}

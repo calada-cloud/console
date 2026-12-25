@@ -25,7 +25,7 @@ export const texts = {
 			viewer: 'Voir sans modifier',
 		} satisfies Record<MemberRole, string>,
 		onlyOwner: (person: string) =>
-			`Une équipe garde toujours un responsable. Pour changer le rôle ${ofName(person)}, nomme d'abord quelqu'un d'autre.`,
+			`Une équipe garde toujours un responsable. Pour changer le rôle ${ofName(person)} ou retirer cette personne, nomme d'abord quelqu'un d'autre.`,
 	},
 	roles: {
 		owner: 'Responsable',
@@ -63,6 +63,18 @@ export const texts = {
 		description:
 			"La personne accède aux projets de l'équipe tout de suite, et garde ses autres équipes.",
 		done: (person: string, team: string) => `${person} a rejoint ${team}.`,
+	},
+	remove: {
+		title: (person: string, team: string) => `Retirer ${person} de ${team} ?`,
+		description: (organization: string) =>
+			`Cette personne ne verra plus les projets de l'équipe. Elle reste dans ${organization}.`,
+		accessKept:
+			"Elle garde les accès qu'on lui a donnés sur des services. Pour les enlever, passe par la page de chaque service.",
+		submit: "Retirer de l'équipe",
+		refused:
+			"Cette personne est maintenant seule responsable de l'équipe. Nomme d'abord quelqu'un d'autre.",
+		done: (person: string, team: string) =>
+			`${person} n'est plus dans ${team}.`,
 	},
 	create: {
 		open: 'Créer une équipe',

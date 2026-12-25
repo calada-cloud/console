@@ -32,6 +32,8 @@ export function sentenceOf(entry: AuditEntry): Sentence {
 			}
 		case 'member.add':
 			return { subject: entry.member, rest: texts.memberAdded(entry.team) }
+		case 'member.leave':
+			return { subject: entry.member, rest: texts.memberLeft(entry.team) }
 		case 'member.role':
 			return {
 				subject: entry.member,
@@ -103,6 +105,7 @@ export function summaryOf(entry: AuditEntry): string {
 			return summaries.roleChanged(entry.role, entry.member)
 		case 'organization.rename':
 			return summaries.renamed(entry.previousName, entry.organization.name)
+		case 'member.leave':
 		case 'organization.leave':
 			return summaries.memberLeft(entry.member)
 		default:

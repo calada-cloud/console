@@ -6,12 +6,12 @@ import {
 	type Team,
 } from '#/modules/teams/domain/team'
 import { ConfirmForm } from '#/shared/ui/confirm-form'
-import { Dialog } from '#/shared/ui/dialog'
 import { Loadable, type Loading } from '#/shared/ui/loadable'
 import { Skeleton } from '#/shared/ui/skeleton'
 import type { Organization, OrganizationMember } from '../domain/organization'
 import { useRemoveMember } from '../hooks/use-organizations'
 import { texts } from '../texts'
+import { RemoveMemberDialog } from '../ui/remove-member-dialog'
 
 interface RemoveMemberProps {
 	readonly organization: Organization
@@ -33,16 +33,8 @@ export function RemoveMember({
 	const { name } = member
 	const ledAlone = teams.data?.filter((team) => isLedOnlyBy(team, member)) ?? []
 	return (
-		<Dialog
-			trigger={
-				<button
-					type="button"
-					aria-label={texts.remove.label(name)}
-					className="-mr-2 min-h-8 cursor-pointer rounded-[8px] px-2 font-medium text-danger-ink hover:bg-secondary"
-				>
-					{texts.remove.open}
-				</button>
-			}
+		<RemoveMemberDialog
+			person={name}
 			title={texts.remove.title(name)}
 			description={
 				ledAlone.length > 0
@@ -70,7 +62,7 @@ export function RemoveMember({
 					}
 				</Loadable>
 			)}
-		</Dialog>
+		</RemoveMemberDialog>
 	)
 }
 

@@ -8,6 +8,7 @@ import { usePorts } from '#/app/use-ports'
 import { organizationsQueries } from '#/modules/organizations/hooks/organizations-queries'
 import { quotasQueries } from '#/modules/quotas/hooks/quotas-queries'
 import { sessionQueries } from '#/modules/session/hooks/session-queries'
+import { useSession } from '#/modules/session/hooks/use-session'
 import type { OrganizationId, TeamId } from '#/shared/domain/identifiers'
 import type { CreateTeam } from '../domain/create-team'
 import type { SetMember } from '../domain/set-member'
@@ -70,6 +71,21 @@ export function useSetTeamRole(team: Team) {
 	)
 }
 
+export function useRemoveMember({ id }: Team) {
+	const { teams } = usePorts()
+	const queryClient = useQueryClient()
+	const refreshOwnProjects = useRefreshOwnProjects()
+
+	return useMutation({
+		mutationFn: (person: string) => teams.removeMember(id, person),
+		// The row must outlive the mutation: it holds the dialog that announces it.
+		onSuccess: (_, person) => {
+			void queryClient.invalidateQueries({ queryKey: teamsQueries.everyKey })
+			void refreshOwnProjects(person)
+		},
+	})
+}
+
 /** Its page is left first: it could not load the team anymore. */
 export function useDeleteTeam(
 	{ id, organization }: Team,
@@ -105,14 +121,28 @@ function useMemberChange(
 	const { teams } = usePorts()
 	const queryClient = useQueryClient()
 	const refreshMembership = useRefreshMembership(organization.id)
+	const refreshOwnProjects = useRefreshOwnProjects()
 
 	return useMutation({
 		mutationFn: (request: SetMember) => change(teams, request),
-		onSuccess: async (changed) => {
+		onSuccess: async (changed, { person }) => {
 			queryClient.setQueryData(teamsQueries.team(teams, id).queryKey, changed)
-			await refreshMembership()
+			await Promise.all([refreshMembership(), refreshOwnProjects(person)])
 		},
 	})
+}
+
+/** One sees the projects of one's teams. */
+function useRefreshOwnProjects() {
+	const { session } = usePorts()
+	const { user } = useSession()
+	const queryClient = useQueryClient()
+	return async (person: string) => {
+		if (person === user.id)
+			await queryClient.invalidateQueries({
+				queryKey: sessionQueries.current(session).queryKey,
+			})
+	}
 }
 
 /** Who joins a team joins its organization. */

@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { createMemoryPorts } from '#/app/container'
 import { createInstantSandbox } from '#/app/testing/instant-sandbox'
 import { NotFound } from '#/shared/domain/errors'
-import { organizationId, projectId, teamId } from '#/shared/domain/identifiers'
+import {
+	organizationId,
+	projectId,
+	serviceName,
+	teamId,
+} from '#/shared/domain/identifiers'
 import { noResources, parseResources } from '#/shared/domain/resources'
 import { describeTeamsPort } from './teams-port.contract'
 
@@ -136,5 +141,38 @@ describe('team role in memory', () => {
 			member: 'Nadia Cherif',
 			role: 'viewer',
 		})
+	})
+})
+
+describe('member leaving a team in memory', () => {
+	it('closes the projects, and keeps the organization and the accesses', async () => {
+		const sandbox = createInstantSandbox()
+		const { teams, organizations, services, session, audit } =
+			createMemoryPorts(sandbox)
+		const boutique = projectId('boutique')
+		const base = serviceName('boutique-db')
+		const lea = {
+			kind: 'member',
+			id: 'lea.martin',
+			name: 'Léa Martin',
+		} as const
+		await services.grantAccess(boutique, base, {
+			beneficiary: lea,
+			role: 'read',
+		})
+		const { access } = await services.get(boutique, base)
+
+		await teams.removeMember(teamId('produit-web'), lea.id)
+
+		const { members } = await organizations.get(organizationId('exemple'))
+		expect(members.some(({ id }) => id === lea.id)).toBe(true)
+		expect((await services.get(boutique, base)).access).toEqual(access)
+		expect((await audit.latest())[0]).toMatchObject({
+			action: 'member.leave',
+			team: 'Produit web',
+			member: 'Léa Martin',
+		})
+		sandbox.signInAs(lea.id)
+		expect((await session.current()).projects).toEqual([])
 	})
 })

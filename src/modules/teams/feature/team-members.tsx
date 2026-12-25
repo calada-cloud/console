@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { MembersTable } from '#/modules/organizations/ui/members-table'
 import { RoleSelect } from '#/modules/organizations/ui/role-select'
 import { Section } from '#/shared/ui/section'
@@ -11,10 +11,12 @@ import {
 import { useSetTeamRole } from '../hooks/use-teams'
 import { texts } from '../texts'
 import { AddMember } from './add-member'
+import { RemoveMember } from './remove-member'
 
 export function TeamMembers({ team }: { readonly team: Team }) {
 	const { name, members } = team
-	const [added, setAdded] = useState('')
+	const addMember = useRef<HTMLButtonElement>(null)
+	const [done, setDone] = useState('')
 	const onlyOwner = members.find((member) => isLedOnlyBy(team, member))
 
 	return (
@@ -22,13 +24,14 @@ export function TeamMembers({ team }: { readonly team: Team }) {
 			title={texts.members.title}
 			action={
 				<AddMember
+					ref={addMember}
 					team={team}
-					onAdded={(person) => setAdded(texts.add.done(person.name, name))}
+					onAdded={(person) => setDone(texts.add.done(person.name, name))}
 				/>
 			}
 		>
 			<p role="status" className="sr-only">
-				{added}
+				{done}
 			</p>
 			<MembersTable
 				members={members}
@@ -40,7 +43,18 @@ export function TeamMembers({ team }: { readonly team: Team }) {
 						<TeamRole team={team} member={member} />
 					)
 				}
-				renderAction={false}
+				renderAction={(member) =>
+					member !== onlyOwner && (
+						<RemoveMember
+							team={team}
+							member={member}
+							onRemoved={() => {
+								setDone(texts.remove.done(member.name, name))
+								return addMember.current
+							}}
+						/>
+					)
+				}
 			/>
 			{onlyOwner && (
 				<p className="mt-3 text-[13px] text-muted">
