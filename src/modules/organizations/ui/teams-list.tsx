@@ -18,8 +18,8 @@ export interface TeamRow {
 
 interface TeamsListProps {
 	readonly rows: readonly TeamRow[]
-	/** The pages of the teams are for those who manage the organization. */
-	readonly manages: boolean
+	/** For those who manage the organization, or own the team. */
+	readonly canOpen: (team: Team) => boolean
 	readonly reachableProjects: ReadonlySet<ProjectId>
 }
 
@@ -28,7 +28,7 @@ const link =
 
 export function TeamsList({
 	rows,
-	manages,
+	canOpen,
 	reachableProjects,
 }: TeamsListProps) {
 	return (
@@ -40,7 +40,7 @@ export function TeamsList({
 				>
 					<div className="min-w-0">
 						<h3 className="font-semibold text-[14px]">
-							{manages ? (
+							{canOpen(team) ? (
 								<Link
 									to="/organizations/$organization/teams/$team"
 									params={{

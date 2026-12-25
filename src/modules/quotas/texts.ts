@@ -140,6 +140,8 @@ export const texts = {
 			`Limite de l'équipe : ${maximumOf(kind, maximum)}.`,
 		contact:
 			"Un responsable de l'organisation ou l'équipe infra peut changer cette règle.",
+		whoChanges:
+			"Un responsable de l'organisation ou l'équipe infra peut changer ces règles.",
 		summary: (limits: number) => {
 			if (limits === 0) return "L'équipe est libre dans son quota."
 			return `L'équipe est libre dans son quota, avec ${limits > 1 ? `${limits} limites` : '1 limite'}.`

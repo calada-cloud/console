@@ -5,6 +5,7 @@ import {
 	findOrganization,
 	findProject,
 	isInfra,
+	ownsTeam,
 	type Project,
 	placeOf,
 	projectsIn,
@@ -12,6 +13,7 @@ import {
 	type Role,
 	requireInfra,
 	requireManager,
+	requireTeamPage,
 	type Session,
 } from './session'
 
@@ -30,6 +32,7 @@ function projectOf(organization: ReachableOrganization, id: string): Project {
 		name: id,
 		organization,
 		team: { id: teamId('web'), name: 'Web' },
+		memberRole: undefined,
 	}
 }
 
@@ -51,6 +54,26 @@ describe('session', () => {
 	it('lets the infra team reach the infrastructure', () => {
 		expect(isInfra(sessionWith('infra'))).toBe(true)
 		expect(() => requireInfra(sessionWith('infra'))).not.toThrow()
+	})
+
+	it('opens the page of a team to its owners, and to who manages the organization', () => {
+		const session: Session = {
+			...sessionWith('developer'),
+			projects: [
+				{ ...lab, memberRole: 'owner' },
+				{
+					...lab,
+					team: { id: teamId('data'), name: 'Data' },
+					memberRole: 'developer',
+				},
+			],
+		}
+
+		expect(ownsTeam(session, 'web')).toBe(true)
+		expect(ownsTeam(session, 'data')).toBe(false)
+		expect(() => requireTeamPage(session, south, 'web')).not.toThrow()
+		expect(() => requireTeamPage(session, south, 'data')).toThrow(Forbidden)
+		expect(() => requireTeamPage(session, north, 'data')).not.toThrow()
 	})
 
 	it('keeps developers out of the infrastructure', () => {

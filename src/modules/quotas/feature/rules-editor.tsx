@@ -10,11 +10,12 @@ import { texts } from '../texts'
 interface RulesEditorProps {
 	readonly team: TeamId
 	readonly rules: readonly Rule[]
+	readonly readOnly: boolean
 }
 
 const modes = ['free', 'limited'] as const
 
-export function RulesEditor({ team, rules }: RulesEditorProps) {
+export function RulesEditor({ team, rules, readOnly }: RulesEditorProps) {
 	return (
 		<ul className="border-border border-t">
 			{rules.map((rule) =>
@@ -34,7 +35,12 @@ export function RulesEditor({ team, rules }: RulesEditorProps) {
 						</span>
 					</RuleRow>
 				) : (
-					<ServiceRuleRow key={rule.subject} team={team} rule={rule} />
+					<ServiceRuleRow
+						key={rule.subject}
+						team={team}
+						rule={rule}
+						readOnly={readOnly}
+					/>
 				),
 			)}
 		</ul>
@@ -44,9 +50,10 @@ export function RulesEditor({ team, rules }: RulesEditorProps) {
 interface ServiceRuleRowProps {
 	readonly team: TeamId
 	readonly rule: ServiceRule
+	readonly readOnly: boolean
 }
 
-function ServiceRuleRow({ team, rule }: ServiceRuleRowProps) {
+function ServiceRuleRow({ team, rule, readOnly }: ServiceRuleRowProps) {
 	const { subject, maximum } = rule
 	const setRule = useSetRule(team, subject)
 	const mode = setRule.isPending ? setRule.variables : rule.mode
@@ -67,17 +74,21 @@ function ServiceRuleRow({ team, rule }: ServiceRuleRowProps) {
 			}
 			error={setRule.isError ? texts.rules.unchanged : undefined}
 		>
-			<SegmentedControl
-				name={`rule-${subject}`}
-				label={texts.rules.label(title)}
-				hideLabel
-				value={mode}
-				options={modes.map((value) => ({
-					value,
-					label: texts.rules.modes[value],
-				}))}
-				onChange={(wanted) => setRule.mutate(wanted)}
-			/>
+			{readOnly ? (
+				<span className="text-muted">{texts.rules.modes[mode]}</span>
+			) : (
+				<SegmentedControl
+					name={`rule-${subject}`}
+					label={texts.rules.label(title)}
+					hideLabel
+					value={mode}
+					options={modes.map((value) => ({
+						value,
+						label: texts.rules.modes[value],
+					}))}
+					onChange={(wanted) => setRule.mutate(wanted)}
+				/>
+			)}
 		</RuleRow>
 	)
 }

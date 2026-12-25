@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { MembersTable } from '#/modules/organizations/ui/members-table'
 import { RoleSelect } from '#/modules/organizations/ui/role-select'
+import { useSession } from '#/modules/session/hooks/use-session'
 import { Section } from '#/shared/ui/section'
 import {
 	isLedOnlyBy,
@@ -13,11 +14,20 @@ import { texts } from '../texts'
 import { AddMember } from './add-member'
 import { RemoveMember } from './remove-member'
 
-export function TeamMembers({ team }: { readonly team: Team }) {
+interface TeamMembersProps {
+	readonly team: Team
+	readonly manages: boolean
+}
+
+export function TeamMembers({ team, manages }: TeamMembersProps) {
+	const { user } = useSession()
 	const { name, members } = team
 	const addMember = useRef<HTMLButtonElement>(null)
 	const [done, setDone] = useState('')
 	const onlyOwner = members.find((member) => isLedOnlyBy(team, member))
+	/** An owner of the team would lock themselves out, not someone who manages the organization. */
+	const canChange = (member: Member) =>
+		member !== onlyOwner && (manages || member.id !== user.id)
 
 	return (
 		<Section
@@ -37,14 +47,14 @@ export function TeamMembers({ team }: { readonly team: Team }) {
 				members={members}
 				rightsOf={({ role }) => texts.members.rightsOf[role]}
 				renderRole={(member) =>
-					member === onlyOwner ? (
-						texts.roles[member.role]
-					) : (
+					canChange(member) ? (
 						<TeamRole team={team} member={member} />
+					) : (
+						texts.roles[member.role]
 					)
 				}
 				renderAction={(member) =>
-					member !== onlyOwner && (
+					canChange(member) && (
 						<RemoveMember
 							team={team}
 							member={member}

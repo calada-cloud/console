@@ -405,6 +405,71 @@ describe('team page', () => {
 	})
 })
 
+describe('team page of an owner of the team', () => {
+	it('is reached from the organization, for their own team only', async () => {
+		renderApp('/organizations/exemple', { accountId: 'marc.lefort' })
+		const main = within(await screen.findByRole('main'))
+		const link = await main.findByRole('link', { name: 'Données' })
+		expect(main.queryByRole('link', { name: 'Interne' })).toBeNull()
+
+		await userEvent.click(link)
+
+		await heading('Données')
+	})
+
+	it('changes the members, and only reads the quota and the rules', async () => {
+		renderApp('/organizations/exemple/teams/donnees', {
+			accountId: 'marc.lefort',
+		})
+		await heading('Données')
+		expect(await screen.findByText(/peut augmenter ce quota\./)).toBeVisible()
+		expect(screen.getByText(/peut changer ces règles\./)).toBeVisible()
+		expect(await screen.findByText('Limité')).toBeVisible()
+		expect(screen.queryByRole('textbox', { name: 'Mémoire' })).toBeNull()
+		expect(screen.queryByRole('radio')).toBeNull()
+		expect(screen.queryByText(/sans service peut être supprimée/)).toBeNull()
+		await expectAccessible()
+
+		await choose(
+			await screen.findByRole('combobox', { name: 'Rôle de Nadia Cherif' }),
+			'Responsable',
+		)
+		await screen.findByText('Rôle de Nadia Cherif : Responsable.')
+		expect(
+			screen.queryByRole('combobox', { name: 'Rôle de Marc Lefort' }),
+		).toBeNull()
+		expect(
+			screen.queryByRole('button', { name: 'Retirer Marc Lefort' }),
+		).toBeNull()
+
+		await userEvent.click(
+			screen.getByRole('button', { name: 'Ajouter un membre' }),
+		)
+		const dialog = within(await screen.findByRole('dialog'))
+		await choose(await dialog.findByLabelText('Personne'), 'Hugo Blanc')
+		await userEvent.click(dialog.getByRole('button', { name: 'Ajouter' }))
+		await screen.findByText('Hugo Blanc a rejoint Données.')
+
+		await userEvent.click(
+			await screen.findByRole('button', { name: 'Retirer Hugo Blanc' }),
+		)
+		await userEvent.click(
+			await screen.findByRole('button', { name: "Retirer de l'équipe" }),
+		)
+		expect(
+			await screen.findByText("Hugo Blanc n'est plus dans Données."),
+		).toBeInTheDocument()
+	})
+
+	it('stays closed for the other teams', async () => {
+		renderApp('/organizations/exemple/teams/interne', {
+			accountId: 'marc.lefort',
+		})
+
+		await heading('Accès refusé')
+	})
+})
+
 describe('quota help', () => {
 	it('leads those who manage the organization to the page of the team', async () => {
 		renderApp('/projects/boutique/create/db')

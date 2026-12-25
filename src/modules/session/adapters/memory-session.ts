@@ -32,6 +32,12 @@ export const sampleUsers = [
 		title: "Responsable d'Exemple",
 		role: 'developer',
 	},
+	{
+		id: 'marc.lefort',
+		name: 'Marc Lefort',
+		title: "Responsable de l'équipe Données",
+		role: 'developer',
+	},
 ] as const satisfies readonly SampleUser[]
 
 interface Options {
@@ -49,17 +55,17 @@ export function createMemorySession({
 	const projectsOf = ({ id, role }: SampleUser): readonly Project[] =>
 		directory
 			.teams()
-			.filter(
-				({ members }) =>
-					role === 'infra' || members.some((member) => member.id === id),
-			)
-			.flatMap(({ id, name, organization, projects }) =>
-				projects.map((project) => ({
-					...project,
-					organization,
-					team: { id, name },
-				})),
-			)
+			.flatMap(({ members, organization, projects, ...team }) => {
+				const member = members.find((candidate) => candidate.id === id)
+				return role === 'infra' || member
+					? projects.map((project) => ({
+							...project,
+							organization,
+							team: { id: team.id, name: team.name },
+							memberRole: member?.role,
+						}))
+					: []
+			})
 	/** The infra team manages every organization, the others see the ones they belong to. */
 	const organizationsOf = ({
 		id: person,

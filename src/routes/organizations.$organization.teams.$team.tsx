@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { quotasQueries } from '#/modules/quotas/hooks/quotas-queries'
-import { requireManager } from '#/modules/session/domain/session'
+import { requireTeamPage } from '#/modules/session/domain/session'
 import { TeamPage } from '#/modules/teams/feature/team-page'
 import { teamsQueries } from '#/modules/teams/hooks/teams-queries'
 import { TeamPageSkeleton } from '#/modules/teams/ui/team-page-skeleton'
@@ -10,15 +10,20 @@ import { parseTeamId } from '#/shared/domain/identifiers'
 export const Route = createFileRoute(
 	'/organizations/$organization/teams/$team',
 )({
-	beforeLoad: ({ context }) => requireManager(context.organization),
+	beforeLoad: ({ context, params }) =>
+		requireTeamPage(context.session, context.organization, params.team),
 	loader: async ({ context: { ports, queryClient, organization }, params }) => {
 		const id = parseTeamId(params.team)
 		if (!id) throw new NotFound()
 		void Promise.allSettled([
 			queryClient.query(quotasQueries.team(ports.quotas, id)),
-			queryClient.query(
-				quotasQueries.ofOrganization(ports.quotas, organization.id),
-			),
+			...(organization.manages
+				? [
+						queryClient.query(
+							quotasQueries.ofOrganization(ports.quotas, organization.id),
+						),
+					]
+				: []),
 			queryClient.query(quotasQueries.rules(ports.quotas, id)),
 		])
 		const team = await queryClient.query({
@@ -36,5 +41,10 @@ export const Route = createFileRoute(
 })
 
 function OrganizationTeam() {
-	return <TeamPage id={Route.useLoaderData().team.id} />
+	return (
+		<TeamPage
+			id={Route.useLoaderData().team.id}
+			manages={Route.useRouteContext().organization.manages}
+		/>
+	)
 }
