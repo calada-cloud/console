@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createMemoryPorts } from '#/app/container'
 import { createInstantSandbox } from '#/app/testing/instant-sandbox'
-import { teamId } from '#/shared/domain/identifiers'
-import { parseResources } from '#/shared/domain/resources'
+import { organizationId, teamId } from '#/shared/domain/identifiers'
+import { noResources, parseResources } from '#/shared/domain/resources'
 import { describeTeamsPort } from './teams-port.contract'
 
 describeTeamsPort('memory', () => ({
@@ -41,7 +41,7 @@ describe('team creation in memory', () => {
 
 		const created = await teams.create({
 			name: 'Atelier',
-			organization: { name: 'Fabrique' },
+			organization: organizationId('exemple-labo'),
 			project: 'Plans',
 			owner: 'marc.lefort',
 		})
@@ -49,15 +49,36 @@ describe('team creation in memory', () => {
 		const { projects } = await session.current()
 		const project = projects.find(({ name }) => name === 'Plans')
 		if (!project) throw new Error('The project is not in the session')
-		expect(project.organization.name).toBe('Fabrique')
+		expect(project.organization.name).toBe('Exemple Labo')
 		expect(await services.list(project.id)).toEqual([])
+		// The organization has 4 cores left.
 		expect((await quotas.get(created.id)).limit).toEqual(
-			parseResources({ memory: '16Gi', cpu: '8', storage: '200Gi' }),
+			parseResources({ memory: '16Gi', cpu: '4', storage: '200Gi' }),
 		)
 		expect((await audit.latest())[0]).toMatchObject({
 			actor: { name: 'Samira Benali' },
 			action: 'team.create',
 			team: 'Atelier',
+			organization: { name: 'Exemple Labo' },
 		})
+	})
+
+	it('starts without quota in an organization that has none', async () => {
+		const { organizations, teams, quotas } = createMemoryPorts(
+			createInstantSandbox(),
+		)
+		const { id: organization } = await organizations.create('Fabrique')
+
+		const { id } = await teams.create({
+			name: 'Atelier',
+			organization,
+			project: 'Plans',
+			owner: 'marc.lefort',
+		})
+
+		expect((await quotas.get(id)).limit).toEqual(noResources)
+		expect((await organizations.get(organization)).members).toEqual([
+			{ id: 'marc.lefort', name: 'Marc Lefort', role: 'member' },
+		])
 	})
 })

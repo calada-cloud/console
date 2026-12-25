@@ -1,5 +1,6 @@
 import { createMemoryAudit } from '#/modules/audit/adapters/memory-audit'
 import { createMemoryCatalog } from '#/modules/catalog/adapters/memory-catalog'
+import { createMemoryOrganizations } from '#/modules/organizations/adapters/memory-organizations'
 import {
 	createMemoryPlatform,
 	sampleMachines,
@@ -49,6 +50,7 @@ export function createMemoryPorts(sandbox: MemorySandbox): Ports {
 		catalog: createMemoryCatalog({ sandbox }),
 		services: createMemoryServices({ sandbox, store, quotas, audit }),
 		quotas,
+		organizations: createMemoryOrganizations({ sandbox, directory, audit }),
 		teams: createMemoryTeams({ sandbox, directory, quotas, store, audit }),
 		platform: createMemoryPlatform({ sandbox, store }),
 		audit,

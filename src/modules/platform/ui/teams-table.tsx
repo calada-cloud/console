@@ -6,9 +6,8 @@ import {
 } from '#/modules/quotas/domain/quota'
 import { UsedOfLimit } from '#/modules/quotas/ui/used-of-limit'
 import type { Team } from '#/modules/teams/domain/team'
-import type { TeamId } from '#/shared/domain/identifiers'
 import { formatAmount, resourceKinds } from '#/shared/domain/resources'
-import { Card, cardLink } from '#/shared/ui/card'
+import { Card } from '#/shared/ui/card'
 import { Loadable, type Loading } from '#/shared/ui/loadable'
 import { Skeleton } from '#/shared/ui/skeleton'
 import { texts } from '../texts'
@@ -21,24 +20,11 @@ export interface TeamRow {
 
 interface TeamsTableProps {
 	readonly rows: Loading<readonly TeamRow[]>
-	/** The team that « Gérer les quotas » opens. */
-	readonly currentTeam: TeamId
 }
 
-export function TeamsTable({ rows, currentTeam }: TeamsTableProps) {
+export function TeamsTable({ rows }: TeamsTableProps) {
 	return (
-		<Card
-			title={texts.teams.title}
-			aside={
-				<Link
-					to="/infra/teams/$team"
-					params={{ team: currentTeam }}
-					className={cardLink}
-				>
-					{texts.teams.manage}
-				</Link>
-			}
-		>
+		<Card title={texts.teams.title}>
 			<Loadable
 				source={rows}
 				texts={texts.teams}
@@ -74,8 +60,11 @@ export function TeamsTable({ rows, currentTeam }: TeamsTableProps) {
 									<tr key={team.id} className={row}>
 										<th scope="row" className={cell}>
 											<Link
-												to="/infra/teams/$team"
-												params={{ team: team.id }}
+												to="/organizations/$organization/teams/$team"
+												params={{
+													organization: team.organization.id,
+													team: team.id,
+												}}
 												className="block font-medium underline-offset-2 hover:underline"
 											>
 												{team.name}

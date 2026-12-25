@@ -25,7 +25,7 @@ interface Options {
 	readonly sandbox: Pick<MemorySandbox, 'read' | 'respond'>
 	readonly store: MemoryServiceStore
 	readonly quotas: Pick<MemoryQuotas, 'ofProject' | 'rulesOfProject'>
-	readonly audit: Pick<MemoryAudit, 'record'>
+	readonly audit: Pick<MemoryAudit, 'recordIn'>
 }
 
 export function createMemoryServices({
@@ -52,7 +52,7 @@ export function createMemoryServices({
 		)
 		if (decision.outcome !== 'over-maximum') return
 		const exists = store.list(project).some((service) => service.name === name)
-		audit.record(project, {
+		audit.recordIn(project, {
 			action: `${kind}.${exists ? 'resize' : 'create'}`,
 			outcome: 'refused',
 			reason: 'maximum',
@@ -97,7 +97,7 @@ export function createMemoryServices({
 						version: request.settings.version,
 					}),
 				})
-				audit.record(project, {
+				audit.recordIn(project, {
 					action: `${request.kind}.create`,
 					outcome: 'allowed',
 					service: request.name,
@@ -111,7 +111,7 @@ export function createMemoryServices({
 					...stored,
 					access: withGrant(stored.access, grant),
 				})
-				audit.record(project, {
+				audit.recordIn(project, {
 					action: 'access.grant',
 					outcome: 'allowed',
 					service: name,
@@ -126,7 +126,7 @@ export function createMemoryServices({
 					...stored,
 					access: withoutGrant(stored.access, beneficiary),
 				})
-				audit.record(project, {
+				audit.recordIn(project, {
 					action: 'access.revoke',
 					outcome: 'allowed',
 					service: name,
@@ -145,7 +145,7 @@ export function createMemoryServices({
 					...stored,
 					service: { ...service, resources },
 				})
-				audit.record(project, {
+				audit.recordIn(project, {
 					action: `${service.kind}.resize`,
 					outcome: 'allowed',
 					service: name,
@@ -174,7 +174,7 @@ export function createMemoryServices({
 					createdBy: signedInName(sandbox),
 					...(version && { version }),
 				})
-				audit.record(project, {
+				audit.recordIn(project, {
 					action: 'db.restore',
 					outcome: 'allowed',
 					service: name,
@@ -185,7 +185,7 @@ export function createMemoryServices({
 			sandbox.respond('services.delete', () => {
 				const { service } = store.get(project, name)
 				store.remove(project, name)
-				audit.record(project, {
+				audit.recordIn(project, {
 					action: `${service.kind}.delete`,
 					outcome: 'allowed',
 					service: name,

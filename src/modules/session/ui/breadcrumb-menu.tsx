@@ -12,12 +12,14 @@ interface BreadcrumbMenuProps {
 		readonly noResult: string
 	}
 	readonly entries: readonly SearchEntry[]
+	readonly footer?: ((close: () => void) => ReactNode) | undefined
 	readonly children: ReactNode
 }
 
 export function BreadcrumbMenu({
 	texts,
 	entries,
+	footer,
 	children,
 }: BreadcrumbMenuProps) {
 	const [open, setOpen] = useState(false)
@@ -46,6 +48,11 @@ export function BreadcrumbMenu({
 					groups={[{ heading: texts.heading, entries }]}
 					onOpenEntry={() => setOpen(false)}
 				/>
+				{footer && (
+					<div className="mt-1 border-border border-t pt-1">
+						{footer(() => setOpen(false))}
+					</div>
+				)}
 			</Popover.Content>
 		</Popover.Root>
 	)

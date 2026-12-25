@@ -14,14 +14,16 @@ describe('overview', () => {
 		renderApp('/infra')
 
 		expect(
-			await screen.findByText('4 équipes, 35 services, 4 machines.'),
+			await screen.findByText(
+				'2 organisations, 4 équipes, 35 services, 4 machines.',
+			),
 		).toBeVisible()
 		await screen.findByText(/384\sGo au total/)
 		expect(await card('Mémoire')).toHaveTextContent(
-			/384\sGo au total.*Utilisé144.*Accordé, libre80.*À distribuer160/,
+			/384\sGo au total.*Utilisé144.*Accordé, libre144.*À distribuer96/,
 		)
 		expect(await card('Disque')).toHaveTextContent(
-			/20\s000\sGo au total.*5\s200.*5\s300.*9\s500/,
+			/20\s000\sGo au total.*5\s200.*7\s800.*7\s000/,
 		)
 
 		const teams = await card('Équipes')
@@ -32,6 +34,14 @@ describe('overview', () => {
 			'InterneExemple3712 / 326 / 16420 / 1 000',
 			'Total2335144 / 22458 / 1045 200 / 10 500',
 		])
+
+		const organizations = await card('Organisations')
+		expect(textsOf(within(organizations).getAllByRole('row')).slice(1)).toEqual(
+			[
+				'Exemple3160 / 19280 / 887 500 / 9 000',
+				'Exemple Labo164 / 9624 / 283 000 / 4 000',
+			],
+		)
 
 		const machines = await card('Machines')
 		expect(machines).toHaveTextContent('4 sur 4 en ligne')
@@ -66,7 +76,9 @@ describe('overview', () => {
 	it('shows the memory trend, the services and the last entries', async () => {
 		renderApp('/infra')
 
-		await screen.findByText('4 équipes, 35 services, 4 machines.')
+		await screen.findByText(
+			'2 organisations, 4 équipes, 35 services, 4 machines.',
+		)
 		expect(await card('Mémoire utilisée')).toHaveTextContent(
 			/\+40\sGo en 14 jours.*104\sGo.*Aujourd'hui, 144\sGo/,
 		)
@@ -115,6 +127,20 @@ describe('overview', () => {
 		).toBeVisible()
 	})
 
+	it('opens the page of an organization', async () => {
+		renderApp('/infra')
+
+		await userEvent.click(
+			await within(await card('Organisations')).findByRole('link', {
+				name: 'Exemple Labo',
+			}),
+		)
+
+		expect(
+			await screen.findByRole('heading', { level: 1, name: 'Exemple Labo' }),
+		).toBeVisible()
+	})
+
 	it('keeps the other cards when one fails, and retries it', async () => {
 		renderApp('/infra', { network: 'failing' })
 		await userEvent.click(
@@ -145,7 +171,9 @@ describe('overview', () => {
 		).toBeInTheDocument()
 		await expectAccessible()
 		expect(
-			await screen.findByText('4 équipes, 35 services, 4 machines.'),
+			await screen.findByText(
+				'2 organisations, 4 équipes, 35 services, 4 machines.',
+			),
 		).toBeVisible()
 	})
 })

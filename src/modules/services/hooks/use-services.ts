@@ -1,14 +1,35 @@
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import {
+	queryOptions,
+	useQueries,
+	useQuery,
+	useSuspenseQuery,
+} from '@tanstack/react-query'
 import { usePorts } from '#/app/use-ports'
 import type { ProjectId, ServiceName } from '#/shared/domain/identifiers'
 import { availabilityOf, type Service } from '../domain/service'
+import type { ServicesPort } from '../domain/services.port'
 import { servicesQueries } from './services-queries'
 
 const startingRefreshInterval = 5_000
 
 export function useServices(project: ProjectId) {
-	return useQuery({
-		...servicesQueries.list(usePorts().services, project),
+	return useQuery(refreshedList(usePorts().services, project))
+}
+
+/** For the parts of the console that stay when no project is open. */
+export function useOpenServices(
+	project: ProjectId | undefined,
+): readonly Service[] | undefined {
+	const { services: port } = usePorts()
+	const [services] = useQueries({
+		queries: (project ? [project] : []).map((id) => refreshedList(port, id)),
+	})
+	return services?.data
+}
+
+function refreshedList(port: ServicesPort, project: ProjectId) {
+	return queryOptions({
+		...servicesQueries.list(port, project),
 		refetchInterval: ({ state }) => refreshInterval(state.data ?? []),
 	})
 }

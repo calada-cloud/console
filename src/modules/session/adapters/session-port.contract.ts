@@ -25,10 +25,22 @@ export function describeSessionPort(
 			expect(session.projects).toContainEqual(session.currentProject)
 		})
 
+		it('lists the organizations, managed by the infra team only at first', async () => {
+			const { organizations } = await createPort('infra').current()
+			const seen = await createPort('developer').current()
+
+			expect(organizations.every(({ manages }) => manages)).toBe(true)
+			expect(seen.organizations.length).toBeLessThan(organizations.length)
+			expect(seen.organizations.some(({ manages }) => manages)).toBe(false)
+			expect(seen.organizations.map(({ id }) => id)).toContain(
+				seen.currentProject?.organization.id,
+			)
+		})
+
 		it('remembers the last opened project', async () => {
 			const port = createPort('infra')
 			const { projects, currentProject } = await port.current()
-			const other = projects.find(({ id }) => id !== currentProject.id)
+			const other = projects.find(({ id }) => id !== currentProject?.id)
 			if (!other) throw new Error('The infra account needs two projects')
 
 			await port.openProject(other.id)

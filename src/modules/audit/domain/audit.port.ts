@@ -1,11 +1,17 @@
-import type { ProjectId } from '#/shared/domain/identifiers'
+import type { OrganizationId, ProjectId } from '#/shared/domain/identifiers'
 import type { AuditEntry, RefusalCount } from './audit-entry'
 import type { AuditQuery } from './audit-query'
 import type { AuditSummary } from './audit-search'
 import type { Period } from './period'
 
-export interface AuditFilter {
+/** What one looks at, whatever the period. */
+export interface AuditScope {
 	readonly query: AuditQuery
+	/** Only the entries of this organization, or those of the whole platform. */
+	readonly organization?: OrganizationId | undefined
+}
+
+export interface AuditFilter extends AuditScope {
 	readonly period: Period
 }
 
@@ -46,6 +52,6 @@ export interface AuditPort {
 	summary(filter: AuditFilter, signal?: AbortSignal): Promise<AuditSummary>
 	/** All the entries a filter keeps, newest first. */
 	every(filter: AuditFilter): Promise<readonly AuditEntry[]>
-	/** Tells each new entry the query keeps, until the returned function is called. */
-	follow(query: AuditQuery, follower: AuditFollower): () => void
+	/** Tells each new entry the scope keeps, until the returned function is called. */
+	follow(scope: AuditScope, follower: AuditFollower): () => void
 }

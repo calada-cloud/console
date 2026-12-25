@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { expectAccessible } from '#/app/testing/expect-accessible'
@@ -25,7 +25,8 @@ describe('console layout', () => {
 		['Stockage', '/projects/boutique/services?type=storage'],
 		['Applications', '/projects/boutique/services?type=app'],
 		["Vue d'ensemble", '/infra'],
-		['Équipes et quotas', '/infra/teams/produit-web'],
+		['Équipes et quotas', '/organizations/exemple'],
+		["Journal de l'organisation", '/organizations/exemple/audit'],
 		['Journal', '/infra/audit'],
 	])('goes to %s and marks it as the current page', async (name, href) => {
 		const { router } = renderApp('/projects/boutique')
@@ -33,7 +34,7 @@ describe('console layout', () => {
 		await screen.findByRole('navigation', { name: 'Navigation principale' })
 		await userEvent.click(
 			within(mainNavigation()).getByRole('link', {
-				name: new RegExp(`^${name}`),
+				name: new RegExp(`^${name}\\W*\\d*$`),
 			}),
 		)
 
@@ -48,11 +49,11 @@ describe('console layout', () => {
 	})
 
 	it('keeps the teams entry current on the page of another team', async () => {
-		renderApp('/infra/teams/donnees')
+		renderApp('/organizations/exemple/teams/donnees')
 
 		await heading('Données')
 		expect(
-			within(mainNavigation()).getByRole('link', { current: 'page' }),
+			within(mainNavigation()).getByRole('link', { current: true }),
 		).toHaveTextContent('Équipes et quotas')
 	})
 
@@ -88,24 +89,83 @@ describe('console layout', () => {
 
 	it('switches organization and keeps its project on the infra pages', async () => {
 		const { router } = renderApp('/projects/boutique')
+		const trail = () =>
+			within(screen.getByRole('navigation', { name: "Fil d'Ariane" }))
 
 		await userEvent.click(
 			await screen.findByRole('button', { name: /Changer d'organisation/ }),
 		)
 		await expectAccessible()
 		await userEvent.click(
-			await screen.findByRole('link', { name: /Exemple Labo/ }),
+			await screen.findByRole('link', { name: /Exemple Labo.*2 projets/ }),
 		)
-		await heading('Prototype')
-		expect(router.state.location.pathname).toBe('/projects/prototype')
+		await heading('Exemple Labo')
+		expect(router.state.location.pathname).toBe('/organizations/exemple-labo')
+		expect(trail().getByText('Prototype')).toBeVisible()
 
 		await userEvent.click(screen.getByRole('link', { name: 'Journal' }))
 		await heading('Journal')
+		expect(trail().getByText('Prototype')).toBeVisible()
+	})
+
+	it('creates an empty organization and opens its page', async () => {
+		const { router } = renderApp('/projects/boutique')
+		await userEvent.click(
+			await screen.findByRole('button', { name: /Changer d'organisation/ }),
+		)
+		await userEvent.click(
+			await screen.findByRole('button', { name: 'Créer une organisation' }),
+		)
+		const dialog = within(
+			await screen.findByRole('dialog', { name: 'Créer une organisation' }),
+		)
+		const name = dialog.getByLabelText("Nom de l'organisation")
+		const submit = dialog.getByRole('button', { name: "Créer l'organisation" })
+		await expectAccessible()
+
+		await userEvent.click(submit)
+		expect(await dialog.findByText('Donne un nom.')).toBeVisible()
+		await waitFor(() => expect(name).toHaveFocus())
+		await userEvent.type(name, 'exemple')
+		await userEvent.click(submit)
 		expect(
-			within(
-				screen.getByRole('navigation', { name: "Fil d'Ariane" }),
-			).getByText('Prototype'),
+			await dialog.findByText('Une organisation porte déjà ce nom.'),
 		).toBeVisible()
+		await userEvent.clear(name)
+		await userEvent.type(name, 'Fabrique{Enter}')
+
+		await heading('Fabrique')
+		expect(router.state.location.pathname).toBe('/organizations/fabrique')
+		expect(screen.queryByRole('dialog')).toBeNull()
+		expect(
+			within(mainNavigation()).queryByRole('link', {
+				name: 'Accueil du projet',
+			}),
+		).toBeNull()
+		expect(
+			screen.queryByRole('button', { name: /Changer de projet/ }),
+		).toBeNull()
+		await expectAccessible()
+
+		await userEvent.click(
+			screen.getByRole('button', { name: /Changer d'organisation/ }),
+		)
+		expect(
+			await screen.findByRole('link', { name: /Fabrique.*0 projet/ }),
+		).toBeVisible()
+	})
+
+	it('leaves the creation of an organization to the infra team', async () => {
+		renderApp('/projects/boutique', { accountId: 'karim.haddad' })
+
+		await heading('Boutique')
+		expect(
+			screen.queryByRole('button', { name: /Changer d'organisation/ }),
+		).toBeNull()
+		expect(
+			screen.getByRole('link', { name: "Journal de l'organisation" }),
+		).toBeVisible()
+		expect(screen.queryByRole('link', { name: "Vue d'ensemble" })).toBeNull()
 	})
 
 	it('searches a project and opens the first result with the keyboard', async () => {
@@ -190,8 +250,8 @@ describe('console layout', () => {
 			await expectAccessible()
 			await userEvent.keyboard('equipes{Enter}')
 
-			await heading('Produit web')
-			expect(router.state.location.pathname).toBe('/infra/teams/produit-web')
+			await heading('Exemple')
+			expect(router.state.location.pathname).toBe('/organizations/exemple')
 			expect(screen.queryByRole('dialog')).toBeNull()
 		},
 	)
@@ -224,10 +284,15 @@ describe('console layout', () => {
 		renderApp('/projects/boutique', { accountId: 'lea.martin' })
 
 		await heading('Boutique')
-		expect(screen.getByText('Exemple')).toBeVisible()
 		expect(
 			screen.queryByRole('button', { name: /Changer d'organisation/ }),
 		).toBeNull()
+		await userEvent.click(
+			within(
+				screen.getByRole('navigation', { name: "Fil d'Ariane" }),
+			).getByRole('link', { name: /Exemple/ }),
+		)
+		await heading('Exemple')
 	})
 
 	it('hides the projects of other organizations', async () => {

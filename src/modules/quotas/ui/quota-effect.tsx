@@ -16,7 +16,7 @@ import {
 	usedShare,
 } from '../domain/quota'
 import { texts } from '../texts'
-import { type AdjustableTeam, InfraHelp } from './infra-help'
+import { type AdjustableTeam, QuotaHelp } from './quota-help'
 
 interface QuotaEffectProps {
 	readonly quota: Quota
@@ -148,7 +148,7 @@ function Blocked({ quota, kind, adjustableTeam }: BlockedProps) {
 					</p>
 				</>
 			)}
-			<InfraHelp
+			<QuotaHelp
 				adjustableTeam={adjustableTeam}
 				otherwise={texts.effect.contact}
 			/>

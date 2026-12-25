@@ -62,7 +62,7 @@ export function useLiveEntries(filter: AuditFilter) {
 	useEffect(() => {
 		if (state !== 'on') return
 		const { queryKey: summaryKey } = auditQueries.summary(audit, filter)
-		return audit.follow(filter.query, {
+		return audit.follow(filter, {
 			onEntry: (entry) => {
 				setReceived((current) => ({
 					filter,

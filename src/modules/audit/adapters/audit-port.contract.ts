@@ -97,14 +97,56 @@ export function describeAuditPort(
 			expect(summary.total).toBe(kept.length)
 		})
 
+		it('keeps to one organization, live as well', async () => {
+			const { port, act } = createFixture()
+			const every = await port.every(filterOf(''))
+			const ids = [...new Set(every.map(({ organization }) => organization.id))]
+			const [acting, other] = ids
+			if (!acting || !other) throw new Error('Two organizations are needed')
+			const filter = { ...filterOf(''), organization: other }
+
+			const kept = await port.every(filter)
+			expect(kept.length).toBeGreaterThan(0)
+			expect(kept).toEqual(
+				every.filter(({ organization }) => organization.id === other),
+			)
+			expect((await port.summary(filter)).total).toBe(kept.length)
+			expect((await port.page(filter, {})).entries[0]).toEqual(kept[0])
+
+			const told = new Set<string>()
+			const stops = ids.map((organization) =>
+				port.follow(
+					{ query: parseQuery(''), organization },
+					{
+						onEntry: (entry) => {
+							expect(entry.organization.id).toBe(organization)
+							told.add(organization)
+						},
+						onLost: vi.fn(),
+					},
+				),
+			)
+			await vi.waitFor(async () => {
+				await act()
+				expect(told.size).toBeGreaterThan(0)
+			})
+			for (const stop of stops) stop()
+		})
+
 		it('tells the new entries the query keeps, until it is stopped', async () => {
 			const { port, act } = createFixture()
 			const all = vi.fn()
 			const errors = vi.fn()
 			const onLost = vi.fn()
 
-			const stop = port.follow(parseQuery(''), { onEntry: all, onLost })
-			port.follow(parseQuery('gravite:erreur'), { onEntry: errors, onLost })
+			const stop = port.follow(
+				{ query: parseQuery('') },
+				{ onEntry: all, onLost },
+			)
+			port.follow(
+				{ query: parseQuery('gravite:erreur') },
+				{ onEntry: errors, onLost },
+			)
 			await vi.waitFor(async () => {
 				await act()
 				expect(all).toHaveBeenCalled()

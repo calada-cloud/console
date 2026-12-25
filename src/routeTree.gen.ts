@@ -13,9 +13,12 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as InfraRouteImport } from './routes/infra'
 import { Route as InfraIndexRouteImport } from './routes/infra.index'
 import { Route as InfraAuditRouteImport } from './routes/infra.audit'
+import { Route as OrganizationsOrganizationRouteImport } from './routes/organizations.$organization'
 import { Route as ProjectsProjectRouteImport } from './routes/projects.$project'
-import { Route as InfraTeamsTeamRouteImport } from './routes/infra.teams.$team'
+import { Route as OrganizationsOrganizationIndexRouteImport } from './routes/organizations.$organization.index'
+import { Route as OrganizationsOrganizationAuditRouteImport } from './routes/organizations.$organization.audit'
 import { Route as ProjectsProjectIndexRouteImport } from './routes/projects.$project.index'
+import { Route as OrganizationsOrganizationTeamsTeamRouteImport } from './routes/organizations.$organization.teams.$team'
 import { Route as ProjectsProjectCreateIndexRouteImport } from './routes/projects.$project.create.index'
 import { Route as ProjectsProjectCreateServiceRouteImport } from './routes/projects.$project.create.$service'
 import { Route as ProjectsProjectServicesIndexRouteImport } from './routes/projects.$project.services.index'
@@ -41,21 +44,40 @@ const InfraAuditRoute = InfraAuditRouteImport.update({
   path: '/audit',
   getParentRoute: () => InfraRoute,
 } as any)
+const OrganizationsOrganizationRoute =
+  OrganizationsOrganizationRouteImport.update({
+    id: '/organizations/$organization',
+    path: '/organizations/$organization',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ProjectsProjectRoute = ProjectsProjectRouteImport.update({
   id: '/projects/$project',
   path: '/projects/$project',
   getParentRoute: () => rootRouteImport,
 } as any)
-const InfraTeamsTeamRoute = InfraTeamsTeamRouteImport.update({
-  id: '/teams/$team',
-  path: '/teams/$team',
-  getParentRoute: () => InfraRoute,
-} as any)
+const OrganizationsOrganizationIndexRoute =
+  OrganizationsOrganizationIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => OrganizationsOrganizationRoute,
+  } as any)
+const OrganizationsOrganizationAuditRoute =
+  OrganizationsOrganizationAuditRouteImport.update({
+    id: '/audit',
+    path: '/audit',
+    getParentRoute: () => OrganizationsOrganizationRoute,
+  } as any)
 const ProjectsProjectIndexRoute = ProjectsProjectIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => ProjectsProjectRoute,
 } as any)
+const OrganizationsOrganizationTeamsTeamRoute =
+  OrganizationsOrganizationTeamsTeamRouteImport.update({
+    id: '/teams/$team',
+    path: '/teams/$team',
+    getParentRoute: () => OrganizationsOrganizationRoute,
+  } as any)
 const ProjectsProjectCreateIndexRoute =
   ProjectsProjectCreateIndexRouteImport.update({
     id: '/create/',
@@ -85,10 +107,13 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/infra': typeof InfraRouteWithChildren
   '/infra/audit': typeof InfraAuditRoute
+  '/organizations/$organization': typeof OrganizationsOrganizationRouteWithChildren
   '/projects/$project': typeof ProjectsProjectRouteWithChildren
   '/infra/': typeof InfraIndexRoute
-  '/infra/teams/$team': typeof InfraTeamsTeamRoute
+  '/organizations/$organization/audit': typeof OrganizationsOrganizationAuditRoute
+  '/organizations/$organization/': typeof OrganizationsOrganizationIndexRoute
   '/projects/$project/': typeof ProjectsProjectIndexRoute
+  '/organizations/$organization/teams/$team': typeof OrganizationsOrganizationTeamsTeamRoute
   '/projects/$project/create/$service': typeof ProjectsProjectCreateServiceRoute
   '/projects/$project/services/$name': typeof ProjectsProjectServicesNameRoute
   '/projects/$project/create/': typeof ProjectsProjectCreateIndexRoute
@@ -98,8 +123,10 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/infra/audit': typeof InfraAuditRoute
   '/infra': typeof InfraIndexRoute
-  '/infra/teams/$team': typeof InfraTeamsTeamRoute
+  '/organizations/$organization/audit': typeof OrganizationsOrganizationAuditRoute
+  '/organizations/$organization': typeof OrganizationsOrganizationIndexRoute
   '/projects/$project': typeof ProjectsProjectIndexRoute
+  '/organizations/$organization/teams/$team': typeof OrganizationsOrganizationTeamsTeamRoute
   '/projects/$project/create/$service': typeof ProjectsProjectCreateServiceRoute
   '/projects/$project/services/$name': typeof ProjectsProjectServicesNameRoute
   '/projects/$project/create': typeof ProjectsProjectCreateIndexRoute
@@ -110,10 +137,13 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/infra': typeof InfraRouteWithChildren
   '/infra/audit': typeof InfraAuditRoute
+  '/organizations/$organization': typeof OrganizationsOrganizationRouteWithChildren
   '/projects/$project': typeof ProjectsProjectRouteWithChildren
   '/infra/': typeof InfraIndexRoute
-  '/infra/teams/$team': typeof InfraTeamsTeamRoute
+  '/organizations/$organization/audit': typeof OrganizationsOrganizationAuditRoute
+  '/organizations/$organization/': typeof OrganizationsOrganizationIndexRoute
   '/projects/$project/': typeof ProjectsProjectIndexRoute
+  '/organizations/$organization/teams/$team': typeof OrganizationsOrganizationTeamsTeamRoute
   '/projects/$project/create/$service': typeof ProjectsProjectCreateServiceRoute
   '/projects/$project/services/$name': typeof ProjectsProjectServicesNameRoute
   '/projects/$project/create/': typeof ProjectsProjectCreateIndexRoute
@@ -125,10 +155,13 @@ export interface FileRouteTypes {
     | '/'
     | '/infra'
     | '/infra/audit'
+    | '/organizations/$organization'
     | '/projects/$project'
     | '/infra/'
-    | '/infra/teams/$team'
+    | '/organizations/$organization/audit'
+    | '/organizations/$organization/'
     | '/projects/$project/'
+    | '/organizations/$organization/teams/$team'
     | '/projects/$project/create/$service'
     | '/projects/$project/services/$name'
     | '/projects/$project/create/'
@@ -138,8 +171,10 @@ export interface FileRouteTypes {
     | '/'
     | '/infra/audit'
     | '/infra'
-    | '/infra/teams/$team'
+    | '/organizations/$organization/audit'
+    | '/organizations/$organization'
     | '/projects/$project'
+    | '/organizations/$organization/teams/$team'
     | '/projects/$project/create/$service'
     | '/projects/$project/services/$name'
     | '/projects/$project/create'
@@ -149,10 +184,13 @@ export interface FileRouteTypes {
     | '/'
     | '/infra'
     | '/infra/audit'
+    | '/organizations/$organization'
     | '/projects/$project'
     | '/infra/'
-    | '/infra/teams/$team'
+    | '/organizations/$organization/audit'
+    | '/organizations/$organization/'
     | '/projects/$project/'
+    | '/organizations/$organization/teams/$team'
     | '/projects/$project/create/$service'
     | '/projects/$project/services/$name'
     | '/projects/$project/create/'
@@ -162,6 +200,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   InfraRoute: typeof InfraRouteWithChildren
+  OrganizationsOrganizationRoute: typeof OrganizationsOrganizationRouteWithChildren
   ProjectsProjectRoute: typeof ProjectsProjectRouteWithChildren
 }
 
@@ -195,6 +234,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InfraAuditRouteImport
       parentRoute: typeof InfraRoute
     }
+    '/organizations/$organization': {
+      id: '/organizations/$organization'
+      path: '/organizations/$organization'
+      fullPath: '/organizations/$organization'
+      preLoaderRoute: typeof OrganizationsOrganizationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/projects/$project': {
       id: '/projects/$project'
       path: '/projects/$project'
@@ -202,12 +248,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/infra/teams/$team': {
-      id: '/infra/teams/$team'
-      path: '/teams/$team'
-      fullPath: '/infra/teams/$team'
-      preLoaderRoute: typeof InfraTeamsTeamRouteImport
-      parentRoute: typeof InfraRoute
+    '/organizations/$organization/': {
+      id: '/organizations/$organization/'
+      path: '/'
+      fullPath: '/organizations/$organization/'
+      preLoaderRoute: typeof OrganizationsOrganizationIndexRouteImport
+      parentRoute: typeof OrganizationsOrganizationRoute
+    }
+    '/organizations/$organization/audit': {
+      id: '/organizations/$organization/audit'
+      path: '/audit'
+      fullPath: '/organizations/$organization/audit'
+      preLoaderRoute: typeof OrganizationsOrganizationAuditRouteImport
+      parentRoute: typeof OrganizationsOrganizationRoute
     }
     '/projects/$project/': {
       id: '/projects/$project/'
@@ -215,6 +268,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/projects/$project/'
       preLoaderRoute: typeof ProjectsProjectIndexRouteImport
       parentRoute: typeof ProjectsProjectRoute
+    }
+    '/organizations/$organization/teams/$team': {
+      id: '/organizations/$organization/teams/$team'
+      path: '/teams/$team'
+      fullPath: '/organizations/$organization/teams/$team'
+      preLoaderRoute: typeof OrganizationsOrganizationTeamsTeamRouteImport
+      parentRoute: typeof OrganizationsOrganizationRoute
     }
     '/projects/$project/create/': {
       id: '/projects/$project/create/'
@@ -250,16 +310,33 @@ declare module '@tanstack/react-router' {
 interface InfraRouteChildren {
   InfraAuditRoute: typeof InfraAuditRoute
   InfraIndexRoute: typeof InfraIndexRoute
-  InfraTeamsTeamRoute: typeof InfraTeamsTeamRoute
 }
 
 const InfraRouteChildren: InfraRouteChildren = {
   InfraAuditRoute: InfraAuditRoute,
   InfraIndexRoute: InfraIndexRoute,
-  InfraTeamsTeamRoute: InfraTeamsTeamRoute,
 }
 
 const InfraRouteWithChildren = InfraRoute._addFileChildren(InfraRouteChildren)
+
+interface OrganizationsOrganizationRouteChildren {
+  OrganizationsOrganizationAuditRoute: typeof OrganizationsOrganizationAuditRoute
+  OrganizationsOrganizationIndexRoute: typeof OrganizationsOrganizationIndexRoute
+  OrganizationsOrganizationTeamsTeamRoute: typeof OrganizationsOrganizationTeamsTeamRoute
+}
+
+const OrganizationsOrganizationRouteChildren: OrganizationsOrganizationRouteChildren =
+  {
+    OrganizationsOrganizationAuditRoute: OrganizationsOrganizationAuditRoute,
+    OrganizationsOrganizationIndexRoute: OrganizationsOrganizationIndexRoute,
+    OrganizationsOrganizationTeamsTeamRoute:
+      OrganizationsOrganizationTeamsTeamRoute,
+  }
+
+const OrganizationsOrganizationRouteWithChildren =
+  OrganizationsOrganizationRoute._addFileChildren(
+    OrganizationsOrganizationRouteChildren,
+  )
 
 interface ProjectsProjectRouteChildren {
   ProjectsProjectIndexRoute: typeof ProjectsProjectIndexRoute
@@ -284,6 +361,7 @@ const ProjectsProjectRouteWithChildren = ProjectsProjectRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   InfraRoute: InfraRouteWithChildren,
+  OrganizationsOrganizationRoute: OrganizationsOrganizationRouteWithChildren,
   ProjectsProjectRoute: ProjectsProjectRouteWithChildren,
 }
 export const routeTree = rootRouteImport

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { serviceName } from '#/shared/domain/identifiers'
+import { organizationId, serviceName } from '#/shared/domain/identifiers'
 import { parseBytes } from '#/shared/domain/resources'
 import {
 	type AuditEntry,
@@ -14,13 +14,15 @@ const at = (hour: number) => new Date(Date.UTC(2027, 0, 12, hour))
 
 const envelope = {
 	actor: { name: 'Ada', kind: 'person' },
-	team: 'Atelier',
+	organization: { id: organizationId('north'), name: 'North' },
 	origin: { address: '10.8.0.4', via: 'console' },
 } as const
 
+const inTeam = { ...envelope, team: 'Atelier' } as const
+
 const entries: readonly AuditEntry[] = [
 	{
-		...envelope,
+		...inTeam,
 		id: '5',
 		at: at(15),
 		action: 'app.deploy',
@@ -28,7 +30,7 @@ const entries: readonly AuditEntry[] = [
 		service: serviceName('web'),
 	},
 	{
-		...envelope,
+		...inTeam,
 		id: '4',
 		at: at(14),
 		action: 'system.backup',
@@ -36,7 +38,7 @@ const entries: readonly AuditEntry[] = [
 		service: serviceName('web-db'),
 	},
 	{
-		...envelope,
+		...inTeam,
 		id: '3',
 		at: at(12),
 		action: 'db.write',
@@ -46,7 +48,7 @@ const entries: readonly AuditEntry[] = [
 		role: 'write',
 	},
 	{
-		...envelope,
+		...inTeam,
 		id: '2',
 		at: at(8),
 		action: 'db.create',
@@ -57,11 +59,20 @@ const entries: readonly AuditEntry[] = [
 		maximum: { resource: 'memory', amount: parseBytes('16Gi') },
 	},
 	{
-		...envelope,
+		...inTeam,
 		id: '1',
 		at: at(7),
 		action: 'quota.update',
 		outcome: 'allowed',
+	},
+	{
+		...envelope,
+		id: '0',
+		at: at(6),
+		action: 'organization.role',
+		outcome: 'allowed',
+		member: 'Éric',
+		role: 'owner',
 	},
 ]
 
@@ -73,6 +84,7 @@ describe('audit entry', () => {
 			'attention',
 			'attention',
 			'info',
+			'info',
 		])
 	})
 
@@ -83,16 +95,18 @@ describe('audit entry', () => {
 			'data',
 			'administration',
 			'administration',
+			'administration',
 		])
 	})
 
-	it('is about a service, or else about the team', () => {
+	it('is about a service, or else the team, or else the organization', () => {
 		expect(entries.map(resourceOf)).toEqual([
 			'web',
 			'web-db',
 			'web-db',
 			'stats-db',
 			'Atelier',
+			'North',
 		])
 	})
 
@@ -112,6 +126,7 @@ describe('audit record', () => {
 				acteur: { nom: 'Ada', type: 'personne' },
 				action: 'db.write',
 				ressource: 'web-db',
+				organisation: 'North',
 				equipe: 'Atelier',
 				resultat: 'refuse',
 				origine: { ip: '10.8.0.4', via: 'console' },
@@ -125,6 +140,17 @@ describe('audit record', () => {
 				},
 			}),
 		])
+	})
+
+	it('leaves the team out of what is about an organization', () => {
+		const record = entries.slice(-1).map(recordOf)[0]
+
+		expect(record).toMatchObject({
+			organisation: 'North',
+			ressource: 'North',
+			details: { membre: 'Éric', role: 'responsable' },
+		})
+		expect(record).not.toHaveProperty('equipe')
 	})
 
 	it('leaves the details out when there are none', () => {

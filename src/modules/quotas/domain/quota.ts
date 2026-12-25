@@ -1,4 +1,5 @@
 import type {
+	OrganizationId,
 	ProjectId,
 	ServiceName,
 	TeamId,
@@ -20,9 +21,13 @@ export interface Consumer {
 	readonly resources: Resources
 }
 
-export interface Quota {
+/** A limit, and what is already taken from it. */
+export interface Allowance {
 	readonly limit: Resources
 	readonly used: Resources
+}
+
+export interface Quota extends Allowance {
 	readonly consumers: readonly Consumer[]
 }
 
@@ -31,11 +36,24 @@ export interface TeamQuota {
 	readonly quota: Quota
 }
 
-export function remaining({ limit, used }: Quota, kind: ResourceKind): number {
+/** The infra team sets the limit, the teams of the organization share it. */
+export interface OrganizationQuota {
+	readonly organization: OrganizationId
+	readonly limit: Resources
+	readonly teams: readonly TeamQuota[]
+}
+
+export function remaining(
+	{ limit, used }: Allowance,
+	kind: ResourceKind,
+): number {
 	return Math.max(0, limit[kind] - used[kind])
 }
 
-export function usedShare({ limit, used }: Quota, kind: ResourceKind): number {
+export function usedShare(
+	{ limit, used }: Allowance,
+	kind: ResourceKind,
+): number {
 	return limit[kind] === 0 ? 1 : Math.min(1, used[kind] / limit[kind])
 }
 
@@ -108,39 +126,46 @@ export function isNearLimit(quota: Quota, kind: ResourceKind): boolean {
 	return quota.limit[kind] > 0 && usedShare(quota, kind) >= nearLimitShare
 }
 
-export function totalQuota(
-	quotas: readonly Quota[],
-): Pick<Quota, 'limit' | 'used'> {
+export function totalQuota(quotas: readonly Allowance[]): Allowance {
 	return {
 		limit: sumResources(quotas.map(({ limit }) => limit)),
 		used: sumResources(quotas.map(({ used }) => used)),
 	}
 }
 
-/** What the platform has not granted to any team yet. */
+/** For an organization, what its teams received is taken. */
+export function sharedOut({ limit, teams }: OrganizationQuota): Allowance {
+	return { limit, used: totalQuota(teams.map(({ quota }) => quota)).limit }
+}
+
+/** What is left of a total once these limits are granted. */
 export function toDistribute(
-	capacity: Resources,
-	quotas: readonly Quota[],
+	total: Resources,
+	limits: readonly Resources[],
 ): Resources {
-	const { limit: granted } = totalQuota(quotas)
+	const granted = sumResources(limits)
 	return {
-		memory: Math.max(0, capacity.memory - granted.memory),
-		cpu: Math.max(0, capacity.cpu - granted.cpu),
-		storage: Math.max(0, capacity.storage - granted.storage),
+		memory: Math.max(0, total.memory - granted.memory),
+		cpu: Math.max(0, total.cpu - granted.cpu),
+		storage: Math.max(0, total.storage - granted.storage),
 	}
 }
 
 export interface Distribution {
 	readonly used: Resources
-	/** Granted to the teams, and still free in their quotas. */
+	/** Granted to the organizations, and not used by their teams. */
 	readonly granted: Resources
 	readonly free: Resources
 }
 
 export function distributionOf(
 	capacity: Resources,
-	quotas: readonly Quota[],
+	organizations: readonly OrganizationQuota[],
 ): Distribution {
+	const quotas = organizations.map(({ limit, teams }) => ({
+		limit,
+		used: totalQuota(teams.map(({ quota }) => quota)).used,
+	}))
 	const left = (kind: ResourceKind) =>
 		quotas.reduce((sum, quota) => sum + remaining(quota, kind), 0)
 	return {
@@ -150,15 +175,18 @@ export function distributionOf(
 			cpu: left('cpu'),
 			storage: left('storage'),
 		},
-		free: toDistribute(capacity, quotas),
+		free: toDistribute(
+			capacity,
+			organizations.map(({ limit }) => limit),
+		),
 	}
 }
 
 const limitSteps = parseResources({ memory: '4Gi', cpu: '2', storage: '100Gi' })
 
-/** One step up or down, kept between what is used and what the platform can give. */
+/** One step up or down, kept between what is taken and what can still be given. */
 export function steppedLimit(
-	{ limit, used }: Quota,
+	{ limit, used }: Allowance,
 	free: Resources,
 	from: number,
 	kind: ResourceKind,
@@ -172,25 +200,25 @@ export function steppedLimit(
 	)
 }
 
-export type LimitProblem = 'below-usage' | 'beyond-capacity'
+export type LimitProblem = 'below-usage' | 'beyond-free'
 
 export class LimitRefused extends Error {
 	readonly kind = 'limit-refused'
 }
 
-/** `free` is what the platform can still distribute. Keeping the current limit is always allowed. */
+/** `free` can be added to the limit. Keeping the current limit is always allowed. */
 export function limitProblem(
-	{ limit, used }: Quota,
+	{ limit, used }: Allowance,
 	free: Resources,
 	wanted: number,
 	kind: ResourceKind,
 ): LimitProblem | undefined {
 	if (wanted === limit[kind]) return undefined
 	if (wanted < used[kind]) return 'below-usage'
-	return wanted > limit[kind] + free[kind] ? 'beyond-capacity' : undefined
+	return wanted > limit[kind] + free[kind] ? 'beyond-free' : undefined
 }
 
-/** A new team starts small, within what is left to distribute. */
+/** A new team starts small, within what its organization has left. */
 export function startingLimit(free: Resources): Resources {
 	return {
 		memory: Math.min(free.memory, smallTeam.memory),

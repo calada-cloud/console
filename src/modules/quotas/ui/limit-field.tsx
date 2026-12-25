@@ -6,13 +6,14 @@ import {
 	type Resources,
 } from '#/shared/domain/resources'
 import { Gauge } from '#/shared/ui/gauge'
-import { type Quota, steppedLimit } from '../domain/quota'
-import { texts } from '../texts'
+import { type Allowance, steppedLimit } from '../domain/quota'
+import { type LimitWording, texts } from '../texts'
 
 interface LimitFieldProps {
 	readonly kind: ResourceKind
-	readonly quota: Quota
+	readonly allowance: Allowance
 	readonly free: Resources
+	readonly wording: LimitWording
 	readonly text: string
 	/** Missing when the text is not a number. */
 	readonly wanted: number | undefined
@@ -25,8 +26,9 @@ const stepButton =
 
 export function LimitField({
 	kind,
-	quota,
+	allowance,
 	free,
+	wording,
 	text,
 	wanted,
 	problem,
@@ -35,12 +37,12 @@ export function LimitField({
 	const id = useId()
 	const detailId = `${id}-detail`
 	const label = texts.resources[kind]
-	const used = quota.used[kind]
-	const current = wanted ?? quota.limit[kind]
+	const used = allowance.used[kind]
+	const current = wanted ?? allowance.limit[kind]
 	const left = Math.max(0, current - used)
 
 	const stepper = (direction: 1 | -1) => {
-		const next = steppedLimit(quota, free, current, kind, direction)
+		const next = steppedLimit(allowance, free, current, kind, direction)
 		const atBound = direction === 1 ? next <= current : next >= current
 		const name = direction === 1 ? texts.editor.increase : texts.editor.decrease
 		return (
@@ -93,8 +95,7 @@ export function LimitField({
 				aria-live="polite"
 				className={`mt-2 tabular-nums ${problem ? 'text-danger-ink' : 'text-subtle'}`}
 			>
-				{problem ??
-					texts.editor.usage(kind, used, left, formatAmount(kind, left))}
+				{problem ?? wording.usage(kind, used, left)}
 			</p>
 		</div>
 	)

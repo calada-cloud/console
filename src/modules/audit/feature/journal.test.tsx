@@ -149,6 +149,29 @@ describe('journal', () => {
 		).toBeVisible()
 	})
 
+	it('tells an owner what happens in their organization only', async () => {
+		renderApp('/organizations/exemple-labo/audit?period=7d')
+		await table()
+		const teams = within(await screen.findByRole('group', { name: 'Équipe' }))
+		expect(teams.getAllByRole('checkbox')).toHaveLength(1)
+		expect(teams.getByRole('checkbox', { name: /^Recherche/ })).toBeVisible()
+		expect(screen.queryByRole('group', { name: 'Organisation' })).toBeNull()
+		expect(screen.getByText('Organisation Exemple Labo')).toBeVisible()
+		await expectAccessible()
+	})
+
+	it.each([
+		['/organizations/exemple/audit', 'karim.haddad', 'Journal'],
+		['/organizations/exemple/audit', 'lea.martin', 'Accès refusé'],
+		['/organizations/exemple-labo/audit', 'karim.haddad', 'Page introuvable'],
+	] as const)('opens %s to %s as « %s »', async (path, accountId, title) => {
+		renderApp(path, { accountId })
+
+		expect(
+			await screen.findByRole('heading', { level: 1, name: title }),
+		).toBeVisible()
+	})
+
 	it('says what to do when nothing matches', async () => {
 		renderApp('/infra/audit?query=introuvable')
 

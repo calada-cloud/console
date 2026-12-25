@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { serviceName } from '#/shared/domain/identifiers'
+import { organizationId, serviceName } from '#/shared/domain/identifiers'
 import type { AuditEntry } from './audit-entry'
 import { parseQuery } from './audit-query'
 import {
@@ -36,6 +36,7 @@ function entryOf(
 		id: `evt_${index}`,
 		at: new Date(now.getTime() - hoursAgo * 60 * 60_000),
 		actor: { name: actor, kind: 'application' },
+		organization: { id: organizationId('north'), name: 'North' },
 		team,
 		origin: { address: '10.42.0.7', via: 'application' },
 		service: serviceName(service),
@@ -144,6 +145,31 @@ describe('summary', () => {
 			['boutique-db', 1],
 			['ventes-db', 1],
 		])
+	})
+
+	it('offers the organizations, and no team for what is about one of them', () => {
+		const about: AuditEntry = {
+			id: 'evt_9',
+			at: now,
+			actor: { name: 'Ada', kind: 'person' },
+			organization: { id: organizationId('south'), name: 'South' },
+			origin: { address: '10.8.0.4', via: 'console' },
+			action: 'organization.create',
+			outcome: 'allowed',
+		}
+		const { facets } = summarize(
+			[...samples, searchable(about)],
+			parseQuery('organisation:south'),
+			range,
+		)
+		const valuesOf = (field: FacetField) =>
+			facets.find((facet) => facet.field === field)?.values
+
+		expect(valuesOf('organization')).toEqual([
+			{ value: 'North', count: 4, selected: false },
+			{ value: 'South', count: 1, selected: true },
+		])
+		expect(valuesOf('team')).toEqual([])
 	})
 
 	it('always offers each severity, even without any entry', () => {

@@ -4,6 +4,7 @@ import type { Category, Severity } from './audit-entry'
 export const queryFields = [
 	'severity',
 	'category',
+	'organization',
 	'team',
 	'actor',
 	'resource',
@@ -26,6 +27,7 @@ export interface AuditQuery {
 const fieldWords = {
 	severity: 'gravite',
 	category: 'type',
+	organization: 'organisation',
 	team: 'equipe',
 	actor: 'acteur',
 	resource: 'ressource',

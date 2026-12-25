@@ -19,7 +19,9 @@ describe('platform in memory', () => {
 
 		const { machines, memoryHistory } = await platform.get()
 		const { used, limit } = totalQuota(
-			(await quotas.everyTeam()).map(({ quota }) => quota),
+			(await quotas.everyOrganization())
+				.flatMap(({ teams }) => teams)
+				.map(({ quota }) => quota),
 		)
 
 		expect(used).toEqual(

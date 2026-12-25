@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import type { Organization } from '#/modules/organizations/domain/organization'
 import { formatFileDay } from '#/shared/domain/moment'
 import { button } from '#/shared/ui/button-styles'
 import { Loadable } from '#/shared/ui/loadable'
@@ -8,9 +9,9 @@ import { saveFile } from '#/shared/ui/save-file'
 import { SearchField } from '#/shared/ui/search-field'
 import { SegmentedControl } from '#/shared/ui/segmented-control'
 import type { AuditFilter } from '../domain/audit.port'
-import { parseQuery, type QueryFilter } from '../domain/audit-query'
+import { type QueryFilter, toggleFilter } from '../domain/audit-query'
 import { recordOf } from '../domain/audit-record'
-import { type Period, periods } from '../domain/period'
+import { defaultPeriod, periods } from '../domain/period'
 import {
 	useAuditEntries,
 	useAuditSummary,
@@ -22,30 +23,26 @@ import { EntriesSkeleton } from '../ui/entries-skeleton'
 import { EntriesTable } from '../ui/entries-table'
 import { FilterPanel } from '../ui/filter-panel'
 import { Timeline } from '../ui/timeline'
+import { filterOf, type JournalSearch, writtenPeriod } from './journal-search'
 
 interface JournalProps {
-	readonly query: string
-	readonly period: Period
-	readonly openEntry: string | undefined
-	readonly onQuery: (query: string) => void
-	readonly onPeriod: (period: Period) => void
-	readonly onToggleFilter: (filter: QueryFilter) => void
-	readonly onOpen: (entry: string | undefined) => void
+	readonly search: JournalSearch
+	/** Its entries only, or those of the whole platform. */
+	readonly organization?: Organization
+	readonly onSearch: (update: (search: JournalSearch) => JournalSearch) => void
 }
 
-export function Journal({
-	query,
-	period,
-	openEntry,
-	onQuery,
-	onPeriod,
-	onToggleFilter,
-	onOpen,
-}: JournalProps) {
-	const filter = useMemo<AuditFilter>(
-		() => ({ query: parseQuery(query), period }),
-		[query, period],
+export function Journal({ search, organization, onSearch }: JournalProps) {
+	const { query = '', period = defaultPeriod, entry: openEntry } = search
+	const organizationId = organization?.id
+	const filter = useMemo(
+		() => filterOf({ query, period }, organizationId),
+		[query, period, organizationId],
 	)
+	const toggle = (toggled: QueryFilter) =>
+		onSearch(({ query = '' }) => ({
+			query: toggleFilter(query, toggled) || undefined,
+		}))
 	const [showsFilters, setShowsFilters] = useState(false)
 	const summary = useAuditSummary(filter)
 	const live = useLiveEntries(filter)
@@ -55,6 +52,9 @@ export function Journal({
 		<Page density="wide">
 			<PageHeader
 				title={texts.journal.title}
+				description={
+					organization && texts.journal.ofOrganization(organization.name)
+				}
 				action={
 					<div className="flex flex-wrap gap-2">
 						<LiveToggle pressed={live.state === 'on'} onToggle={live.toggle} />
@@ -73,7 +73,9 @@ export function Journal({
 						density="dense"
 						texts={texts.journal.query}
 						query={query}
-						onSearch={onQuery}
+						onSearch={(typed) =>
+							onSearch(() => ({ query: typed || undefined }))
+						}
 					/>
 				</div>
 				<SegmentedControl
@@ -85,17 +87,20 @@ export function Journal({
 						value,
 						label: texts.journal.periods[value],
 					}))}
-					onChange={onPeriod}
+					onChange={(chosen) =>
+						onSearch(() => ({ period: writtenPeriod(chosen) }))
+					}
 				/>
 			</div>
 			<Timeline summary={summary} live={live.state === 'on'} />
 			<div className="grid items-start gap-3 lg:grid-cols-[260px_minmax(0,1fr)]">
 				<FilterPanel
 					summary={summary}
+					hidesOrganizations={organization !== undefined}
 					activeCount={filter.query.filters.length}
 					expanded={showsFilters}
 					onExpand={setShowsFilters}
-					onToggle={onToggleFilter}
+					onToggle={toggle}
 				/>
 				<section
 					aria-label={texts.journal.title}
@@ -131,8 +136,8 @@ export function Journal({
 											!entries.isFetching &&
 											!entries.isFetchNextPageError
 										}
-										onOpen={onOpen}
-										onFilter={onToggleFilter}
+										onOpen={(entry) => onSearch(() => ({ entry }))}
+										onFilter={toggle}
 										onReadMore={entries.fetchNextPage}
 									/>
 								)}

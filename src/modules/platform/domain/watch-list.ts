@@ -22,7 +22,7 @@ export type WatchedItem =
 	| ({ readonly reason: 'disk'; readonly share: number } & PlacedService)
 	| {
 			readonly reason: 'quota'
-			readonly team: Pick<Team, 'id' | 'name'>
+			readonly team: Pick<Team, 'id' | 'name' | 'organization'>
 			readonly quota: Quota
 			readonly resource: ResourceKind
 	  }

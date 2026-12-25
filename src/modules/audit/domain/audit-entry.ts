@@ -1,3 +1,7 @@
+import type {
+	Organization,
+	OrganizationRole,
+} from '#/modules/organizations/domain/organization'
 import type { Maximum } from '#/modules/quotas/domain/rules'
 import type { AccessRole } from '#/modules/services/domain/access'
 import type { ServiceKind } from '#/modules/services/domain/service-kind'
@@ -17,8 +21,9 @@ interface Envelope {
 	readonly id: string
 	readonly at: Date
 	readonly actor: Actor
-	/** The name of the team the entry is about. */
-	readonly team: string
+	readonly organization: Organization
+	/** The name of the team, missing when the entry is about the organization. */
+	readonly team?: string
 	readonly origin: Origin
 }
 
@@ -54,13 +59,27 @@ export interface DeployFailed extends OnService {
 	readonly outcome: 'failed'
 }
 
-export interface TeamChanged extends Allowed {
+interface OnTeam {
+	readonly team: string
+}
+
+export interface TeamChanged extends OnTeam, Allowed {
 	readonly action: 'team.create' | 'quota.update' | 'rules.update'
 }
 
-export interface MemberAdded extends Allowed {
+export interface MemberAdded extends OnTeam, Allowed {
 	readonly action: 'member.add'
 	readonly member: string
+}
+
+export interface OrganizationChanged extends Allowed {
+	readonly action: 'organization.create' | 'organization.quota'
+}
+
+export interface OrganizationMemberChanged extends Allowed {
+	readonly action: 'organization.member' | 'organization.role'
+	readonly member: string
+	readonly role: OrganizationRole
 }
 
 export interface DataUsed extends OnService, Allowed {
@@ -97,6 +116,8 @@ export type AuditEvent =
 	| DeployFailed
 	| TeamChanged
 	| MemberAdded
+	| OrganizationChanged
+	| OrganizationMemberChanged
 	| DataUsed
 	| BackedUp
 	| Refusal
@@ -137,7 +158,9 @@ export function categoryOf({ action }: AuditEvent): Category {
 }
 
 export function resourceOf(entry: AuditEntry): string {
-	return 'service' in entry ? entry.service : entry.team
+	return 'service' in entry
+		? entry.service
+		: (entry.team ?? entry.organization.name)
 }
 
 export interface RefusalCount {

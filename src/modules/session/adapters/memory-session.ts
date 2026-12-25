@@ -1,7 +1,12 @@
 import type { MemorySandbox } from '#/modules/sandbox/adapters/memory-sandbox'
 import type { MemoryDirectory } from '#/modules/teams/adapters/memory-directory'
 import { NotFound } from '#/shared/domain/errors'
-import type { Project, Role, User } from '../domain/session'
+import type {
+	Project,
+	ReachableOrganization,
+	Role,
+	User,
+} from '../domain/session'
 import type { SessionPort } from '../domain/session.port'
 
 interface SampleUser extends User {
@@ -21,12 +26,18 @@ export const sampleUsers = [
 		title: 'Développeuse',
 		role: 'developer',
 	},
+	{
+		id: 'karim.haddad',
+		name: 'Karim Haddad',
+		title: "Responsable d'Exemple",
+		role: 'developer',
+	},
 ] as const satisfies readonly SampleUser[]
 
 interface Options {
 	readonly sandbox: Pick<MemorySandbox, 'read' | 'respond'>
 	readonly storage: Pick<Storage, 'getItem' | 'setItem'>
-	readonly directory: Pick<MemoryDirectory, 'teams'>
+	readonly directory: Pick<MemoryDirectory, 'organizations' | 'teams'>
 }
 
 export function createMemorySession({
@@ -49,6 +60,24 @@ export function createMemorySession({
 					team: { id, name },
 				})),
 			)
+	/** The infra team manages every organization, the others see the ones they belong to. */
+	const organizationsOf = ({
+		id: person,
+		role,
+	}: SampleUser): readonly ReachableOrganization[] =>
+		directory.organizations().flatMap(({ id, name, members }) => {
+			const membership = members.find((member) => member.id === person)
+			return role === 'infra' || membership
+				? [
+						{
+							id,
+							name,
+							manages: role === 'infra' || membership?.role === 'owner',
+						},
+					]
+				: []
+		})
+
 	const signedIn = () => {
 		const { accountId } = sandbox.read()
 		const user = sampleUsers.find(({ id }) => id === accountId)
@@ -66,10 +95,12 @@ export function createMemorySession({
 					const opened = storage.getItem(openedKey(user.id))
 					const currentProject =
 						projects.find(({ id }) => id === opened) ?? projects[0]
-					if (!currentProject) throw new NotFound()
+					const [organization, ...others] = organizationsOf(user)
+					if (!organization) throw new NotFound()
 					return {
 						user,
 						role: user.role,
+						organizations: [organization, ...others],
 						projects,
 						currentProject,
 					}

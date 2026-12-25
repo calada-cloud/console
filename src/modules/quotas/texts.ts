@@ -1,5 +1,6 @@
 import type { ServiceKind } from '#/modules/services/domain/service-kind'
 import {
+	formatAmount,
 	formatQuantity,
 	isPlural,
 	type ResourceKind,
@@ -21,6 +22,48 @@ const oneOf = {
 
 const maximumOf = (kind: ServiceKind, { resource, amount }: Maximum) =>
 	`${formatQuantity(resource, amount)}${resource === 'memory' ? ' de mémoire' : ''} au maximum ${oneOf[kind]}`
+
+const taken = (kind: ResourceKind, amount: number, one: string, many: string) =>
+	`${formatQuantity(kind, amount)} ${isPlural(kind, amount) ? many : one}`
+
+/** What changes between the limit of a team and the limit of an organization. */
+export interface LimitWording {
+	/** `left` is free. */
+	readonly usage: (kind: ResourceKind, used: number, left: number) => string
+	readonly problems: Readonly<Record<LimitProblem, (bound: string) => string>>
+}
+
+const team = {
+	hint: "Ce que l'équipe peut utiliser en tout, pris sur le quota de l'organisation.",
+	usage: (kind: ResourceKind, used: number, left: number) =>
+		`${taken(kind, used, 'utilisé', 'utilisés')}, ${formatAmount(kind, left)} ${isPlural(kind, left) ? 'libres' : 'libre'}`,
+	problems: {
+		'below-usage': (lowest: string) =>
+			`Au moins ${lowest} : c'est déjà utilisé.`,
+		'beyond-free': (highest: string) =>
+			`Au plus ${highest} : l'organisation n'a rien d'autre à distribuer.`,
+	},
+} as const satisfies LimitWording & { readonly hint: string }
+
+const organization = {
+	hint: 'Ce que ses équipes se répartissent.',
+	usage: (kind: ResourceKind, used: number, left: number) =>
+		`${taken(kind, used, 'réparti', 'répartis')}, ${formatAmount(kind, left)} à répartir`,
+	problems: {
+		'below-usage': (lowest: string) =>
+			`Au moins ${lowest} : c'est déjà réparti entre les équipes.`,
+		'beyond-free': (highest: string) =>
+			`Au plus ${highest} : la plateforme n'a rien d'autre à distribuer.`,
+	},
+	left: (kind: ResourceKind, left: number) =>
+		`${formatQuantity(kind, left)} à répartir`,
+	shared: (kind: ResourceKind, used: number, limit: number) =>
+		`${taken(kind, used, 'réparti', 'répartis')} sur ${formatAmount(kind, limit)}`,
+	nothing: "L'équipe infra n'a pas encore donné de quota à cette organisation.",
+	nothingForInfra:
+		'Donne un quota à cette organisation : sans lui, ses équipes ne peuvent rien créer.',
+	contact: "L'équipe infra peut changer ce quota.",
+} as const satisfies LimitWording & Record<string, unknown>
 
 export const texts = {
 	section: {
@@ -46,12 +89,12 @@ export const texts = {
 		legend: 'Gris : déjà utilisé. Couleur : ce service.',
 		largest: 'Ce qui prend la place',
 		consumer: (service: string, quantity: string) => `${service} ${quantity}`,
-		contact: "L'équipe infra peut augmenter ce quota.",
+		contact:
+			"Un responsable de l'organisation ou l'équipe infra peut augmenter ce quota.",
 	},
 	adjust: (team: string) => `Régler l'équipe ${team}`,
 	editor: {
 		title: 'Quota',
-		hint: "Ce que l'équipe peut utiliser en tout.",
 		units: {
 			memory: 'Go',
 			cpu: 'cœurs',
@@ -59,30 +102,16 @@ export const texts = {
 		} satisfies Record<ResourceKind, string>,
 		decrease: 'Réduire',
 		increase: 'Augmenter',
-		usage: (
-			kind: ResourceKind,
-			used: number,
-			left: number,
-			formattedLeft: string,
-		) =>
-			`${formatQuantity(kind, used)} ${isPlural(kind, used) ? 'utilisés' : 'utilisé'}, ${formattedLeft} ${isPlural(kind, left) ? 'libres' : 'libre'}`,
-		problems: {
-			'not-a-number': () => 'Écris un nombre entier.',
-			'below-usage': (lowest: string) =>
-				`Au moins ${lowest} : c'est déjà utilisé.`,
-			'beyond-capacity': (_lowest: string, highest: string) =>
-				`Au plus ${highest} : la plateforme n'a rien d'autre à distribuer.`,
-		} satisfies Record<
-			LimitProblem | 'not-a-number',
-			(lowest: string, highest: string) => string
-		>,
+		notANumber: 'Écris un nombre entier.',
 		submit: 'Enregistrer le quota',
 		pending: 'Enregistrement…',
 		done: 'Le quota a changé.',
 		refused:
-			"Le quota n'a pas changé. L'utilisation ou la capacité a bougé entre-temps.",
+			"Le quota n'a pas changé. Ce qui est pris ou disponible a bougé entre-temps.",
 		unchanged: "Le quota n'a pas changé. Réessaie.",
 	},
+	team,
+	organization,
 	rules: {
 		title: 'Règles',
 		hint: 'Ce que chacun peut créer seul.',
@@ -107,7 +136,8 @@ export const texts = {
 		unchanged: "La règle n'a pas changé. Réessaie.",
 		overMaximum: (kind: ServiceKind, maximum: Maximum) =>
 			`Limite de l'équipe : ${maximumOf(kind, maximum)}.`,
-		contact: "L'équipe infra peut changer cette règle.",
+		contact:
+			"Un responsable de l'organisation ou l'équipe infra peut changer cette règle.",
 		summary: (limits: number) => {
 			if (limits === 0) return "L'équipe est libre dans son quota."
 			return `L'équipe est libre dans son quota, avec ${limits > 1 ? `${limits} limites` : '1 limite'}.`

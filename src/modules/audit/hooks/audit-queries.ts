@@ -42,6 +42,6 @@ export const auditQueries = {
 }
 
 /** Two spellings of the same query give the same entries. */
-function keyOf({ query, period }: AuditFilter) {
-	return [writeQuery(query), period]
+function keyOf({ query, period, organization }: AuditFilter) {
+	return [writeQuery(query), period, organization]
 }

@@ -55,7 +55,7 @@ const columns = helper.columns([
 	}),
 ])
 
-const widths = [36, 24, 166, 134, undefined, 120, 136]
+const widths = [36, 24, 166, 134, undefined, 152, 136]
 const columnCount = widths.length
 
 const rowHeight = 31
@@ -137,7 +137,7 @@ export function EntriesTable({
 			<table
 				ref={element}
 				aria-rowcount={rows.length + 1}
-				className="w-full min-w-[820px] table-fixed [overflow-anchor:none]"
+				className="w-full min-w-[852px] table-fixed [overflow-anchor:none]"
 			>
 				<thead className="border-border border-b bg-rail text-[12px] text-muted">
 					{table.getHeaderGroups().map((group) => (

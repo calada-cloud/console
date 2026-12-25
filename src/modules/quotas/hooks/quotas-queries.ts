@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import type { TeamId } from '#/shared/domain/identifiers'
+import type { OrganizationId, TeamId } from '#/shared/domain/identifiers'
 import type { QuotasPort } from '../domain/quotas.port'
 
 export const quotasQueries = {
@@ -8,10 +8,15 @@ export const quotasQueries = {
 			queryKey: ['quotas', 'team', team],
 			queryFn: ({ signal }) => port.get(team, signal),
 		}),
-	everyTeam: (port: QuotasPort) =>
+	ofOrganization: (port: QuotasPort, organization: OrganizationId) =>
 		queryOptions({
-			queryKey: ['quotas', 'every-team'],
-			queryFn: ({ signal }) => port.everyTeam(signal),
+			queryKey: ['quotas', 'organization', organization],
+			queryFn: ({ signal }) => port.ofOrganization(organization, signal),
+		}),
+	everyOrganization: (port: QuotasPort) =>
+		queryOptions({
+			queryKey: ['quotas', 'every-organization'],
+			queryFn: ({ signal }) => port.everyOrganization(signal),
 		}),
 	rules: (port: QuotasPort, team: TeamId) =>
 		queryOptions({

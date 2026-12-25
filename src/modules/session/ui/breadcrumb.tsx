@@ -1,23 +1,28 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { CaladaMark } from '#/shared/ui/calada-mark'
-import type { OrganizationSummary, Project } from '../domain/session'
+import { type Place, projectsIn, type Session } from '../domain/session'
 import { texts } from '../texts'
 import { BreadcrumbMenu } from './breadcrumb-menu'
 import { organizationEntries, projectEntries } from './search-entries'
 
 interface BreadcrumbProps {
-	readonly project: Project
-	readonly projects: readonly Project[]
-	readonly organizations: readonly OrganizationSummary[]
+	readonly session: Session
+	readonly place: Place
+	/** At the end of the organizations, for those who may create one. */
+	readonly createOrganization: ((close: () => void) => ReactNode) | undefined
 }
 
+const segment =
+	'squircle flex min-h-9 min-w-0 items-center gap-2 rounded-[9px] px-2'
+
 export function Breadcrumb({
-	project,
-	projects,
-	organizations,
+	session,
+	place,
+	createOrganization,
 }: BreadcrumbProps) {
-	const { organization } = project
+	const { organization, project } = place
+	const projects = projectsIn(session, organization)
 	const organizationName = (
 		<>
 			<span
@@ -31,7 +36,7 @@ export function Breadcrumb({
 			</span>
 		</>
 	)
-	const projectName = (
+	const projectName = project && (
 		<>
 			<span className="truncate font-semibold">{project.name}</span>
 			<span className="truncate text-subtle max-sm:sr-only">
@@ -45,8 +50,7 @@ export function Breadcrumb({
 			<ol className="flex items-center gap-1">
 				<li className="flex-none">
 					<Link
-						to="/projects/$project"
-						params={{ project: project.id }}
+						to="/"
 						aria-label={texts.homeLink}
 						className="flex items-center gap-[9px] pr-1.5"
 					>
@@ -57,33 +61,42 @@ export function Breadcrumb({
 					</Link>
 				</li>
 				<Segment>
-					{organizations.length > 1 ? (
+					{session.organizations.length > 1 || createOrganization ? (
 						<BreadcrumbMenu
 							texts={texts.organizationMenu}
-							entries={organizationEntries(organizations, project)}
+							entries={organizationEntries(session, place)}
+							footer={createOrganization}
 						>
 							{organizationName}
 						</BreadcrumbMenu>
 					) : (
-						<Label>{organizationName}</Label>
-					)}
-				</Segment>
-				<Segment>
-					{projects.length > 1 ? (
-						<BreadcrumbMenu
-							texts={texts.projectMenu}
-							entries={projectEntries(
-								projects,
-								project,
-								({ team }) => team.name,
-							)}
+						<Link
+							to="/organizations/$organization"
+							params={{ organization: organization.id }}
+							className={`${segment} hover:bg-rail-accent`}
 						>
-							{projectName}
-						</BreadcrumbMenu>
-					) : (
-						<Label>{projectName}</Label>
+							{organizationName}
+						</Link>
 					)}
 				</Segment>
+				{project && (
+					<Segment>
+						{projects.length > 1 ? (
+							<BreadcrumbMenu
+								texts={texts.projectMenu}
+								entries={projectEntries(
+									projects,
+									project,
+									({ team }) => team.name,
+								)}
+							>
+								{projectName}
+							</BreadcrumbMenu>
+						) : (
+							<span className={segment}>{projectName}</span>
+						)}
+					</Segment>
+				)}
 			</ol>
 		</nav>
 	)
@@ -97,13 +110,5 @@ function Segment({ children }: { readonly children: ReactNode }) {
 			</span>
 			{children}
 		</li>
-	)
-}
-
-function Label({ children }: { readonly children: ReactNode }) {
-	return (
-		<span className="flex min-h-9 min-w-0 items-center gap-2 px-2">
-			{children}
-		</span>
 	)
 }

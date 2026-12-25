@@ -1,3 +1,4 @@
+import type { Organization } from '#/modules/organizations/domain/organization'
 import {
 	type MemorySandbox,
 	signedInName,
@@ -8,6 +9,7 @@ import type {
 	AuditFilter,
 	AuditFollower,
 	AuditPort,
+	AuditScope,
 } from '../domain/audit.port'
 import {
 	type AuditEntry,
@@ -15,7 +17,6 @@ import {
 	categoryOf,
 	countRefusals,
 } from '../domain/audit-entry'
-import type { AuditQuery } from '../domain/audit-query'
 import {
 	type SearchableEntry,
 	search,
@@ -26,9 +27,12 @@ import { rangeOf } from '../domain/period'
 import { createAuditSamples, type StoredEntry } from './memory-audit-samples'
 
 export interface MemoryAudit extends AuditPort {
-	record(project: ProjectId, event: AuditEvent): void
-	/** For what is about a team rather than one of its projects. */
-	recordTeam(team: string, event: AuditEvent): void
+	recordIn(project: ProjectId, event: AuditEvent): void
+	/** For what is about a team or an organization, rather than a project. */
+	record(
+		about: { readonly organization: Organization },
+		event: AuditEvent,
+	): void
 }
 
 interface Options {
@@ -62,30 +66,39 @@ export function createMemoryAudit({
 	const listeners = new Set<(entry: AuditEntry) => void>()
 
 	const entries = () => journal.map(({ entry }) => entry)
-	const matching = ({ query, period }: AuditFilter) =>
-		search(
-			journal.map(({ searched }) => searched),
-			query,
-			rangeOf(period, new Date()),
-		)
+	const within = ({ organization }: AuditScope) =>
+		journal
+			.map(({ searched }) => searched)
+			.filter(
+				({ entry }) => !organization || entry.organization.id === organization,
+			)
+	const matching = ({ period, ...scope }: AuditFilter) =>
+		search(within(scope), scope.query, rangeOf(period, new Date()))
 	const add = (stored: StoredEntry) => {
 		journal = [indexed(stored), ...journal]
 		for (const listener of listeners) listener(stored.entry)
 	}
-	const newEntry = (team: string, event: AuditEvent): AuditEntry => {
+	const newEntry = (
+		{ id, name }: Organization,
+		event: AuditEvent,
+	): AuditEntry => {
 		recorded += 1
 		return {
 			id: `evt_new_${recorded}`,
 			at: new Date(),
 			actor: { name: signedInName(sandbox), kind: 'person' },
-			team,
+			organization: { id, name },
 			origin: { address: '10.8.0.153', via: 'console' },
 			...event,
 		}
 	}
 
-	const listen = (query: AuditQuery, { onEntry }: AuditFollower) => {
+	const listen = (
+		{ query, organization }: AuditScope,
+		{ onEntry }: AuditFollower,
+	) => {
 		const listener = (entry: AuditEntry) => {
+			if (organization && entry.organization.id !== organization) return
 			for (const kept of search(
 				[searchable(entry)],
 				query,
@@ -149,23 +162,19 @@ export function createMemoryAudit({
 				},
 				signal,
 			),
-		summary: ({ query, period }, signal) =>
+		summary: ({ period, ...scope }, signal) =>
 			sandbox.respond(
 				'audit.summary',
 				() =>
-					summarize(
-						journal.map(({ searched }) => searched),
-						query,
-						rangeOf(period, new Date()),
-					),
+					summarize(within(scope), scope.query, rangeOf(period, new Date())),
 				signal,
 			),
 		every: (filter) => sandbox.respond('audit.every', () => matching(filter)),
-		follow: (query, follower) => {
+		follow: (scope, follower) => {
 			const link = new AbortController()
 			let stopListening = () => {}
 			sandbox
-				.respond('audit.follow', () => listen(query, follower), link.signal)
+				.respond('audit.follow', () => listen(scope, follower), link.signal)
 				.then(
 					(stop) => {
 						if (link.signal.aborted) stop()
@@ -180,8 +189,11 @@ export function createMemoryAudit({
 				stopListening()
 			}
 		},
-		record: (project, event) =>
-			add({ project, entry: newEntry(directory.teamOf(project).name, event) }),
-		recordTeam: (team, event) => add({ entry: newEntry(team, event) }),
+		recordIn: (project, event) => {
+			const { organization, name } = directory.teamOf(project)
+			add({ project, entry: { team: name, ...newEntry(organization, event) } })
+		},
+		record: ({ organization }, event) =>
+			add({ entry: newEntry(organization, event) }),
 	}
 }

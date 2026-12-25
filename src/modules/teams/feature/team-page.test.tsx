@@ -17,7 +17,7 @@ const rule = async (subject: string) =>
 
 describe('team page', () => {
 	it('shows the quota, the rules and the members', async () => {
-		renderApp('/infra/teams/produit-web')
+		renderApp('/organizations/exemple/teams/produit-web')
 
 		await heading('Produit web')
 		expect(
@@ -41,7 +41,7 @@ describe('team page', () => {
 	})
 
 	it('changes the quota once it is saved', async () => {
-		renderApp('/infra/teams/produit-web')
+		renderApp('/organizations/exemple/teams/produit-web')
 
 		await memory()
 		await userEvent.click(
@@ -64,10 +64,10 @@ describe('team page', () => {
 
 	it.each([
 		['8', /Au moins 20\sGo/],
-		['500', /Au plus 192\sGo/],
+		['500', /Au plus 64\sGo : l'organisation n'a rien d'autre/],
 		['beaucoup', /Écris un nombre entier/],
 	])('refuses %s as a limit and says why', async (typed, problem) => {
-		renderApp('/infra/teams/produit-web')
+		renderApp('/organizations/exemple/teams/produit-web')
 		const field = await memory()
 
 		await userEvent.clear(field)
@@ -82,7 +82,7 @@ describe('team page', () => {
 	})
 
 	it('stops at what is already used', async () => {
-		renderApp('/infra/teams/produit-web')
+		renderApp('/organizations/exemple/teams/produit-web')
 		await memory()
 		const less = screen.getByRole('button', { name: 'Réduire, Mémoire' })
 
@@ -93,7 +93,7 @@ describe('team page', () => {
 	})
 
 	it('applies a new rule to the creation of a service', async () => {
-		const { router } = renderApp('/infra/teams/produit-web')
+		const { router } = renderApp('/organizations/exemple/teams/produit-web')
 		await userEvent.click(
 			(await rule('Stockage de fichiers')).getByRole('radio', {
 				name: 'Limité',
@@ -118,60 +118,8 @@ describe('team page', () => {
 		await heading('Produit web')
 	})
 
-	it('creates a team and opens its page', async () => {
-		const { router } = renderApp('/infra/teams/produit-web')
-		await userEvent.click(
-			await screen.findByRole('button', { name: 'Créer une équipe' }),
-		)
-		const dialog = within(await screen.findByRole('dialog'))
-		const name = await dialog.findByLabelText("Nom de l'équipe")
-		await expectAccessible()
-
-		await userEvent.click(
-			dialog.getByRole('button', { name: "Créer l'équipe" }),
-		)
-		expect(await dialog.findAllByText('Donne un nom.')).toHaveLength(2)
-		expect(
-			dialog.getByText("Choisis qui est responsable de l'équipe."),
-		).toBeVisible()
-		await waitFor(() => expect(name).toHaveFocus())
-
-		await userEvent.type(name, 'Données')
-		await userEvent.type(
-			dialog.getByLabelText('Nom du premier projet'),
-			'Plans',
-		)
-		await userEvent.selectOptions(
-			dialog.getByLabelText('Responsable'),
-			'Marc Lefort',
-		)
-		await userEvent.click(
-			dialog.getByRole('button', { name: "Créer l'équipe" }),
-		)
-		expect(
-			await dialog.findByText('Une équipe porte déjà ce nom.'),
-		).toBeVisible()
-		expect(name).toHaveFocus()
-
-		await userEvent.clear(name)
-		await userEvent.type(name, 'Atelier')
-		await userEvent.click(
-			dialog.getByRole('button', { name: "Créer l'équipe" }),
-		)
-
-		await heading('Atelier')
-		expect(router.state.location.pathname).toBe('/infra/teams/atelier')
-		expect(screen.getByText("L'équipe Atelier est créée.")).toBeInTheDocument()
-		expect(await memory()).toHaveValue('16')
-		expect(
-			screen.getByRole('row', {
-				name: 'Marc Lefort Responsable Tout, et inviter des membres',
-			}),
-		).toBeVisible()
-	})
-
 	it('adds a member with a role', async () => {
-		renderApp('/infra/teams/interne')
+		renderApp('/organizations/exemple/teams/interne')
 		const open = await screen.findByRole('button', {
 			name: 'Ajouter un membre',
 		})
@@ -204,45 +152,8 @@ describe('team page', () => {
 		await waitFor(() => expect(open).toHaveFocus())
 	})
 
-	it('creates an organization that the breadcrumb then offers', async () => {
-		renderApp('/infra/teams/produit-web')
-		await userEvent.click(
-			await screen.findByRole('button', { name: 'Créer une organisation' }),
-		)
-		const dialog = within(await screen.findByRole('dialog'))
-		await userEvent.type(
-			await dialog.findByLabelText("Nom de l'organisation"),
-			'Fabrique',
-		)
-		await userEvent.type(
-			dialog.getByLabelText('Nom de la première équipe'),
-			'Atelier',
-		)
-		await userEvent.type(
-			dialog.getByLabelText('Nom du premier projet'),
-			'Plans',
-		)
-		await userEvent.selectOptions(
-			dialog.getByLabelText('Responsable'),
-			'Léa Martin',
-		)
-		await userEvent.click(
-			dialog.getByRole('button', { name: "Créer l'organisation" }),
-		)
-
-		await heading('Atelier')
-		await userEvent.click(
-			screen.getByRole('button', { name: /Changer d'organisation/ }),
-		)
-		await userEvent.click(
-			await screen.findByRole('link', { name: /Fabrique.*1 projet/ }),
-		)
-		await heading('Plans')
-		expect(await screen.findByText(/Ce projet est vide/)).toBeVisible()
-	})
-
 	it('keeps the quota when saving fails, then saves it', async () => {
-		renderApp('/infra/teams/produit-web')
+		renderApp('/organizations/exemple/teams/produit-web')
 		await memory()
 		sessionStorage.setItem('calada.sandbox.network', 'failing')
 
@@ -256,15 +167,47 @@ describe('team page', () => {
 		expect(await memory()).toHaveValue('36')
 	})
 
-	it('does not know every team', async () => {
-		renderApp('/infra/teams/inconnue')
+	it('tells what became free to the organization', async () => {
+		renderApp('/organizations/exemple/teams/produit-web')
+		await memory()
+		await userEvent.click(
+			screen.getByRole('button', { name: 'Réduire, Mémoire' }),
+		)
+		await userEvent.click(await saveButton())
+		await screen.findByText('Le quota a changé.')
+
+		await userEvent.click(
+			within(screen.getByRole('main')).getByRole('link', { name: 'Exemple' }),
+		)
+
+		await heading('Exemple')
+		expect(
+			await screen.findByText(/156\sGo répartis, 36 à répartir/),
+		).toBeVisible()
+	})
+
+	it.each([
+		'/organizations/exemple/teams/inconnue',
+		'/organizations/exemple-labo/teams/produit-web',
+	])('does not know %s', async (path) => {
+		renderApp(path)
 
 		await heading('Page introuvable')
+	})
+
+	it('opens to the owner of the organization, not to its members', async () => {
+		const path = '/organizations/exemple/teams/donnees'
+		const { unmount } = renderApp(path, { accountId: 'karim.haddad' })
+		await heading('Données')
+		unmount()
+
+		renderApp(path, { accountId: 'lea.martin' })
+		await heading('Accès refusé')
 	})
 })
 
 describe('quota help', () => {
-	it('leads the infra team to the page of the team', async () => {
+	it('leads those who manage the organization to the page of the team', async () => {
 		renderApp('/projects/boutique/create/db')
 		await userEvent.click(await screen.findByRole('radio', { name: /Grande/ }))
 
@@ -280,7 +223,9 @@ describe('quota help', () => {
 		await userEvent.click(await screen.findByRole('radio', { name: /Grande/ }))
 
 		expect(
-			await screen.findByText("L'équipe infra peut augmenter ce quota."),
+			await screen.findByText(
+				"Un responsable de l'organisation ou l'équipe infra peut augmenter ce quota.",
+			),
 		).toBeVisible()
 		expect(screen.queryByRole('link', { name: /Régler/ })).toBeNull()
 	})

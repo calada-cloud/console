@@ -1,6 +1,15 @@
-import type { Organization } from '#/modules/session/domain/session'
+import type {
+	Organization,
+	OrganizationDetails,
+	OrganizationMember,
+} from '#/modules/organizations/domain/organization'
+import {
+	distinctPeople,
+	type Person,
+} from '#/modules/organizations/domain/people'
 import { NotFound } from '#/shared/domain/errors'
 import {
+	type OrganizationId,
 	organizationId,
 	type ProjectId,
 	projectId,
@@ -87,35 +96,104 @@ const sampleTeams: readonly Team[] = [
 	},
 ]
 
+/** One of the owners of its teams answers for each sample organization. */
+const sampleOwners = new Set(['karim.haddad', 'julie.caron'])
+
+const sampleOrganizations: readonly OrganizationDetails[] = [
+	exemple,
+	exempleLabo,
+].map((organization) => ({
+	...organization,
+	members: distinctPeople(
+		sampleTeams
+			.filter((team) => team.organization === organization)
+			.flatMap(({ members }) => members),
+	).map((person) => ({
+		...person,
+		role: sampleOwners.has(person.id) ? 'owner' : 'member',
+	})),
+}))
+
 /** Who works where. The other memory adapters read it, so that they agree. */
 export interface MemoryDirectory {
+	people(): readonly Person[]
+	person(id: string): Person
+	organizations(): readonly OrganizationDetails[]
+	organization(id: OrganizationId): OrganizationDetails
+	addOrganization(organization: Organization): OrganizationDetails
+	/** Adds the person, or changes their role. */
+	setOrganizationMember(
+		id: OrganizationId,
+		member: OrganizationMember,
+	): OrganizationDetails
 	teams(): readonly Team[]
 	team(id: TeamId): Team
 	teamOf(project: ProjectId): Team
+	/** The members of a team belong to its organization. */
 	add(team: Team): void
 	addMember(id: TeamId, member: Member): Team
 }
 
+function known<Value>(value: Value | undefined): Value {
+	if (value === undefined) throw new NotFound()
+	return value
+}
+
 export function createMemoryDirectory(): MemoryDirectory {
 	let teams = sampleTeams
-	const known = (team: Team | undefined): Team => {
-		if (!team) throw new NotFound()
-		return team
-	}
+	let organizations = sampleOrganizations
 
+	const people = () =>
+		distinctPeople(organizations.flatMap(({ members }) => members))
+	const organizationWith = (id: OrganizationId) =>
+		known(organizations.find((organization) => organization.id === id))
 	const teamWith = (id: TeamId) => known(teams.find((team) => team.id === id))
 
+	const setOrganizationMember = (
+		id: OrganizationId,
+		member: OrganizationMember,
+	) => {
+		const organization = organizationWith(id)
+		const changed = {
+			...organization,
+			members: [
+				...organization.members.filter((other) => other.id !== member.id),
+				member,
+			],
+		}
+		organizations = organizations.map((other) =>
+			other === organization ? changed : other,
+		)
+		return changed
+	}
+	const join = (id: OrganizationId, { id: person, name }: Person) => {
+		if (organizationWith(id).members.every((member) => member.id !== person))
+			setOrganizationMember(id, { id: person, name, role: 'member' })
+	}
+
 	return {
+		people,
+		person: (id) => known(people().find((person) => person.id === id)),
+		organizations: () => organizations,
+		organization: organizationWith,
+		addOrganization: (organization) => {
+			const added = { ...organization, members: [] }
+			organizations = [...organizations, added]
+			return added
+		},
+		setOrganizationMember,
 		teams: () => teams,
 		team: teamWith,
 		teamOf: (id) => known(teamOfProject(teams, id)),
 		add: (team) => {
 			teams = [...teams, team]
+			for (const member of team.members) join(team.organization.id, member)
 		},
 		addMember: (id, newMember) => {
 			const team = teamWith(id)
 			const changed = { ...team, members: [...team.members, newMember] }
 			teams = teams.map((other) => (other === team ? changed : other))
+			join(team.organization.id, newMember)
 			return changed
 		},
 	}

@@ -1,5 +1,4 @@
 import { useId, useRef, useState } from 'react'
-import type { TeamId } from '#/shared/domain/identifiers'
 import {
 	formatAmount,
 	formatQuantity,
@@ -11,42 +10,45 @@ import {
 } from '#/shared/domain/resources'
 import { button } from '#/shared/ui/button-styles'
 import { texts as sharedTexts } from '#/shared/ui/texts'
-import { LimitRefused, limitProblem, type Quota } from '../domain/quota'
-import { useSetLimit } from '../hooks/use-quota-changes'
-import { texts } from '../texts'
+import { type Allowance, LimitRefused, limitProblem } from '../domain/quota'
+import type { SetLimit } from '../hooks/use-quota-changes'
+import { type LimitWording, texts } from '../texts'
 import { LimitField } from '../ui/limit-field'
 
-interface QuotaEditorProps {
-	readonly team: TeamId
-	readonly quota: Quota
-	/** What the platform can still distribute. */
+interface LimitEditorProps {
+	readonly allowance: Allowance
+	/** What can still be added to the limit. */
 	readonly free: Resources
+	readonly wording: LimitWording
+	readonly setLimit: SetLimit
 }
 
 type Draft = Readonly<Partial<Record<ResourceKind, string>>>
 
 /** Nothing changes before « Enregistrer »: one decision, one entry in the journal. */
-export function QuotaEditor({ team, quota, free }: QuotaEditorProps) {
+export function LimitEditor({
+	allowance,
+	free,
+	wording,
+	setLimit,
+}: LimitEditorProps) {
 	const titleId = useId()
 	const fields = useRef<HTMLFieldSetElement>(null)
-	const setLimit = useSetLimit(team)
 	const [draft, setDraft] = useState<Draft>({})
 
 	const wantedOf = (kind: ResourceKind) => {
 		const text = draft[kind]
-		return text === undefined ? quota.limit[kind] : parseAmount(kind, text)
+		return text === undefined ? allowance.limit[kind] : parseAmount(kind, text)
 	}
 	const problemOf = (kind: ResourceKind) => {
 		const wanted = wantedOf(kind)
-		if (wanted === undefined) return texts.editor.problems['not-a-number']()
-		const problem = limitProblem(quota, free, wanted, kind)
-		return (
-			problem &&
-			texts.editor.problems[problem](
-				formatQuantity(kind, roundUp(kind, quota.used[kind])),
-				formatQuantity(kind, quota.limit[kind] + free[kind]),
-			)
-		)
+		if (wanted === undefined) return texts.editor.notANumber
+		const problem = limitProblem(allowance, free, wanted, kind)
+		const bound =
+			problem === 'below-usage'
+				? roundUp(kind, allowance.used[kind])
+				: allowance.limit[kind] + free[kind]
+		return problem && wording.problems[problem](formatQuantity(kind, bound))
 	}
 	const change = (kind: ResourceKind, text: string) => {
 		setDraft((current) => ({ ...current, [kind]: text }))
@@ -58,7 +60,7 @@ export function QuotaEditor({ team, quota, free }: QuotaEditorProps) {
 	}
 
 	const changed = resourceKinds.some(
-		(kind) => wantedOf(kind) !== quota.limit[kind],
+		(kind) => wantedOf(kind) !== allowance.limit[kind],
 	)
 	const blocked = resourceKinds.some((kind) => problemOf(kind) !== undefined)
 	const save = () => {
@@ -99,9 +101,10 @@ export function QuotaEditor({ team, quota, free }: QuotaEditorProps) {
 						<LimitField
 							key={kind}
 							kind={kind}
-							quota={quota}
+							allowance={allowance}
 							free={free}
-							text={draft[kind] ?? formatAmount(kind, quota.limit[kind])}
+							wording={wording}
+							text={draft[kind] ?? formatAmount(kind, allowance.limit[kind])}
 							wanted={wantedOf(kind)}
 							problem={problemOf(kind)}
 							onChange={(text) => change(kind, text)}

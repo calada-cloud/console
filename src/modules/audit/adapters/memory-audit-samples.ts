@@ -1,4 +1,6 @@
+import type { Organization } from '#/modules/organizations/domain/organization'
 import {
+	organizationId,
 	type ProjectId,
 	projectId,
 	serviceName,
@@ -8,13 +10,15 @@ import type { Actor, AuditEntry, AuditEvent } from '../domain/audit-entry'
 
 export interface StoredEntry {
 	readonly entry: AuditEntry
-	/** Missing when the entry is about a team. */
+	/** Missing when the entry is about a team or an organization. */
 	readonly project?: ProjectId
 }
 
-type Scope =
-	| { readonly project: ProjectId; readonly team: string }
-	| { readonly project?: never; readonly team: string }
+interface Scope {
+	readonly project?: ProjectId
+	readonly team?: string
+	readonly organization: Organization
+}
 
 interface Sample {
 	readonly actor: Actor
@@ -26,13 +30,25 @@ const person = (name: string): Actor => ({ name, kind: 'person' })
 const application = (name: string): Actor => ({ name, kind: 'application' })
 const platform: Actor = { name: 'Plateforme', kind: 'platform' }
 
-const boutique: Scope = {
-	project: projectId('boutique'),
-	team: 'Produit web',
+const exemple: Organization = {
+	id: organizationId('exemple'),
+	name: 'Exemple',
 }
-const ventes: Scope = { project: projectId('ventes'), team: 'Données' }
-const corpus: Scope = { project: projectId('corpus'), team: 'Recherche' }
-const intranet: Scope = { project: projectId('intranet'), team: 'Interne' }
+const exempleLabo: Organization = {
+	id: organizationId('exemple-labo'),
+	name: 'Exemple Labo',
+}
+
+const scope = (organization: Organization, team: string, project: string) => ({
+	organization,
+	team,
+	project: projectId(project),
+})
+const boutique = scope(exemple, 'Produit web', 'boutique')
+const ventes = scope(exemple, 'Données', 'ventes')
+const entrepot = scope(exemple, 'Données', 'entrepot')
+const intranet = scope(exemple, 'Interne', 'intranet')
+const corpus = scope(exempleLabo, 'Recherche', 'corpus')
 
 const minute = 60_000
 const hour = 60 * minute
@@ -153,14 +169,20 @@ function administration(
 		{
 			at: daysAgo(6, 11, 20),
 			actor: person('Samira Benali'),
-			scope: { team: 'Données' },
-			event: { action: 'quota.update', outcome: 'allowed' },
+			scope: { organization: exemple },
+			event: { action: 'organization.quota', outcome: 'allowed' },
+		},
+		{
+			at: daysAgo(6, 11, 32),
+			actor: person('Karim Haddad'),
+			scope: { organization: exemple },
+			event: { action: 'quota.update', outcome: 'allowed', team: 'Données' },
 		},
 		{
 			at: daysAgo(20, 15, 10),
 			actor: person('Samira Benali'),
-			scope: { team: 'Recherche' },
-			event: { action: 'team.create', outcome: 'allowed' },
+			scope: { organization: exempleLabo },
+			event: { action: 'team.create', outcome: 'allowed', team: 'Recherche' },
 		},
 	]
 }
@@ -228,7 +250,11 @@ function pick(samples: readonly Sample[], draw: Draw): readonly Sample[] {
 	return samples.slice(index, index + 1)
 }
 
-function stored({ actor, scope, event }: Sample, at: Date, draw: Draw) {
+function stored(
+	{ actor, scope: { project, ...scope }, event }: Sample,
+	at: Date,
+	draw: Draw,
+): StoredEntry {
 	const isPerson = actor.kind === 'person'
 	const host = `${Math.floor(draw() * 30)}.${2 + Math.floor(draw() * 250)}`
 	const entry: AuditEntry = {
@@ -237,23 +263,20 @@ function stored({ actor, scope, event }: Sample, at: Date, draw: Draw) {
 			.padStart(6, '0')}`,
 		at,
 		actor,
-		team: scope.team,
+		...scope,
 		origin: {
 			address: `10.${isPerson ? 8 : 42}.${host}`,
 			via: isPerson ? (draw() > 0.4 ? 'console' : 'command') : actor.kind,
 		},
 		...event,
 	}
-	return { entry, ...(scope.project && { project: scope.project }) }
+	return { entry, ...(project && { project }) }
 }
 
 const backedUp: readonly Sample[] = [
 	{ scope: boutique, service: 'boutique-db' },
 	{ scope: boutique, service: 'catalogue-db' },
-	{
-		scope: { project: projectId('entrepot'), team: 'Données' },
-		service: 'entrepot-db',
-	},
+	{ scope: entrepot, service: 'entrepot-db' },
 	{ scope: intranet, service: 'paie-db' },
 ].map(({ scope, service }) => ({
 	actor: platform,

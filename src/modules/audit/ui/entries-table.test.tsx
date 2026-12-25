@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { serviceName } from '#/shared/domain/identifiers'
+import { organizationId, serviceName } from '#/shared/domain/identifiers'
 import type { AuditEntry } from '../domain/audit-entry'
 import { EntriesTable } from './entries-table'
 
@@ -10,6 +10,7 @@ const entries = Array.from(
 		id: `evt_${index}`,
 		at: new Date(2027, 0, 12, 12, 0, 0, -index * 1_000),
 		actor: { name: `app-${index}`, kind: 'application' },
+		organization: { id: organizationId('north'), name: 'North' },
 		team: 'Atelier',
 		origin: { address: '10.42.0.7', via: 'application' },
 		action: 'db.connect',

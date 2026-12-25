@@ -1,9 +1,6 @@
+import type { Organization } from '#/modules/organizations/domain/organization'
 import { Forbidden, NotFound } from '#/shared/domain/errors'
-import type {
-	OrganizationId,
-	ProjectId,
-	TeamId,
-} from '#/shared/domain/identifiers'
+import type { ProjectId, TeamId } from '#/shared/domain/identifiers'
 
 export type Role = 'infra' | 'developer'
 
@@ -13,9 +10,9 @@ export interface User {
 	readonly title: string
 }
 
-export interface Organization {
-	readonly id: OrganizationId
-	readonly name: string
+export interface ReachableOrganization extends Organization {
+	/** For the infra team and the owners of the organization. */
+	readonly manages: boolean
 }
 
 export interface Project {
@@ -25,17 +22,16 @@ export interface Project {
 	readonly team: { readonly id: TeamId; readonly name: string }
 }
 
-export interface OrganizationSummary {
-	readonly organization: Organization
-	readonly firstProject: Project
-	readonly projectCount: number
-}
-
 export interface Session {
 	readonly user: User
 	readonly role: Role
+	readonly organizations: readonly [
+		ReachableOrganization,
+		...ReachableOrganization[],
+	]
 	readonly projects: readonly Project[]
-	readonly currentProject: Project
+	/** Missing when no team of this person has a project. */
+	readonly currentProject: Project | undefined
 }
 
 export function isInfra(session: Session): boolean {
@@ -46,22 +42,25 @@ export function requireInfra(session: Session): void {
 	if (!isInfra(session)) throw new Forbidden()
 }
 
+export function requireManager({ manages }: ReachableOrganization): void {
+	if (!manages) throw new Forbidden()
+}
+
 export function findProject(session: Session, id: string): Project {
 	const project = session.projects.find((candidate) => candidate.id === id)
 	if (!project) throw new NotFound()
 	return project
 }
 
-export function organizationsOf(
+export function findOrganization(
 	session: Session,
-): readonly OrganizationSummary[] {
-	return session.projects.flatMap((project) => {
-		const { organization } = project
-		const projects = projectsIn(session, organization)
-		return projects[0] === project
-			? [{ organization, firstProject: project, projectCount: projects.length }]
-			: []
-	})
+	id: string,
+): ReachableOrganization {
+	const organization = session.organizations.find(
+		(candidate) => candidate.id === id,
+	)
+	if (!organization) throw new NotFound()
+	return organization
 }
 
 export function projectsIn(
@@ -71,4 +70,34 @@ export function projectsIn(
 	return session.projects.filter(
 		(project) => project.organization.id === organization.id,
 	)
+}
+
+export interface Place {
+	readonly organization: ReachableOrganization
+	/** Missing when the organization has no project to open. */
+	readonly project: Project | undefined
+}
+
+/** Where one is: what the address says, or else the last project opened. */
+export function placeOf(
+	session: Session,
+	visited: {
+		readonly organization?: string | undefined
+		readonly project?: string | undefined
+	},
+): Place {
+	const project =
+		session.projects.find(({ id }) => id === visited.project) ??
+		session.currentProject
+	const organizationWith = (searched: string | undefined) =>
+		session.organizations.find(({ id }) => id === searched)
+	const organization =
+		organizationWith(visited.organization) ??
+		organizationWith(project?.organization.id) ??
+		session.organizations[0]
+	const projects = projectsIn(session, organization)
+	return {
+		organization,
+		project: projects.find((candidate) => candidate === project) ?? projects[0],
+	}
 }

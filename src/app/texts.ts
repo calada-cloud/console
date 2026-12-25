@@ -4,7 +4,7 @@ export const texts = {
 	errors: {
 		forbidden: {
 			title: 'Accès refusé',
-			description: "Cette page est réservée à l'équipe infra.",
+			description: "Tu n'as pas le droit d'ouvrir cette page.",
 		},
 		'not-found': {
 			title: 'Page introuvable',

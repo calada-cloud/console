@@ -3,10 +3,10 @@ import {
 	useRefusals,
 } from '#/modules/audit/hooks/use-recent-activity'
 import { LatestActivity } from '#/modules/audit/ui/latest-activity'
-import { useEveryQuota } from '#/modules/quotas/hooks/use-quota'
+import { useEveryOrganizationQuota } from '#/modules/quotas/hooks/use-quota'
 import { useServicesEverywhere } from '#/modules/services/hooks/use-services'
+import { useSession } from '#/modules/session/hooks/use-session'
 import { useTeams } from '#/modules/teams/hooks/use-teams'
-import type { TeamId } from '#/shared/domain/identifiers'
 import { gather } from '#/shared/ui/loadable'
 import { Page } from '#/shared/ui/page'
 import { PageHeader } from '#/shared/ui/page-header'
@@ -18,14 +18,16 @@ import { CapacityCards } from '../ui/capacity-cards'
 import { HealthStatus } from '../ui/health-status'
 import { MachinesTable } from '../ui/machines-table'
 import { MemoryTrend } from '../ui/memory-trend'
+import { OrganizationsTable } from '../ui/organizations-table'
 import { ServiceCounts } from '../ui/service-counts'
 import { TeamsTable } from '../ui/teams-table'
 import { WatchListCard } from '../ui/watch-list-card'
 
-export function Overview({ currentTeam }: { readonly currentTeam: TeamId }) {
+export function Overview() {
+	const { organizations } = useSession()
 	const platform = usePlatform()
 	const teams = useTeams()
-	const quotas = useEveryQuota()
+	const quotas = useEveryOrganizationQuota()
 	const services = useServicesEverywhere()
 	const refusals = useRefusals()
 	const activity = useLatestActivity()
@@ -35,15 +37,16 @@ export function Overview({ currentTeam }: { readonly currentTeam: TeamId }) {
 		platform.data &&
 			quotas.data && {
 				capacity: capacityOf(platform.data.machines),
-				quotas: quotas.data.map(({ quota }) => quota),
+				organizations: quotas.data,
 			},
 	)
+	const teamQuotas = quotas.data?.flatMap((organization) => organization.teams)
 	const teamRows = gather(
 		[teams, quotas],
 		teams.data &&
-			quotas.data &&
+			teamQuotas &&
 			teams.data.flatMap((team) =>
-				quotas.data
+				teamQuotas
 					.filter((candidate) => candidate.team === team.id)
 					.map(({ quota }) => ({ team, quota })),
 			),
@@ -53,19 +56,28 @@ export function Overview({ currentTeam }: { readonly currentTeam: TeamId }) {
 		platform.data &&
 			services.data &&
 			teams.data &&
-			quotas.data &&
+			teamQuotas &&
 			refusals.data && {
 				teams: teams.data,
 				items: watchList({
 					machines: platform.data.machines,
 					services: services.data,
 					teams: teams.data,
-					quotas: quotas.data,
+					quotas: teamQuotas,
 					refusals: refusals.data,
 				}),
 			},
 	)
+	const organizationRows = {
+		...quotas,
+		data: quotas.data?.flatMap((quota) =>
+			organizations
+				.filter(({ id }) => id === quota.organization)
+				.map((organization) => ({ organization, quota })),
+		),
+	}
 	const counts = [
+		texts.organizationCount(organizations.length),
 		teams.data && texts.teamCount(teams.data.length),
 		services.data && texts.serviceCount(services.data.length),
 		platform.data && texts.machineCount(platform.data.machines.length),
@@ -93,7 +105,8 @@ export function Overview({ currentTeam }: { readonly currentTeam: TeamId }) {
 			<CapacityCards source={capacity} />
 			<div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_380px]">
 				<div className="grid min-w-0 gap-3">
-					<TeamsTable rows={teamRows} currentTeam={currentTeam} />
+					<OrganizationsTable rows={organizationRows} />
+					<TeamsTable rows={teamRows} />
 					<MachinesTable
 						machines={{ ...platform, data: platform.data?.machines }}
 					/>

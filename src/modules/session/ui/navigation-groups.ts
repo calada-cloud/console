@@ -11,7 +11,7 @@ import {
 	Users,
 } from 'lucide-react'
 import type { ServiceKind } from '#/modules/services/domain/service-kind'
-import type { Project } from '../domain/session'
+import type { Place, Project, ReachableOrganization } from '../domain/session'
 import { texts } from '../texts'
 
 interface NavigationEntry {
@@ -19,6 +19,8 @@ interface NavigationEntry {
 	readonly icon: LucideIcon
 	readonly link: LinkProps
 	readonly kind?: ServiceKind
+	/** Stays the current entry on the page of a team. */
+	readonly holdsTeams?: boolean
 }
 
 interface NavigationGroup {
@@ -27,10 +29,17 @@ interface NavigationGroup {
 }
 
 export function navigationGroups(
-	project: Project,
+	{ organization, project }: Place,
 	showInfrastructure: boolean,
-	openTeam: string = project.team.id,
 ): readonly NavigationGroup[] {
+	return [
+		...(project ? projectGroups(project) : []),
+		organizationGroup(organization),
+		...(showInfrastructure ? [infrastructureGroup] : []),
+	]
+}
+
+function projectGroups(project: Project): readonly NavigationGroup[] {
 	const params = { project: project.id }
 	const servicesPage = '/projects/$project/services'
 
@@ -84,31 +93,55 @@ export function navigationGroups(
 			},
 		],
 	}
-	const infrastructureGroup: NavigationGroup = {
-		label: texts.infrastructure,
+	return [projectGroup, servicesGroup]
+}
+
+function organizationGroup({
+	id,
+	manages,
+}: ReachableOrganization): NavigationGroup {
+	const params = { organization: id }
+	return {
+		label: texts.organization,
 		entries: [
-			{
-				name: texts.overview,
-				icon: ChartNoAxesColumn,
-				link: linkOptions({ to: '/infra', activeOptions: { exact: true } }),
-			},
 			{
 				name: texts.teams,
 				icon: Users,
+				holdsTeams: true,
 				link: linkOptions({
-					to: '/infra/teams/$team',
-					params: { team: openTeam },
+					to: '/organizations/$organization',
+					params,
+					activeOptions: { exact: true },
 				}),
 			},
-			{
-				name: texts.journal,
-				icon: History,
-				link: linkOptions({ to: '/infra/audit' }),
-			},
+			...(manages
+				? [
+						{
+							name: texts.organizationJournal,
+							icon: History,
+							link: linkOptions({
+								to: '/organizations/$organization/audit',
+								params,
+							}),
+						},
+					]
+				: []),
 		],
 	}
+}
 
-	return showInfrastructure
-		? [projectGroup, servicesGroup, infrastructureGroup]
-		: [projectGroup, servicesGroup]
+const infrastructureGroup: NavigationGroup = {
+	label: texts.infrastructure,
+	entries: [
+		{
+			name: texts.overview,
+			icon: ChartNoAxesColumn,
+			link: linkOptions({ to: '/infra', activeOptions: { exact: true } }),
+		},
+		{
+			name: texts.journal,
+			icon: History,
+			link: linkOptions({ to: '/infra/audit' }),
+		},
+	],
 }

@@ -35,6 +35,8 @@ export const texts = {
 	databases: 'Bases de données',
 	storages: 'Stockage',
 	applications: 'Applications',
+	organization: 'Organisation',
+	organizationJournal: "Journal de l'organisation",
 	infrastructure: 'Infrastructure',
 	overview: "Vue d'ensemble",
 	teams: 'Équipes et quotas',

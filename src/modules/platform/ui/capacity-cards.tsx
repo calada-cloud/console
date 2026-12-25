@@ -1,7 +1,7 @@
 import {
 	type Distribution,
 	distributionOf,
-	type Quota,
+	type OrganizationQuota,
 } from '#/modules/quotas/domain/quota'
 import {
 	formatAmount,
@@ -30,7 +30,7 @@ const parts = [
 interface CapacityCardsProps {
 	readonly source: Loading<{
 		readonly capacity: Resources
-		readonly quotas: readonly Quota[]
+		readonly organizations: readonly OrganizationQuota[]
 	}>
 }
 
@@ -47,8 +47,8 @@ export function CapacityCards({ source }: CapacityCardsProps) {
 				</div>
 			}
 		>
-			{({ capacity, quotas }) => {
-				const distribution = distributionOf(capacity, quotas)
+			{({ capacity, organizations }) => {
+				const distribution = distributionOf(capacity, organizations)
 				return (
 					<div className={grid}>
 						{resourceKinds.map((kind) => (

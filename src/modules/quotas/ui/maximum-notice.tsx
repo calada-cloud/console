@@ -1,7 +1,7 @@
 import type { ServiceKind } from '#/modules/services/domain/service-kind'
 import type { Maximum } from '../domain/rules'
 import { texts } from '../texts'
-import { type AdjustableTeam, InfraHelp } from './infra-help'
+import { type AdjustableTeam, QuotaHelp } from './quota-help'
 
 interface MaximumNoticeProps {
 	readonly kind: ServiceKind
@@ -19,7 +19,7 @@ export function MaximumNotice({
 			<p role="status" className="font-semibold text-danger-ink">
 				{texts.rules.overMaximum(kind, maximum)}
 			</p>
-			<InfraHelp
+			<QuotaHelp
 				adjustableTeam={adjustableTeam}
 				otherwise={texts.rules.contact}
 			/>

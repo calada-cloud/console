@@ -2,13 +2,23 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { usePorts } from '#/app/use-ports'
-import type { Project, Session } from '../domain/session'
+import {
+	type Place,
+	type Project,
+	placeOf,
+	type Session,
+} from '../domain/session'
 import { sessionQueries } from './session-queries'
 
-export function useActiveProject(session: Session): Project {
+/** Where one is. The project becomes the current one, for the next visit. */
+export function usePlace(session: Session): Place {
 	const { session: port } = usePorts()
 	const queryClient = useQueryClient()
-	const visitedId = useParams({
+	const visitedOrganization = useParams({
+		strict: false,
+		select: ({ organization }) => organization,
+	})
+	const visitedProject = useParams({
 		strict: false,
 		select: ({ project }) => project,
 	})
@@ -21,14 +31,16 @@ export function useActiveProject(session: Session): Project {
 			)
 		},
 	})
-
-	const active =
-		session.projects.find(({ id }) => id === visitedId) ??
-		session.currentProject
+	const place = placeOf(session, {
+		organization: visitedOrganization,
+		project: visitedProject,
+	})
+	const { project } = place
 
 	useEffect(() => {
-		if (active.id !== session.currentProject.id) openProject(active)
-	}, [active, session.currentProject.id, openProject])
+		if (project && project.id !== session.currentProject?.id)
+			openProject(project)
+	}, [project, session.currentProject?.id, openProject])
 
-	return active
+	return place
 }

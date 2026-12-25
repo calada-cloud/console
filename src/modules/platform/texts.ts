@@ -7,6 +7,8 @@ const counted = (count: number, one: string, many: string) =>
 
 export const texts = {
 	title: "Vue d'ensemble",
+	organizationCount: (count: number) =>
+		counted(count, 'organisation', 'organisations'),
 	teamCount: (count: number) => counted(count, 'équipe', 'équipes'),
 	serviceCount: (count: number) => counted(count, 'service', 'services'),
 	machineCount: (count: number) => counted(count, 'machine', 'machines'),
@@ -42,9 +44,15 @@ export const texts = {
 		cpu: 'Processeur, cœurs',
 		storage: 'Disque, Go',
 	} satisfies Record<ResourceKind, string>,
+	organizations: {
+		title: 'Organisations',
+		hint: 'Réparti entre les équipes, sur le quota',
+		loading: 'Chargement des organisations',
+		failed: 'Les organisations ne sont pas arrivées.',
+		organization: 'Organisation',
+	},
 	teams: {
 		title: 'Équipes',
-		manage: 'Gérer les quotas',
 		loading: 'Chargement des équipes',
 		failed: 'Les équipes ne sont pas arrivées.',
 		team: 'Équipe',

@@ -11,17 +11,12 @@ export const Route = createFileRoute('/infra/')({
 		void Promise.allSettled([
 			queryClient.query(platformQueries.current(ports.platform)),
 			queryClient.query(teamsQueries.list(ports.teams)),
-			queryClient.query(quotasQueries.everyTeam(ports.quotas)),
+			queryClient.query(quotasQueries.everyOrganization(ports.quotas)),
 			queryClient.query(servicesQueries.everywhere(ports.services)),
 			queryClient.query(auditQueries.refusals(ports.audit)),
 			queryClient.query(auditQueries.latest(ports.audit)),
 		])
 	},
 	head: () => ({ meta: [{ title: "Vue d'ensemble · Calada" }] }),
-	component: InfraOverview,
+	component: Overview,
 })
-
-function InfraOverview() {
-	const { session } = Route.useRouteContext()
-	return <Overview currentTeam={session.currentProject.team.id} />
-}

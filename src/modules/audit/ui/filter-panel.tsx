@@ -9,6 +9,8 @@ import { texts } from '../texts'
 
 interface FilterPanelProps {
 	readonly summary: Loading<AuditSummary>
+	/** Of no use when there is only one organization to see. */
+	readonly hidesOrganizations: boolean
 	readonly activeCount: number
 	/** On a narrow screen only, a wide one always shows the filters. */
 	readonly expanded: boolean
@@ -18,6 +20,7 @@ interface FilterPanelProps {
 
 export function FilterPanel({
 	summary,
+	hidesOrganizations,
 	activeCount,
 	expanded,
 	onExpand,
@@ -47,13 +50,18 @@ export function FilterPanel({
 				>
 					{({ facets }) => (
 						<div className="gap-x-3 max-lg:grid max-lg:grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
-							{facets.map((facet) => (
-								<FacetGroup
-									key={facet.field}
-									facet={facet}
-									onToggle={onToggle}
-								/>
-							))}
+							{facets
+								.filter(
+									({ field }) =>
+										!(hidesOrganizations && field === 'organization'),
+								)
+								.map((facet) => (
+									<FacetGroup
+										key={facet.field}
+										facet={facet}
+										onToggle={onToggle}
+									/>
+								))}
 						</div>
 					)}
 				</Loadable>
@@ -83,12 +91,12 @@ function FacetGroup({ facet: { field, values }, onToggle }: FacetGroupProps) {
 						type="checkbox"
 						checked={selected}
 						onChange={() => onToggle({ field, value })}
-						className="size-[13px] flex-none cursor-pointer accent-primary"
+						className="peer size-[13px] flex-none cursor-pointer accent-primary"
 					/>
 					<span className="min-w-0 flex-1 truncate">
 						{texts.journal.filters.value(field, value)}
 					</span>
-					<span className="text-[12px] text-muted tabular-nums">
+					<span className="text-[12px] text-muted tabular-nums peer-checked:text-soft">
 						{texts.journal.count(count)}
 					</span>
 				</label>

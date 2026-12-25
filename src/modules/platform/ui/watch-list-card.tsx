@@ -111,8 +111,8 @@ function lineOf(item: WatchedItem, teams: readonly Team[]): WatchedLine {
 					formatAmount(resource, quota.limit[resource]),
 				),
 				link: linkOptions({
-					to: '/infra/teams/$team',
-					params: { team: team.id },
+					to: '/organizations/$organization/teams/$team',
+					params: { organization: team.organization.id, team: team.id },
 				}),
 			}
 		}

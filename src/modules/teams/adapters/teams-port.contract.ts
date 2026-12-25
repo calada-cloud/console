@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { AlreadyMember } from '#/modules/organizations/domain/people'
 import { NotFound } from '#/shared/domain/errors'
-import { type TeamId, teamId } from '#/shared/domain/identifiers'
-import { AlreadyMember } from '../domain/add-member'
+import {
+	organizationId,
+	type TeamId,
+	teamId,
+} from '#/shared/domain/identifiers'
 import { type CreateTeam, TeamNameTaken } from '../domain/create-team'
 import type { TeamsPort } from '../domain/teams.port'
 
@@ -61,17 +65,31 @@ export function describeTeamsPort(
 			expect(await fixture.port.get(created.id)).toEqual(created)
 		})
 
-		it('creates a team in a new organization', async () => {
+		it('lists the teams of one organization', async () => {
+			const { port, team } = createFixture()
+			const { organization } = await port.get(team)
+			const every = await port.list()
+
+			const teams = await port.ofOrganization(organization.id)
+
+			expect(teams.length).toBeLessThan(every.length)
+			expect(teams).toEqual(
+				every.filter((other) => other.organization.id === organization.id),
+			)
+			await expect(
+				port.ofOrganization(organizationId('unknown')),
+			).rejects.toThrow(NotFound)
+		})
+
+		it('refuses an unknown organization', async () => {
 			const fixture = createFixture()
-			const request = await requestFrom(fixture)
 
-			const created = await fixture.port.create({
-				...request,
-				organization: { name: 'Fabrique' },
-			})
-
-			expect(created.organization.name).toBe('Fabrique')
-			expect(created.organization.id).not.toBe(request.organization)
+			await expect(
+				fixture.port.create({
+					...(await requestFrom(fixture)),
+					organization: organizationId('unknown'),
+				}),
+			).rejects.toThrow(NotFound)
 		})
 
 		it('adds a person of another team, once', async () => {
@@ -101,7 +119,7 @@ export function describeTeamsPort(
 			const fixture = createFixture()
 			const { port, team } = fixture
 			const request = await requestFrom(fixture)
-			const { name, projects, organization } = await port.get(team)
+			const { name, projects } = await port.get(team)
 			const before = await port.list()
 
 			await expect(port.create({ ...request, name })).rejects.toEqual(
@@ -110,12 +128,6 @@ export function describeTeamsPort(
 			await expect(
 				port.create({ ...request, project: projects[0]?.name ?? '' }),
 			).rejects.toMatchObject({ field: 'project' })
-			await expect(
-				port.create({
-					...request,
-					organization: { name: organization.name },
-				}),
-			).rejects.toMatchObject({ field: 'organization' })
 			expect(await port.list()).toEqual(before)
 		})
 	})

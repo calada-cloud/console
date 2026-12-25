@@ -1,3 +1,4 @@
+import type { OrganizationRole } from '#/modules/organizations/domain/organization'
 import type { Maximum } from '#/modules/quotas/domain/rules'
 import type { AccessRole } from '#/modules/services/domain/access'
 import type { ServiceKind } from '#/modules/services/domain/service-kind'
@@ -9,6 +10,7 @@ import type {
 	BackedUp,
 	DataUsed,
 	MaximumExceeded,
+	OrganizationChanged,
 	Origin,
 	ServiceChanged,
 	Severity,
@@ -57,6 +59,11 @@ const teamChanges = {
 	'rules.update': "a changé les règles de l'équipe",
 } as const satisfies Record<TeamChanged['action'], string>
 
+const organizationChanges = {
+	'organization.create': "a créé l'organisation",
+	'organization.quota': "a changé le quota de l'organisation",
+} as const satisfies Record<OrganizationChanged['action'], string>
+
 const oneOf = {
 	db: 'par base',
 	storage: 'par espace',
@@ -100,6 +107,7 @@ const facetNames: Readonly<
 
 const journal = {
 	title: 'Journal',
+	ofOrganization: (name: string) => `Organisation ${name}`,
 	live: 'En direct',
 	liveLost: "Le suivi en direct s'est coupé.",
 	export: 'Exporter',
@@ -138,6 +146,7 @@ const journal = {
 		fields: {
 			severity: 'Gravité',
 			category: 'Type',
+			organization: 'Organisation',
 			team: 'Équipe',
 			actor: 'Acteur',
 			resource: 'Ressource',
@@ -175,6 +184,7 @@ const journal = {
 		json: 'Entrée en JSON',
 		outcome: 'Résultat',
 		category: 'Type',
+		organization: 'Organisation',
 		team: 'Équipe',
 		actor: 'Acteur',
 		origin: 'Origine',
@@ -210,7 +220,12 @@ const journal = {
 			'team.create': 'Équipe créée',
 			'quota.update': 'Quota changé',
 			'rules.update': 'Règles changées',
-		} satisfies Record<ServiceAction | TeamChanged['action'], string>,
+			'organization.create': 'Organisation créée',
+			'organization.quota': 'Quota changé',
+		} satisfies Record<
+			ServiceAction | TeamChanged['action'] | OrganizationChanged['action'],
+			string
+		>,
 		accessGranted: (role: AccessRole, beneficiary: string) =>
 			`${right[role]} accordée à ${beneficiary}`,
 		accessRevoked: (beneficiary: string) => `Accès retiré à ${beneficiary}`,
@@ -222,6 +237,10 @@ const journal = {
 		) => `${refusedAsk(action)}, ${formatQuantity(resource, amount)} maximum`,
 		deployFailed: 'Mise en ligne échouée',
 		memberAdded: (member: string) => `Arrivée de ${member}`,
+		roleChanged: (role: OrganizationRole, member: string) =>
+			role === 'owner'
+				? `${member} devient responsable`
+				: `${member} n'est plus responsable`,
 	},
 } as const
 
@@ -247,6 +266,14 @@ export const texts = {
 	teamChanged: (action: TeamChanged['action'], team: string) =>
 		`${teamChanges[action]} ${team}`,
 	memberAdded: (team: string) => `a rejoint l'équipe ${team}`,
+	organizationChanged: (
+		action: OrganizationChanged['action'],
+		organization: string,
+	) => `${organizationChanges[action]} ${organization}`,
+	organizationJoined: (role: OrganizationRole, organization: string) =>
+		`a rejoint l'organisation ${organization}${role === 'owner' ? ' comme responsable' : ''}`,
+	organizationRole: (role: OrganizationRole, organization: string) =>
+		`${role === 'owner' ? 'est maintenant' : "n'est plus"} responsable de l'organisation ${organization}`,
 	latest: {
 		title: 'Activité',
 		openJournal: 'Tout le journal',

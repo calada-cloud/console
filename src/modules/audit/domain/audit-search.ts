@@ -31,25 +31,36 @@ export function searchable(entry: AuditEntry): SearchableEntry {
 	const values: Values = {
 		severity: severityWords[severityOf(entry)],
 		category: categoryWords[categoryOf(entry)],
-		team: entry.team,
+		organization: entry.organization.name,
+		team: entry.team ?? '',
 		actor: entry.actor.name,
 		resource: resourceOf(entry),
 		action: entry.action,
 	}
-	const { severity, category, team, actor, resource, action } = values
+	const { severity, category, organization, team, actor, resource, action } =
+		values
 	return {
 		entry,
 		values,
 		keys: {
 			severity: comparable(severity),
 			category: comparable(category),
+			organization: comparable(organization),
 			team: comparable(team),
 			actor: comparable(actor),
 			resource: comparable(resource),
 			action: comparable(action),
 		},
 		text: comparable(
-			[actor, action, resource, team, entry.origin.address, entry.id].join(' '),
+			[
+				actor,
+				action,
+				resource,
+				team,
+				organization,
+				entry.origin.address,
+				entry.id,
+			].join(' '),
 		),
 	}
 }
@@ -99,6 +110,7 @@ export function search(
 export const facetFields = [
 	'severity',
 	'category',
+	'organization',
 	'team',
 	'actor',
 	'resource',
@@ -167,6 +179,7 @@ export function summarize(
 		for (const { field, tally } of tallies) {
 			if (rejections.some((rejecting) => rejecting !== field)) continue
 			const key = candidate.keys[field]
+			if (key === '') continue
 			const known = tally.get(key)
 			if (known) known.count += 1
 			else tally.set(key, { value: candidate.values[field], count: 1 })

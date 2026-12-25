@@ -21,7 +21,7 @@ describe('audit in memory', () => {
 		sandbox.setNetwork('failing')
 		const onLost = vi.fn()
 
-		audit.follow(parseQuery(''), { onEntry: vi.fn(), onLost })
+		audit.follow({ query: parseQuery('') }, { onEntry: vi.fn(), onLost })
 
 		await vi.waitFor(() => expect(onLost).toHaveBeenCalledOnce())
 	})
