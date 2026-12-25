@@ -18,6 +18,7 @@
 	--color-secondary: #f0f0ed; /* boutons secondaires, contrôles segmentés, survol */
 	--color-rail-accent: #eaeae6; /* menu actif */
 	--color-highlight: #f0f0ed; /* ligne visée dans un menu */
+	--color-segment: #ffffff; /* choix retenu dans un contrôle segmenté */
 	--color-track: #e3e3df; /* fond des jauges */
 	--color-track-strong: #dcdcd7; /* capacité encore à distribuer */
 
@@ -131,6 +132,7 @@
 		--color-secondary: #252522;
 		--color-rail-accent: #2a2a27;
 		--color-highlight: #31312d;
+		--color-segment: #45453f;
 		--color-track: #3a3a35;
 		--color-track-strong: #4a4a44;
 

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 interface PageHeaderProps {
 	readonly title: string
 	readonly description: ReactNode
-	readonly action: ReactNode
+	readonly action?: ReactNode
 }
 
 export function PageHeader({ title, description, action }: PageHeaderProps) {
