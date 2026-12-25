@@ -1,7 +1,9 @@
 import type { Project } from '#/modules/session/domain/session'
+import { useCanChangeServices } from '#/modules/session/hooks/use-session'
 import type { ServiceName } from '#/shared/domain/identifiers'
 import { Page } from '#/shared/ui/page'
 import { useService } from '../hooks/use-services'
+import { ReadOnlyNotice } from '../ui/read-only-notice'
 import { ServiceHeading } from '../ui/service-heading'
 import { ServiceWarnings } from '../ui/service-warnings'
 import { Usage } from '../ui/usage'
@@ -17,14 +19,18 @@ interface ServicePageProps {
 
 export function ServicePage({ project, name }: ServicePageProps) {
 	const { data: details, dataUpdatedAt } = useService(project.id, name)
+	const canChange = useCanChangeServices(project)
 	const { service, measured, access, backups } = details
 
 	return (
 		<Page>
 			<ServiceHeading
 				details={details}
-				action={<ResizeService project={project} service={service} />}
+				action={
+					canChange && <ResizeService project={project} service={service} />
+				}
 			/>
+			{!canChange && <ReadOnlyNotice team={project.team.name} />}
 			<ServiceWarnings details={details} />
 			<Usage reserved={service.resources} measured={measured} />
 			{service.kind !== 'app' && (
@@ -32,13 +38,14 @@ export function ServicePage({ project, name }: ServicePageProps) {
 					project={project}
 					service={service}
 					access={access}
+					canChange={canChange}
 					now={new Date(dataUpdatedAt)}
 				/>
 			)}
-			{service.kind === 'db' && (
+			{canChange && service.kind === 'db' && (
 				<RestoreBackup project={project} source={service} backups={backups} />
 			)}
-			<DeleteService project={project} details={details} />
+			{canChange && <DeleteService project={project} details={details} />}
 		</Page>
 	)
 }

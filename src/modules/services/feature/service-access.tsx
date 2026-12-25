@@ -13,6 +13,7 @@ interface ServiceAccessProps {
 	readonly project: Project
 	readonly service: Service
 	readonly access: readonly Grant[]
+	readonly canChange: boolean
 	readonly now: Date
 }
 
@@ -20,6 +21,7 @@ export function ServiceAccess({
 	project,
 	service: { kind, name },
 	access,
+	canChange,
 	now,
 }: ServiceAccessProps) {
 	const giveAccess = useRef<HTMLButtonElement>(null)
@@ -32,30 +34,38 @@ export function ServiceAccess({
 				<AccessTable
 					access={access}
 					now={now}
-					action={({ beneficiary }) => (
-						<RevokeAccess
+					action={
+						canChange
+							? ({ beneficiary }) => (
+									<RevokeAccess
+										project={project}
+										service={name}
+										beneficiary={beneficiary}
+										onRevoked={() => {
+											setDone(texts.revoke.done(beneficiary.name))
+											return giveAccess.current
+										}}
+									/>
+								)
+							: undefined
+					}
+				/>
+				{canChange && (
+					<div>
+						<GiveAccess
+							ref={giveAccess}
 							project={project}
 							service={name}
-							beneficiary={beneficiary}
-							onRevoked={() => {
-								setDone(texts.revoke.done(beneficiary.name))
-								return giveAccess.current
-							}}
+							access={access}
+							onGranted={(beneficiary) =>
+								setDone(texts.grant.done(beneficiary))
+							}
 						/>
-					)}
-				/>
-				<div>
-					<GiveAccess
-						ref={giveAccess}
-						project={project}
-						service={name}
-						access={access}
-						onGranted={(beneficiary) => setDone(texts.grant.done(beneficiary))}
-					/>
-					<p role="status" className="sr-only">
-						{done}
-					</p>
-				</div>
+						<p role="status" className="sr-only">
+							{done}
+						</p>
+					</div>
+				)}
 			</div>
 		</Section>
 	)

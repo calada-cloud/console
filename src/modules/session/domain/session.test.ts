@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Forbidden, NotFound } from '#/shared/domain/errors'
 import { organizationId, projectId, teamId } from '#/shared/domain/identifiers'
 import {
+	canChangeServices,
 	findOrganization,
 	findProject,
 	isInfra,
@@ -13,6 +14,7 @@ import {
 	type Role,
 	requireInfra,
 	requireManager,
+	requireServiceChanges,
 	requireTeamPage,
 	type Session,
 } from './session'
@@ -55,6 +57,25 @@ describe('session', () => {
 		expect(isInfra(sessionWith('infra'))).toBe(true)
 		expect(() => requireInfra(sessionWith('infra'))).not.toThrow()
 	})
+
+	it.each([
+		['infra', undefined, true],
+		['infra', 'viewer', true],
+		['developer', 'owner', true],
+		['developer', 'developer', true],
+		['developer', 'viewer', false],
+	] as const)(
+		'lets %s with the team role %s change services: %s',
+		(role, memberRole, allowed) => {
+			const session = sessionWith(role)
+			const project = { ...shop, memberRole }
+
+			expect(canChangeServices(session, project)).toBe(allowed)
+			const enter = () => requireServiceChanges(session, project)
+			if (allowed) expect(enter).not.toThrow()
+			else expect(enter).toThrow(Forbidden)
+		},
+	)
 
 	it('opens the page of a team to its owners, and to who manages the organization', () => {
 		const session: Session = {

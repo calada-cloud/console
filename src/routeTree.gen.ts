@@ -18,6 +18,7 @@ import { Route as ProjectsProjectRouteImport } from './routes/projects.$project'
 import { Route as OrganizationsOrganizationIndexRouteImport } from './routes/organizations.$organization.index'
 import { Route as OrganizationsOrganizationAuditRouteImport } from './routes/organizations.$organization.audit'
 import { Route as ProjectsProjectIndexRouteImport } from './routes/projects.$project.index'
+import { Route as ProjectsProjectCreateRouteImport } from './routes/projects.$project.create'
 import { Route as OrganizationsOrganizationTeamsTeamRouteImport } from './routes/organizations.$organization.teams.$team'
 import { Route as ProjectsProjectCreateIndexRouteImport } from './routes/projects.$project.create.index'
 import { Route as ProjectsProjectCreateServiceRouteImport } from './routes/projects.$project.create.$service'
@@ -72,6 +73,11 @@ const ProjectsProjectIndexRoute = ProjectsProjectIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ProjectsProjectRoute,
 } as any)
+const ProjectsProjectCreateRoute = ProjectsProjectCreateRouteImport.update({
+  id: '/create',
+  path: '/create',
+  getParentRoute: () => ProjectsProjectRoute,
+} as any)
 const OrganizationsOrganizationTeamsTeamRoute =
   OrganizationsOrganizationTeamsTeamRouteImport.update({
     id: '/teams/$team',
@@ -80,15 +86,15 @@ const OrganizationsOrganizationTeamsTeamRoute =
   } as any)
 const ProjectsProjectCreateIndexRoute =
   ProjectsProjectCreateIndexRouteImport.update({
-    id: '/create/',
-    path: '/create/',
-    getParentRoute: () => ProjectsProjectRoute,
+    id: '/',
+    path: '/',
+    getParentRoute: () => ProjectsProjectCreateRoute,
   } as any)
 const ProjectsProjectCreateServiceRoute =
   ProjectsProjectCreateServiceRouteImport.update({
-    id: '/create/$service',
-    path: '/create/$service',
-    getParentRoute: () => ProjectsProjectRoute,
+    id: '/$service',
+    path: '/$service',
+    getParentRoute: () => ProjectsProjectCreateRoute,
   } as any)
 const ProjectsProjectServicesIndexRoute =
   ProjectsProjectServicesIndexRouteImport.update({
@@ -111,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/projects/$project': typeof ProjectsProjectRouteWithChildren
   '/infra/': typeof InfraIndexRoute
   '/organizations/$organization/audit': typeof OrganizationsOrganizationAuditRoute
+  '/projects/$project/create': typeof ProjectsProjectCreateRouteWithChildren
   '/organizations/$organization/': typeof OrganizationsOrganizationIndexRoute
   '/projects/$project/': typeof ProjectsProjectIndexRoute
   '/organizations/$organization/teams/$team': typeof OrganizationsOrganizationTeamsTeamRoute
@@ -141,6 +148,7 @@ export interface FileRoutesById {
   '/projects/$project': typeof ProjectsProjectRouteWithChildren
   '/infra/': typeof InfraIndexRoute
   '/organizations/$organization/audit': typeof OrganizationsOrganizationAuditRoute
+  '/projects/$project/create': typeof ProjectsProjectCreateRouteWithChildren
   '/organizations/$organization/': typeof OrganizationsOrganizationIndexRoute
   '/projects/$project/': typeof ProjectsProjectIndexRoute
   '/organizations/$organization/teams/$team': typeof OrganizationsOrganizationTeamsTeamRoute
@@ -159,6 +167,7 @@ export interface FileRouteTypes {
     | '/projects/$project'
     | '/infra/'
     | '/organizations/$organization/audit'
+    | '/projects/$project/create'
     | '/organizations/$organization/'
     | '/projects/$project/'
     | '/organizations/$organization/teams/$team'
@@ -188,6 +197,7 @@ export interface FileRouteTypes {
     | '/projects/$project'
     | '/infra/'
     | '/organizations/$organization/audit'
+    | '/projects/$project/create'
     | '/organizations/$organization/'
     | '/projects/$project/'
     | '/organizations/$organization/teams/$team'
@@ -269,6 +279,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIndexRouteImport
       parentRoute: typeof ProjectsProjectRoute
     }
+    '/projects/$project/create': {
+      id: '/projects/$project/create'
+      path: '/create'
+      fullPath: '/projects/$project/create'
+      preLoaderRoute: typeof ProjectsProjectCreateRouteImport
+      parentRoute: typeof ProjectsProjectRoute
+    }
     '/organizations/$organization/teams/$team': {
       id: '/organizations/$organization/teams/$team'
       path: '/teams/$team'
@@ -278,17 +295,17 @@ declare module '@tanstack/react-router' {
     }
     '/projects/$project/create/': {
       id: '/projects/$project/create/'
-      path: '/create'
+      path: '/'
       fullPath: '/projects/$project/create/'
       preLoaderRoute: typeof ProjectsProjectCreateIndexRouteImport
-      parentRoute: typeof ProjectsProjectRoute
+      parentRoute: typeof ProjectsProjectCreateRoute
     }
     '/projects/$project/create/$service': {
       id: '/projects/$project/create/$service'
-      path: '/create/$service'
+      path: '/$service'
       fullPath: '/projects/$project/create/$service'
       preLoaderRoute: typeof ProjectsProjectCreateServiceRouteImport
-      parentRoute: typeof ProjectsProjectRoute
+      parentRoute: typeof ProjectsProjectCreateRoute
     }
     '/projects/$project/services/': {
       id: '/projects/$project/services/'
@@ -338,19 +355,32 @@ const OrganizationsOrganizationRouteWithChildren =
     OrganizationsOrganizationRouteChildren,
   )
 
-interface ProjectsProjectRouteChildren {
-  ProjectsProjectIndexRoute: typeof ProjectsProjectIndexRoute
+interface ProjectsProjectCreateRouteChildren {
   ProjectsProjectCreateServiceRoute: typeof ProjectsProjectCreateServiceRoute
-  ProjectsProjectServicesNameRoute: typeof ProjectsProjectServicesNameRoute
   ProjectsProjectCreateIndexRoute: typeof ProjectsProjectCreateIndexRoute
+}
+
+const ProjectsProjectCreateRouteChildren: ProjectsProjectCreateRouteChildren = {
+  ProjectsProjectCreateServiceRoute: ProjectsProjectCreateServiceRoute,
+  ProjectsProjectCreateIndexRoute: ProjectsProjectCreateIndexRoute,
+}
+
+const ProjectsProjectCreateRouteWithChildren =
+  ProjectsProjectCreateRoute._addFileChildren(
+    ProjectsProjectCreateRouteChildren,
+  )
+
+interface ProjectsProjectRouteChildren {
+  ProjectsProjectCreateRoute: typeof ProjectsProjectCreateRouteWithChildren
+  ProjectsProjectIndexRoute: typeof ProjectsProjectIndexRoute
+  ProjectsProjectServicesNameRoute: typeof ProjectsProjectServicesNameRoute
   ProjectsProjectServicesIndexRoute: typeof ProjectsProjectServicesIndexRoute
 }
 
 const ProjectsProjectRouteChildren: ProjectsProjectRouteChildren = {
+  ProjectsProjectCreateRoute: ProjectsProjectCreateRouteWithChildren,
   ProjectsProjectIndexRoute: ProjectsProjectIndexRoute,
-  ProjectsProjectCreateServiceRoute: ProjectsProjectCreateServiceRoute,
   ProjectsProjectServicesNameRoute: ProjectsProjectServicesNameRoute,
-  ProjectsProjectCreateIndexRoute: ProjectsProjectCreateIndexRoute,
   ProjectsProjectServicesIndexRoute: ProjectsProjectServicesIndexRoute,
 }
 

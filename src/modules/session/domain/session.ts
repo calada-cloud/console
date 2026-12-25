@@ -49,6 +49,25 @@ export function requireManager({ manages }: ReachableOrganization): void {
 	if (!manages) throw new Forbidden()
 }
 
+/** Someone who only reads a project sees its services, and changes none. */
+export function canChangeServices(
+	session: Pick<Session, 'role'>,
+	{ memberRole }: Pick<Project, 'memberRole'>,
+): boolean {
+	return (
+		session.role === 'infra' ||
+		memberRole === 'owner' ||
+		memberRole === 'developer'
+	)
+}
+
+export function requireServiceChanges(
+	session: Session,
+	project: Project,
+): void {
+	if (!canChangeServices(session, project)) throw new Forbidden()
+}
+
 /** A team always has a project, so its owners know it by that. */
 export function ownsTeam({ projects }: Session, id: string): boolean {
 	return projects.some(

@@ -32,7 +32,6 @@ export function ConsoleLayout({ children }: { readonly children: ReactNode }) {
 	})
 	const place = usePlace(session)
 	const { project } = place
-	const showInfrastructure = isInfra(session)
 	const services = useOpenServices(project?.id)
 	const quota = useOpenQuota(project?.team.id)
 
@@ -44,7 +43,7 @@ export function ConsoleLayout({ children }: { readonly children: ReactNode }) {
 					session={session}
 					place={place}
 					createOrganization={
-						showInfrastructure
+						isInfra(session)
 							? (close) => <NewOrganization onCreated={close} />
 							: undefined
 					}
@@ -55,7 +54,6 @@ export function ConsoleLayout({ children }: { readonly children: ReactNode }) {
 					groups={searchGroups({
 						session,
 						place,
-						showInfrastructure,
 						services: services ?? [],
 					})}
 				/>
@@ -71,8 +69,8 @@ export function ConsoleLayout({ children }: { readonly children: ReactNode }) {
 			}
 			navigation={
 				<Navigation
+					session={session}
 					place={place}
-					showInfrastructure={showInfrastructure}
 					serviceCounts={services && countByKind(services)}
 					openKind={services?.find(({ name }) => name === openService)?.kind}
 					showsTeam={showsTeam}

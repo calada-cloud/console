@@ -47,10 +47,16 @@ export const texts = {
 		const total = count > 1 ? `${count} services` : '1 service'
 		return watched > 0 ? `${total}, ${watched} à surveiller.` : `${total}.`
 	},
-	emptyProject:
-		'Ce projet est vide. Crée une base de données, un stockage ou une application.',
-	emptyKind: (kind: ServiceKind) =>
-		`${kinds[kind].empty} Commence par « Créer un service ».`,
+	emptyProject: (canCreate: boolean) =>
+		canCreate
+			? 'Ce projet est vide. Crée une base de données, un stockage ou une application.'
+			: 'Ce projet est vide.',
+	emptyKind: (kind: ServiceKind, canCreate: boolean) =>
+		canCreate
+			? `${kinds[kind].empty} Commence par « Créer un service ».`
+			: kinds[kind].empty,
+	readOnly: (team: string) =>
+		`Tu as le rôle « Lecture » dans l'équipe ${team} : tu vois les services sans pouvoir les modifier.`,
 	online: 'En ligne',
 	starting: 'Démarre',
 	failedState: 'En panne',

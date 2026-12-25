@@ -6,7 +6,8 @@ import { texts } from '../texts'
 interface AccessTableProps {
 	readonly access: readonly Grant[]
 	readonly now: Date
-	readonly action: (grant: Grant) => ReactNode
+	/** Missing for someone who only reads. */
+	readonly action: ((grant: Grant) => ReactNode) | undefined
 }
 
 const heading = 'pb-2 text-left font-normal text-[13px] text-muted'
@@ -32,9 +33,11 @@ export function AccessTable({ access, now, action }: AccessTableProps) {
 					<th scope="col" className={heading}>
 						{texts.access.lastUsed}
 					</th>
-					<th scope="col" className={`${heading} w-[72px]`}>
-						<span className="sr-only">{texts.access.actions}</span>
-					</th>
+					{action && (
+						<th scope="col" className={`${heading} w-[72px]`}>
+							<span className="sr-only">{texts.access.actions}</span>
+						</th>
+					)}
 				</tr>
 			</thead>
 			<tbody>
@@ -56,7 +59,7 @@ export function AccessTable({ access, now, action }: AccessTableProps) {
 									? formatMoment(lastUsedAt, now)
 									: texts.access.never}
 							</td>
-							<td className="py-1.5 text-right">{action(grant)}</td>
+							{action && <td className="py-1.5 text-right">{action(grant)}</td>}
 						</tr>
 					)
 				})}

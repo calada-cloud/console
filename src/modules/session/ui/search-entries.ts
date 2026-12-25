@@ -14,23 +14,20 @@ import type { SearchEntry, SearchGroup } from './search-list'
 interface SearchScope {
 	readonly session: Session
 	readonly place: Place
-	readonly showInfrastructure: boolean
 	readonly services: readonly Service[]
 }
 
 export function searchGroups({
 	session,
 	place,
-	showInfrastructure,
 	services,
 }: SearchScope): readonly SearchGroup[] {
 	const { project } = place
 	return [
 		{
 			heading: texts.search.pages,
-			entries: navigationGroups(place, showInfrastructure).flatMap(
-				({ label, entries }) =>
-					entries.map((entry) => ({ ...entry, detail: label })),
+			entries: navigationGroups(session, place).flatMap(({ label, entries }) =>
+				entries.map((entry) => ({ ...entry, detail: label })),
 			),
 		},
 		{

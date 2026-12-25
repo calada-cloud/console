@@ -11,7 +11,14 @@ import {
 	Users,
 } from 'lucide-react'
 import type { ServiceKind } from '#/modules/services/domain/service-kind'
-import type { Place, Project, ReachableOrganization } from '../domain/session'
+import {
+	canChangeServices,
+	isInfra,
+	type Place,
+	type Project,
+	type ReachableOrganization,
+	type Session,
+} from '../domain/session'
 import { texts } from '../texts'
 
 interface NavigationEntry {
@@ -29,28 +36,37 @@ interface NavigationGroup {
 }
 
 export function navigationGroups(
+	session: Session,
 	{ organization, project }: Place,
-	showInfrastructure: boolean,
 ): readonly NavigationGroup[] {
 	return [
-		...(project ? projectGroups(project) : []),
+		...(project
+			? projectGroups(project, canChangeServices(session, project))
+			: []),
 		organizationGroup(organization),
-		...(showInfrastructure ? [infrastructureGroup] : []),
+		...(isInfra(session) ? [infrastructureGroup] : []),
 	]
 }
 
-function projectGroups(project: Project): readonly NavigationGroup[] {
+function projectGroups(
+	project: Project,
+	canCreate: boolean,
+): readonly NavigationGroup[] {
 	const params = { project: project.id }
 	const servicesPage = '/projects/$project/services'
 
 	const projectGroup: NavigationGroup = {
 		label: texts.project,
 		entries: [
-			{
-				name: texts.createService,
-				icon: Plus,
-				link: linkOptions({ to: '/projects/$project/create', params }),
-			},
+			...(canCreate
+				? [
+						{
+							name: texts.createService,
+							icon: Plus,
+							link: linkOptions({ to: '/projects/$project/create', params }),
+						},
+					]
+				: []),
 			{
 				name: texts.projectHome,
 				icon: House,

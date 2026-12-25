@@ -10,10 +10,15 @@ import { RecoverService } from './recover-service'
 interface DeletedServicesProps {
 	readonly project: Project
 	readonly kind: ServiceKind | undefined
+	readonly canRecover: boolean
 }
 
 /** Takes no room until there is something to recover, or to load again. */
-export function DeletedServices({ project, kind }: DeletedServicesProps) {
+export function DeletedServices({
+	project,
+	kind,
+	canRecover,
+}: DeletedServicesProps) {
 	const deleted = useDeletedServices(project.id)
 	const shown = deleted.data?.filter(
 		(service) => kind === undefined || service.kind === kind,
@@ -30,9 +35,9 @@ export function DeletedServices({ project, kind }: DeletedServicesProps) {
 				{(services) => (
 					<DeletedServicesList
 						services={services}
-						action={({ name }) => (
-							<RecoverService project={project} name={name} />
-						)}
+						action={({ name }) =>
+							canRecover && <RecoverService project={project} name={name} />
+						}
 					/>
 				)}
 			</Loadable>

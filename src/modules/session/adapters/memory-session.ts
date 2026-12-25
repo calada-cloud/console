@@ -38,6 +38,12 @@ export const sampleUsers = [
 		title: "Responsable de l'équipe Données",
 		role: 'developer',
 	},
+	{
+		id: 'paul.girard',
+		name: 'Paul Girard',
+		title: 'En lecture dans Produit web',
+		role: 'developer',
+	},
 ] as const satisfies readonly SampleUser[]
 
 interface Options {
