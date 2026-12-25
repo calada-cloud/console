@@ -55,7 +55,7 @@ const columns = helper.columns([
 	}),
 ])
 
-const widths = [36, 24, 166, 134, undefined, 152, 136]
+const widths = [36, 24, 146, 120, undefined, 200, 120]
 const columnCount = widths.length
 
 const rowHeight = 31
