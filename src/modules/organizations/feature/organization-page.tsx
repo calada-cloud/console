@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { OrganizationQuota } from '#/modules/quotas/feature/organization-quota'
 import { useOrganizationQuota } from '#/modules/quotas/hooks/use-quota'
 import {
+	isInfra,
 	projectsIn,
 	type ReachableOrganization,
 } from '#/modules/session/domain/session'
@@ -16,7 +17,9 @@ import { Skeleton } from '#/shared/ui/skeleton'
 import { useOrganization } from '../hooks/use-organizations'
 import { texts } from '../texts'
 import { TeamsList } from '../ui/teams-list'
+import { DeleteOrganization } from './delete-organization'
 import { OrganizationMembers } from './organization-members'
+import { RenameOrganization } from './rename-organization'
 
 export function OrganizationPage({
 	organization,
@@ -54,15 +57,18 @@ export function OrganizationPage({
 				description={counts.length > 0 ? `${counts.join(', ')}.` : '\u00a0'}
 				action={
 					manages && (
-						<CreateTeam
-							organization={organization}
-							onCreated={(team) =>
-								void navigate({
-									to: '/organizations/$organization/teams/$team',
-									params: { organization: id, team: team.id },
-								})
-							}
-						/>
+						<div className="flex flex-wrap gap-2">
+							<RenameOrganization key={id} organization={organization} />
+							<CreateTeam
+								organization={organization}
+								onCreated={(team) =>
+									void navigate({
+										to: '/organizations/$organization/teams/$team',
+										params: { organization: id, team: team.id },
+									})
+								}
+							/>
+						</div>
 					)
 				}
 			/>
@@ -97,8 +103,15 @@ export function OrganizationPage({
 			<OrganizationMembers
 				key={`${id}-members`}
 				organization={details}
+				teams={teams}
 				manages={manages}
 			/>
+			{isInfra(session) && details.data && teams.data && (
+				<DeleteOrganization
+					organization={details.data}
+					teamCount={teams.data.length}
+				/>
+			)}
 		</Page>
 	)
 }

@@ -10,7 +10,7 @@ const heading = (name: string) =>
 const section = (name: string) => screen.findByRole('region', { name })
 
 const createOrganization = async (name: string) => {
-	renderApp('/projects/boutique')
+	const app = renderApp('/projects/boutique')
 	await userEvent.click(
 		await screen.findByRole('button', { name: /Changer d'organisation/ }),
 	)
@@ -22,6 +22,7 @@ const createOrganization = async (name: string) => {
 		`${name}{Enter}`,
 	)
 	await heading(name)
+	return app
 }
 
 describe('organization page', () => {
@@ -152,7 +153,7 @@ describe('organization page', () => {
 		await teams.findByRole('heading', { name: 'Données' })
 		expect(teams.queryByRole('link', { name: 'Données' })).toBeNull()
 		expect(
-			await screen.findByRole('row', { name: /Karim Haddad Responsable/ }),
+			await screen.findByRole('row', { name: /^Karim Haddad .*Responsable/ }),
 		).toBeVisible()
 		const main = within(screen.getByRole('main'))
 		expect(main.queryAllByRole('button')).toEqual([])
@@ -229,6 +230,156 @@ describe('organization page', () => {
 		expect(
 			screen.queryByRole('combobox', { name: 'Rôle de Karim Haddad' }),
 		).toBeNull()
+	})
+
+	it('renames it everywhere, without changing its address', async () => {
+		const { router } = renderApp('/organizations/exemple', {
+			accountId: 'karim.haddad',
+		})
+		const open = await screen.findByRole('button', { name: 'Renommer' })
+		await userEvent.click(open)
+		const dialog = within(
+			await screen.findByRole('dialog', { name: 'Renommer Exemple' }),
+		)
+		const name = dialog.getByLabelText("Nom de l'organisation")
+		const submit = dialog.getByRole('button', { name: 'Renommer' })
+		expect(name).toHaveValue('Exemple')
+		expect(submit).toBeDisabled()
+		await expectAccessible()
+
+		await userEvent.clear(name)
+		await userEvent.type(name, 'Exemple labo')
+		await userEvent.click(submit)
+		expect(
+			await dialog.findByText('Une organisation porte déjà ce nom.'),
+		).toBeVisible()
+		expect(name).toHaveFocus()
+
+		await userEvent.clear(name)
+		await userEvent.type(name, 'Atelier{Enter}')
+
+		await heading('Atelier')
+		expect(router.state.location.pathname).toBe('/organizations/exemple')
+		expect(
+			screen.getByText("L'organisation s'appelle maintenant Atelier."),
+		).toBeInTheDocument()
+		expect(
+			await screen.findByRole('link', { name: /^Atelier/ }),
+		).toBeInTheDocument()
+		await waitFor(() => expect(open).toHaveFocus())
+		await waitFor(() => expect(document.title).toBe('Atelier · Calada'))
+	})
+
+	it('removes a member and says what they lose', async () => {
+		renderApp('/organizations/exemple')
+		await userEvent.click(
+			await screen.findByRole('button', { name: 'Retirer Nadia Cherif' }),
+		)
+		const dialog = within(
+			await screen.findByRole('dialog', {
+				name: 'Retirer Nadia Cherif ?',
+			}),
+		)
+		expect(
+			await dialog.findByText("Elle quitte aussi l'équipe Données."),
+		).toBeVisible()
+		await expectAccessible()
+		await userEvent.click(
+			dialog.getByRole('button', { name: "Retirer de l'organisation" }),
+		)
+
+		expect(
+			await screen.findByText("Nadia Cherif n'est plus membre."),
+		).toBeInTheDocument()
+		await waitFor(() =>
+			expect(screen.queryByRole('row', { name: /Nadia Cherif/ })).toBeNull(),
+		)
+		expect(
+			await screen.findByText('3 équipes, 4 projets, 16 membres.'),
+		).toBeVisible()
+		expect(await screen.findByText('8 membres, 14 services')).toBeVisible()
+		await waitFor(() =>
+			expect(
+				screen.getByRole('button', { name: 'Ajouter un membre' }),
+			).toHaveFocus(),
+		)
+	})
+
+	it('tells someone without an organization whom to ask', async () => {
+		renderApp('/organizations/exemple')
+		await userEvent.click(
+			await screen.findByRole('button', { name: 'Retirer Léa Martin' }),
+		)
+		await userEvent.click(
+			await screen.findByRole('button', { name: "Retirer de l'organisation" }),
+		)
+		await screen.findByText("Léa Martin n'est plus membre.")
+		await userEvent.click(
+			screen.getByRole('button', { name: /^Samira Benali/ }),
+		)
+		await userEvent.click(
+			await screen.findByRole('menuitemradio', { name: 'Léa Martin' }),
+		)
+
+		await heading('Aucune organisation')
+		expect(screen.getByText(/Demande à l'équipe infra/)).toBeVisible()
+		await expectAccessible()
+	})
+
+	it('does not leave a team without anyone in charge', async () => {
+		renderApp('/organizations/exemple', { accountId: 'karim.haddad' })
+		await userEvent.click(
+			await screen.findByRole('button', { name: 'Retirer Marc Lefort' }),
+		)
+		const dialog = within(await screen.findByRole('dialog'))
+
+		expect(await dialog.findByText(/^Impossible pour l'instant/)).toBeVisible()
+		expect(
+			dialog.queryByRole('button', { name: "Retirer de l'organisation" }),
+		).toBeNull()
+		await expectAccessible()
+		await userEvent.click(dialog.getByRole('link', { name: 'Données' }))
+		await heading('Données')
+	})
+
+	it('deletes an organization that has no team', async () => {
+		const { router } = await createOrganization('Fabrique')
+		await userEvent.click(
+			await screen.findByRole('button', { name: "Supprimer l'organisation" }),
+		)
+		const dialog = within(
+			await screen.findByRole('dialog', { name: 'Supprimer Fabrique ?' }),
+		)
+		await expectAccessible()
+		await userEvent.click(
+			dialog.getByRole('button', { name: "Supprimer l'organisation" }),
+		)
+
+		await heading("Vue d'ensemble")
+		expect(router.state.location.pathname).toBe('/infra')
+		await screen.findByRole('rowheader', { name: /^Exemple Labo/ })
+		expect(screen.queryByText('Fabrique')).toBeNull()
+	})
+
+	it('keeps an organization that has teams, and says why', async () => {
+		renderApp('/organizations/exemple')
+
+		expect(
+			await screen.findByText(/sans équipe peut être supprimée/),
+		).toHaveTextContent('Exemple a 3 équipes.')
+		expect(
+			screen.queryByRole('button', { name: "Supprimer l'organisation" }),
+		).toBeNull()
+	})
+
+	it('leaves the deletion to the infra team, and oneself in place', async () => {
+		renderApp('/organizations/exemple', { accountId: 'karim.haddad' })
+
+		await screen.findByRole('button', { name: 'Retirer Marc Lefort' })
+		expect(
+			screen.queryByRole('button', { name: 'Retirer Karim Haddad' }),
+		).toBeNull()
+		expect(screen.queryByText(/peut être supprimée/)).toBeNull()
 	})
 
 	it('retries each part that fails', async () => {

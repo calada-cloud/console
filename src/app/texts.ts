@@ -10,6 +10,11 @@ export const texts = {
 			title: 'Page introuvable',
 			description: "Cette page n'existe pas, ou tu n'y as pas accès.",
 		},
+		'no-organization': {
+			title: 'Aucune organisation',
+			description:
+				"Tu n'es membre d'aucune organisation. Demande à l'équipe infra de t'ajouter.",
+		},
 		unavailable: {
 			title: 'La console ne répond pas',
 			description: 'Les données ne sont pas arrivées. Réessaie.',

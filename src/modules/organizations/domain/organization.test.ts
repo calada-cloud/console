@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { organizationId } from '#/shared/domain/identifiers'
 import {
-	canChangeRole,
+	canChange,
 	hasOwner,
 	type OrganizationDetails,
 	type OrganizationMember,
@@ -36,9 +36,9 @@ describe('organization', () => {
 		expect(hasOwner(organizationWith())).toBe(false)
 	})
 
-	it('lets nobody change their own role', () => {
-		expect(canChangeRole(zoe, ada)).toBe(true)
-		expect(canChangeRole(zoe, zoe)).toBe(false)
+	it('lets nobody change their own role, or leave', () => {
+		expect(canChange(zoe, ada)).toBe(true)
+		expect(canChange(zoe, zoe)).toBe(false)
 	})
 })
 

@@ -50,7 +50,12 @@ export function createMemoryPorts(sandbox: MemorySandbox): Ports {
 		catalog: createMemoryCatalog({ sandbox }),
 		services: createMemoryServices({ sandbox, store, quotas, audit }),
 		quotas,
-		organizations: createMemoryOrganizations({ sandbox, directory, audit }),
+		organizations: createMemoryOrganizations({
+			sandbox,
+			directory,
+			store,
+			audit,
+		}),
 		teams: createMemoryTeams({ sandbox, directory, quotas, store, audit }),
 		platform: createMemoryPlatform({ sandbox, store }),
 		audit,

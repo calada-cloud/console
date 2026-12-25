@@ -23,6 +23,15 @@ export interface Team {
 	readonly members: readonly Member[]
 }
 
+export function isIn({ members }: Team, person: Person): boolean {
+	return members.some(({ id }) => id === person.id)
+}
+
+export function isLedOnlyBy({ members }: Team, person: Person): boolean {
+	const owners = members.filter(({ role }) => role === 'owner')
+	return owners.length > 0 && owners.every(({ id }) => id === person.id)
+}
+
 export function teamOfProject(
 	teams: readonly Team[],
 	project: ProjectId,

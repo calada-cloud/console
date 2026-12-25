@@ -4,7 +4,10 @@ import {
 	type OrganizationId,
 	organizationId,
 } from '#/shared/domain/identifiers'
-import { OrganizationNameTaken } from '../domain/organization'
+import {
+	OrganizationNameTaken,
+	OrganizationNotEmpty,
+} from '../domain/organization'
 import type { OrganizationsPort } from '../domain/organizations.port'
 import { AlreadyMember, candidatesFor } from '../domain/people'
 
@@ -37,6 +40,11 @@ export function describeOrganizationsPort(
 			await expect(port.get(unknown)).rejects.toThrow(NotFound)
 			await expect(port.addMember(unknown, request)).rejects.toThrow(NotFound)
 			await expect(port.setRole(unknown, request)).rejects.toThrow(NotFound)
+			await expect(port.rename(unknown, 'Other')).rejects.toThrow(NotFound)
+			await expect(port.removeMember(unknown, 'unknown')).rejects.toThrow(
+				NotFound,
+			)
+			await expect(port.delete(unknown)).rejects.toThrow(NotFound)
 		})
 
 		it('creates an empty organization, once by name', async () => {
@@ -49,6 +57,50 @@ export function describeOrganizationsPort(
 			await expect(port.create('fabrique ete')).rejects.toThrow(
 				OrganizationNameTaken,
 			)
+		})
+
+		it('changes the name and keeps the id', async () => {
+			const { port, organization } = createFixture()
+			const before = await port.get(organization)
+			const other = await port.create('Fabrique')
+
+			const renamed = await port.rename(organization, '  Atelier Nord ')
+
+			expect(renamed).toEqual({ ...before, name: 'Atelier Nord' })
+			expect(await port.get(organization)).toEqual(renamed)
+			await expect(port.rename(organization, 'fabriqué')).rejects.toThrow(
+				OrganizationNameTaken,
+			)
+			expect((await port.rename(other.id, 'FABRIQUE')).name).toBe('FABRIQUE')
+		})
+
+		it('deletes an organization once it has no team', async () => {
+			const { port, organization } = createFixture()
+			const { id } = await port.create('Fabrique')
+
+			await port.delete(id)
+
+			await expect(port.get(id)).rejects.toThrow(NotFound)
+			await expect(port.delete(organization)).rejects.toThrow(
+				OrganizationNotEmpty,
+			)
+			expect((await port.get(organization)).id).toBe(organization)
+		})
+
+		it('removes a member, who stays on the platform', async () => {
+			const { port } = createFixture()
+			const { id } = await port.create('Fabrique')
+			const [person, other] = await port.people()
+			if (!person || !other) throw new Error('The platform needs two people')
+			await port.addMember(id, { person: person.id, role: 'member' })
+			await port.addMember(id, { person: other.id, role: 'owner' })
+
+			const changed = await port.removeMember(id, person.id)
+
+			expect(changed.members).toEqual([{ ...other, role: 'owner' }])
+			expect(await port.get(id)).toEqual(changed)
+			expect(await port.people()).toContainEqual(person)
+			await expect(port.removeMember(id, person.id)).rejects.toThrow(NotFound)
 		})
 
 		it('adds a person of the platform, once', async () => {

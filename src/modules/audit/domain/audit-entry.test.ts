@@ -153,6 +153,34 @@ describe('audit record', () => {
 		expect(record).not.toHaveProperty('equipe')
 	})
 
+	it('keeps the old name, and the teams someone left', () => {
+		const about = {
+			...envelope,
+			id: '9',
+			at: at(16),
+			outcome: 'allowed',
+		} as const
+
+		expect(
+			recordOf({
+				...about,
+				action: 'organization.rename',
+				previousName: 'South',
+			}),
+		).toMatchObject({
+			ressource: 'North',
+			details: { ancien_nom: 'South' },
+		})
+		expect(
+			recordOf({
+				...about,
+				action: 'organization.leave',
+				member: 'Éric',
+				teams: ['Atelier'],
+			}),
+		).toMatchObject({ details: { membre: 'Éric', equipes: ['Atelier'] } })
+	})
+
 	it('leaves the details out when there are none', () => {
 		expect(entries.slice(0, 1).map(recordOf)[0]).not.toHaveProperty('details')
 	})

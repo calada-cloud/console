@@ -38,9 +38,23 @@ export function sentenceOf(entry: AuditEntry): Sentence {
 			return { subject, rest: texts.teamChanged(entry.action, entry.team) }
 		case 'organization.create':
 		case 'organization.quota':
+		case 'organization.delete':
 			return {
 				subject,
 				rest: texts.organizationChanged(entry.action, entry.organization.name),
+			}
+		case 'organization.rename':
+			return {
+				subject,
+				rest: texts.organizationRenamed(
+					entry.previousName,
+					entry.organization.name,
+				),
+			}
+		case 'organization.leave':
+			return {
+				subject: entry.member,
+				rest: texts.organizationLeft(entry.organization.name),
 			}
 		case 'organization.member':
 			return {
@@ -79,6 +93,10 @@ export function summaryOf(entry: AuditEntry): string {
 			return summaries.memberAdded(entry.member)
 		case 'organization.role':
 			return summaries.roleChanged(entry.role, entry.member)
+		case 'organization.rename':
+			return summaries.renamed(entry.previousName, entry.organization.name)
+		case 'organization.leave':
+			return summaries.memberLeft(entry.member)
 		default:
 			return summaries.done[entry.action]
 	}

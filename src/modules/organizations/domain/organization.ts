@@ -23,6 +23,16 @@ export class OrganizationNameTaken extends Error {
 	readonly kind = 'organization-name-taken'
 }
 
+/** An organization is deleted once it has no team left. */
+export class OrganizationNotEmpty extends Error {
+	readonly kind = 'organization-not-empty'
+}
+
+/** A team always keeps someone in charge. */
+export class LastTeamOwner extends Error {
+	readonly kind = 'last-team-owner'
+}
+
 export function hasOwner({ members }: OrganizationDetails): boolean {
 	return members.some(({ role }) => role === 'owner')
 }
@@ -38,8 +48,8 @@ export function orderedMembers({
 	)
 }
 
-/** Nobody changes their own role, so that an owner does not lock themselves out. */
-export function canChangeRole(
+/** Nobody changes their own role or leaves, so that an owner does not lock themselves out. */
+export function canChange(
 	{ id }: OrganizationMember,
 	signedIn: Person,
 ): boolean {

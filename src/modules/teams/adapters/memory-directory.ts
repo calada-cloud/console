@@ -114,6 +114,11 @@ const sampleOrganizations: readonly OrganizationDetails[] = [
 	})),
 }))
 
+/** Whoever leaves an organization stays on the platform. */
+const samplePeople = distinctPeople(
+	sampleOrganizations.flatMap(({ members }) => members),
+)
+
 /** Who works where. The other memory adapters read it, so that they agree. */
 export interface MemoryDirectory {
 	people(): readonly Person[]
@@ -121,10 +126,17 @@ export interface MemoryDirectory {
 	organizations(): readonly OrganizationDetails[]
 	organization(id: OrganizationId): OrganizationDetails
 	addOrganization(organization: Organization): OrganizationDetails
+	renameOrganization(id: OrganizationId, name: string): OrganizationDetails
+	removeOrganization(id: OrganizationId): void
 	/** Adds the person, or changes their role. */
 	setOrganizationMember(
 		id: OrganizationId,
 		member: OrganizationMember,
+	): OrganizationDetails
+	/** Takes the person out of the teams of the organization too. */
+	removeOrganizationMember(
+		id: OrganizationId,
+		person: Person,
 	): OrganizationDetails
 	teams(): readonly Team[]
 	team(id: TeamId): Team
@@ -139,41 +151,55 @@ function known<Value>(value: Value | undefined): Value {
 	return value
 }
 
+function without<Who extends Person>(
+	members: readonly Who[],
+	{ id }: Person,
+): readonly Who[] {
+	return members.filter((member) => member.id !== id)
+}
+
 export function createMemoryDirectory(): MemoryDirectory {
 	let teams = sampleTeams
 	let organizations = sampleOrganizations
 
-	const people = () =>
-		distinctPeople(organizations.flatMap(({ members }) => members))
 	const organizationWith = (id: OrganizationId) =>
 		known(organizations.find((organization) => organization.id === id))
 	const teamWith = (id: TeamId) => known(teams.find((team) => team.id === id))
 
-	const setOrganizationMember = (
+	const changeOrganization = (
 		id: OrganizationId,
-		member: OrganizationMember,
+		change: Partial<Pick<OrganizationDetails, 'name' | 'members'>>,
 	) => {
 		const organization = organizationWith(id)
-		const changed = {
-			...organization,
-			members: [
-				...organization.members.filter((other) => other.id !== member.id),
-				member,
-			],
-		}
+		const changed = { ...organization, ...change }
 		organizations = organizations.map((other) =>
 			other === organization ? changed : other,
 		)
 		return changed
 	}
+	const changeTeamsOf = (
+		id: OrganizationId,
+		change: (team: Team) => Partial<Team>,
+	) => {
+		teams = teams.map((team) =>
+			team.organization.id === id ? { ...team, ...change(team) } : team,
+		)
+	}
+	const setOrganizationMember = (
+		id: OrganizationId,
+		member: OrganizationMember,
+	) =>
+		changeOrganization(id, {
+			members: [...without(organizationWith(id).members, member), member],
+		})
 	const join = (id: OrganizationId, { id: person, name }: Person) => {
 		if (organizationWith(id).members.every((member) => member.id !== person))
 			setOrganizationMember(id, { id: person, name, role: 'member' })
 	}
 
 	return {
-		people,
-		person: (id) => known(people().find((person) => person.id === id)),
+		people: () => samplePeople,
+		person: (id) => known(samplePeople.find((person) => person.id === id)),
 		organizations: () => organizations,
 		organization: organizationWith,
 		addOrganization: (organization) => {
@@ -181,7 +207,23 @@ export function createMemoryDirectory(): MemoryDirectory {
 			organizations = [...organizations, added]
 			return added
 		},
+		renameOrganization: (id, name) => {
+			changeTeamsOf(id, () => ({ organization: { id, name } }))
+			return changeOrganization(id, { name })
+		},
+		removeOrganization: (id) => {
+			const removed = organizationWith(id)
+			organizations = organizations.filter((other) => other !== removed)
+		},
 		setOrganizationMember,
+		removeOrganizationMember: (id, person) => {
+			changeTeamsOf(id, ({ members }) => ({
+				members: without(members, person),
+			}))
+			return changeOrganization(id, {
+				members: without(organizationWith(id).members, person),
+			})
+		},
 		teams: () => teams,
 		team: teamWith,
 		teamOf: (id) => known(teamOfProject(teams, id)),

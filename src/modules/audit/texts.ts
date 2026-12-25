@@ -62,6 +62,7 @@ const teamChanges = {
 const organizationChanges = {
 	'organization.create': "a créé l'organisation",
 	'organization.quota': "a changé le quota de l'organisation",
+	'organization.delete': "a supprimé l'organisation",
 } as const satisfies Record<OrganizationChanged['action'], string>
 
 const oneOf = {
@@ -222,6 +223,7 @@ const journal = {
 			'rules.update': 'Règles changées',
 			'organization.create': 'Organisation créée',
 			'organization.quota': 'Quota changé',
+			'organization.delete': 'Organisation supprimée',
 		} satisfies Record<
 			ServiceAction | TeamChanged['action'] | OrganizationChanged['action'],
 			string
@@ -237,6 +239,8 @@ const journal = {
 		) => `${refusedAsk(action)}, ${formatQuantity(resource, amount)} maximum`,
 		deployFailed: 'Mise en ligne échouée',
 		memberAdded: (member: string) => `Arrivée de ${member}`,
+		memberLeft: (member: string) => `Départ de ${member}`,
+		renamed: (previous: string, name: string) => `${previous} devient ${name}`,
 		roleChanged: (role: OrganizationRole, member: string) =>
 			role === 'owner'
 				? `${member} devient responsable`
@@ -272,6 +276,10 @@ export const texts = {
 	) => `${organizationChanges[action]} ${organization}`,
 	organizationJoined: (role: OrganizationRole, organization: string) =>
 		`a rejoint l'organisation ${organization}${role === 'owner' ? ' comme responsable' : ''}`,
+	organizationRenamed: (previous: string, name: string) =>
+		`a renommé l'organisation ${previous} en ${name}`,
+	organizationLeft: (organization: string) =>
+		`n'est plus membre de l'organisation ${organization}`,
 	organizationRole: (role: OrganizationRole, organization: string) =>
 		`${role === 'owner' ? 'est maintenant' : "n'est plus"} responsable de l'organisation ${organization}`,
 	latest: {

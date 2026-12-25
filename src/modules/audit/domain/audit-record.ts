@@ -78,6 +78,10 @@ function detailsOf(entry: AuditEntry) {
 		case 'organization.member':
 		case 'organization.role':
 			return { membre: entry.member, role: organizationRoles[entry.role] }
+		case 'organization.rename':
+			return { ancien_nom: entry.previousName }
+		case 'organization.leave':
+			return { membre: entry.member, equipes: entry.teams }
 		default:
 			return undefined
 	}

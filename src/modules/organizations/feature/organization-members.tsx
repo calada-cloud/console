@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useSession } from '#/modules/session/hooks/use-session'
+import type { Team } from '#/modules/teams/domain/team'
 import type { OrganizationId } from '#/shared/domain/identifiers'
 import { Loadable, type Loading } from '#/shared/ui/loadable'
 import { Section } from '#/shared/ui/section'
 import { Skeleton } from '#/shared/ui/skeleton'
 import {
-	canChangeRole,
+	canChange,
 	hasOwner,
 	type OrganizationDetails,
 	type OrganizationMember,
@@ -16,18 +17,22 @@ import { useSetRole } from '../hooks/use-organizations'
 import { texts } from '../texts'
 import { MembersTable } from '../ui/members-table'
 import { AddOrganizationMember } from './add-organization-member'
+import { RemoveMember } from './remove-member'
 
 interface OrganizationMembersProps {
 	readonly organization: Loading<OrganizationDetails>
+	readonly teams: Loading<readonly Team[]>
 	readonly manages: boolean
 }
 
 export function OrganizationMembers({
 	organization,
+	teams,
 	manages,
 }: OrganizationMembersProps) {
 	const { user } = useSession()
-	const [added, setAdded] = useState('')
+	const addMember = useRef<HTMLButtonElement>(null)
+	const [done, setDone] = useState('')
 	const { data } = organization
 
 	return (
@@ -37,14 +42,15 @@ export function OrganizationMembers({
 				manages &&
 				data && (
 					<AddOrganizationMember
+						ref={addMember}
 						organization={data}
-						onAdded={({ name }) => setAdded(texts.add.done(name, data.name))}
+						onAdded={({ name }) => setDone(texts.add.done(name, data.name))}
 					/>
 				)
 			}
 		>
 			<p role="status" className="sr-only">
-				{added}
+				{done}
 			</p>
 			<Loadable
 				source={organization}
@@ -64,11 +70,26 @@ export function OrganizationMembers({
 							<MembersTable
 								members={orderedMembers(loaded)}
 								renderRole={(member) =>
-									manages && canChangeRole(member, user) ? (
+									manages && canChange(member, user) ? (
 										<RoleSelect organization={loaded.id} member={member} />
 									) : (
 										texts.roles[member.role]
 									)
+								}
+								renderAction={
+									manages &&
+									((member) =>
+										canChange(member, user) && (
+											<RemoveMember
+												organization={loaded}
+												member={member}
+												teams={teams}
+												onRemoved={() => {
+													setDone(texts.remove.done(member.name))
+													return addMember.current
+												}}
+											/>
+										))
 								}
 							/>
 						</>

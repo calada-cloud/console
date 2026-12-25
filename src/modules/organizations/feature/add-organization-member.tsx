@@ -1,3 +1,4 @@
+import type { Ref } from 'react'
 import { button } from '#/shared/ui/button-styles'
 import { Dialog } from '#/shared/ui/dialog'
 import { Loadable, type Loading } from '#/shared/ui/loadable'
@@ -17,14 +18,19 @@ interface AddOrganizationMemberProps {
 }
 
 export function AddOrganizationMember({
+	ref,
 	organization,
 	onAdded,
-}: AddOrganizationMemberProps) {
+}: AddOrganizationMemberProps & { readonly ref: Ref<HTMLButtonElement> }) {
 	const people = usePeople()
 	return (
 		<Dialog
 			trigger={
-				<button type="button" className={button({ intent: 'secondary' })}>
+				<button
+					ref={ref}
+					type="button"
+					className={button({ intent: 'secondary' })}
+				>
 					{texts.add.open}
 				</button>
 			}

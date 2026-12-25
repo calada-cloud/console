@@ -1,6 +1,6 @@
 import type { MemorySandbox } from '#/modules/sandbox/adapters/memory-sandbox'
 import type { MemoryDirectory } from '#/modules/teams/adapters/memory-directory'
-import { NotFound } from '#/shared/domain/errors'
+import { NoOrganization, NotFound } from '#/shared/domain/errors'
 import type {
 	Project,
 	ReachableOrganization,
@@ -96,7 +96,7 @@ export function createMemorySession({
 					const currentProject =
 						projects.find(({ id }) => id === opened) ?? projects[0]
 					const [organization, ...others] = organizationsOf(user)
-					if (!organization) throw new NotFound()
+					if (!organization) throw new NoOrganization()
 					return {
 						user,
 						role: user.role,

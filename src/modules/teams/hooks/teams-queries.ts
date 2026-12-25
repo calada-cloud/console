@@ -3,6 +3,7 @@ import type { OrganizationId, TeamId } from '#/shared/domain/identifiers'
 import type { TeamsPort } from '../domain/teams.port'
 
 export const teamsQueries = {
+	everyKey: ['teams'],
 	list: (port: TeamsPort) =>
 		queryOptions({
 			queryKey: ['teams', 'list'],

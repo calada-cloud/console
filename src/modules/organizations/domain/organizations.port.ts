@@ -15,6 +15,13 @@ export interface OrganizationsPort {
 	): Promise<OrganizationDetails>
 	/** Starts without team, member or quota. */
 	create(name: string): Promise<OrganizationDetails>
+	/** The id stays the same, and so do the links. */
+	rename(
+		organization: OrganizationId,
+		name: string,
+	): Promise<OrganizationDetails>
+	/** For the infra team, once there is no team left. */
+	delete(organization: OrganizationId): Promise<void>
 	/** Gives back the organization with its new member. */
 	addMember(
 		organization: OrganizationId,
@@ -23,6 +30,11 @@ export interface OrganizationsPort {
 	setRole(
 		organization: OrganizationId,
 		request: SetMember,
+	): Promise<OrganizationDetails>
+	/** The person leaves the teams of the organization too, and loses access to their services. */
+	removeMember(
+		organization: OrganizationId,
+		person: string,
 	): Promise<OrganizationDetails>
 	/** Everyone on the platform, to choose from. */
 	people(signal?: AbortSignal): Promise<readonly Person[]>

@@ -33,6 +33,7 @@ export const texts = {
 		name: 'Nom',
 		role: 'Rôle',
 		rights: 'Ce que ce rôle permet',
+		actions: 'Actions',
 		rightsOf: {
 			owner: 'Créer des équipes, régler leurs quotas, inviter des membres',
 			member: 'Voir sans modifier',
@@ -68,10 +69,63 @@ export const texts = {
 		title: 'Créer une organisation',
 		description:
 			'Elle démarre vide. Tu lui donneras un quota, des équipes et un responsable sur sa page.',
-		name: "Nom de l'organisation",
 		submit: "Créer l'organisation",
 		pending: 'Création…',
-		taken: 'Une organisation porte déjà ce nom.',
 		failed: "Rien n'a été créé. Réessaie.",
+	},
+	name: {
+		label: "Nom de l'organisation",
+		taken: 'Une organisation porte déjà ce nom.',
+	},
+	rename: {
+		open: 'Renommer',
+		title: (organization: string) => `Renommer ${organization}`,
+		description:
+			"L'adresse de la page ne change pas : les liens déjà partagés restent bons.",
+		submit: 'Renommer',
+		pending: 'Changement…',
+		failed: "Le nom n'a pas changé. Réessaie.",
+		done: (name: string) => `L'organisation s'appelle maintenant ${name}.`,
+	},
+	remove: {
+		open: 'Retirer',
+		label: (person: string) => `Retirer ${person}`,
+		title: (person: string) => `Retirer ${person} ?`,
+		description:
+			"Cette personne ne verra plus l'organisation, ses projets et leurs services. Ses accès directs aux services sont retirés aussi.",
+		leaves: (teams: string, count: number) =>
+			`Elle quitte aussi ${count > 1 ? 'les équipes' : "l'équipe"} ${teams}.`,
+		leadsAlone: (teams: number) =>
+			`Impossible pour l'instant : cette personne est seule responsable ${teams > 1 ? `de ${teams} équipes` : "d'une équipe"}.`,
+		addOwnerFirst: "Ajoute d'abord un autre responsable à :",
+		submit: "Retirer de l'organisation",
+		pending: 'Retrait…',
+		refused:
+			"Cette personne est maintenant seule responsable d'une équipe. Ajoute d'abord un autre responsable.",
+		failed: "Personne n'a été retiré. Réessaie.",
+		done: (person: string) => `${person} n'est plus membre.`,
+	},
+	deletion: {
+		notEmpty: (organization: string, teams: number) =>
+			`Seule une organisation sans équipe peut être supprimée. ${organization} a ${counted(teams, 'équipe', 'équipes')}.`,
+		final: 'Une organisation supprimée ne peut pas être récupérée.',
+		title: (organization: string) => `Supprimer ${organization} ?`,
+		consequence: (members: number) =>
+			[
+				'Tu ne pourras pas la récupérer.',
+				...(members === 0
+					? []
+					: [
+							members === 1
+								? 'Son membre ne la verra plus.'
+								: `Ses ${members} membres ne la verront plus.`,
+						]),
+				'Son quota redevient disponible pour les autres organisations.',
+			].join(' '),
+		submit: "Supprimer l'organisation",
+		pending: 'Suppression…',
+		refused:
+			"Une équipe vient d'y être créée. L'organisation n'a pas été supprimée.",
+		failed: "L'organisation n'a pas été supprimée. Réessaie.",
 	},
 } as const

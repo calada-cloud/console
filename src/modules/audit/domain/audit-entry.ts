@@ -73,13 +73,28 @@ export interface MemberAdded extends OnTeam, Allowed {
 }
 
 export interface OrganizationChanged extends Allowed {
-	readonly action: 'organization.create' | 'organization.quota'
+	readonly action:
+		| 'organization.create'
+		| 'organization.quota'
+		| 'organization.delete'
+}
+
+export interface OrganizationRenamed extends Allowed {
+	readonly action: 'organization.rename'
+	readonly previousName: string
 }
 
 export interface OrganizationMemberChanged extends Allowed {
 	readonly action: 'organization.member' | 'organization.role'
 	readonly member: string
 	readonly role: OrganizationRole
+}
+
+export interface OrganizationMemberLeft extends Allowed {
+	readonly action: 'organization.leave'
+	readonly member: string
+	/** The names of the teams the person was in. */
+	readonly teams: readonly string[]
 }
 
 export interface DataUsed extends OnService, Allowed {
@@ -117,7 +132,9 @@ export type AuditEvent =
 	| TeamChanged
 	| MemberAdded
 	| OrganizationChanged
+	| OrganizationRenamed
 	| OrganizationMemberChanged
+	| OrganizationMemberLeft
 	| DataUsed
 	| BackedUp
 	| Refusal
