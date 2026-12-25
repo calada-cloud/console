@@ -1,5 +1,6 @@
 import type { ProjectId, ServiceName } from '#/shared/domain/identifiers'
 import {
+	noResources,
 	type ResourceKind,
 	type Resources,
 	resourceKinds,
@@ -26,12 +27,14 @@ export function usedShare({ limit, used }: Quota, kind: ResourceKind): number {
 	return limit[kind] === 0 ? 1 : Math.min(1, used[kind] / limit[kind])
 }
 
+/** `current` is what the service takes today: keeping or lowering it is always allowed. */
 export function missing(
 	{ limit, used }: Quota,
 	added: Resources,
 	kind: ResourceKind,
+	current: Resources = noResources,
 ): number {
-	return added[kind] === 0
+	return added[kind] <= current[kind]
 		? 0
 		: Math.max(0, used[kind] + added[kind] - limit[kind])
 }
@@ -49,8 +52,9 @@ export function addedShare(
 export function blockingResource(
 	quota: Quota,
 	added: Resources,
+	current?: Resources,
 ): ResourceKind | undefined {
-	return resourceKinds.find((kind) => missing(quota, added, kind) > 0)
+	return resourceKinds.find((kind) => missing(quota, added, kind, current) > 0)
 }
 
 export function largestConsumers(

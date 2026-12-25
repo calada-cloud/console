@@ -89,6 +89,18 @@ describe('adding a service', () => {
 	})
 })
 
+describe('resizing a service', () => {
+	it('may keep or lower what it takes in a full quota', () => {
+		const current = parseResources({ memory: '8Gi', cpu: '4', storage: '0' })
+		const smaller = parseResources({ memory: '4Gi', cpu: '2', storage: '0' })
+		const larger = parseResources({ memory: '8Gi', cpu: '5', storage: '0' })
+
+		expect(blockingResource(quota, current, current)).toBeUndefined()
+		expect(blockingResource(quota, smaller, current)).toBeUndefined()
+		expect(blockingResource(quota, larger, current)).toBe('cpu')
+	})
+})
+
 describe('largestConsumers', () => {
 	it('lists the services that take the most, then by name', () => {
 		expect(

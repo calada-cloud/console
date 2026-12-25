@@ -1,6 +1,16 @@
 import { NotFound } from '#/shared/domain/errors'
-import { type ProjectId, serviceName } from '#/shared/domain/identifiers'
-import { parseBytes, parseResources } from '#/shared/domain/resources'
+import {
+	type ProjectId,
+	type ServiceName,
+	serviceName,
+} from '#/shared/domain/identifiers'
+import {
+	parseBytes,
+	parseCpu,
+	parseResources,
+	type Resources,
+} from '#/shared/domain/resources'
+import type { Beneficiary, Grant } from '../domain/access'
 import type { Condition, Service } from '../domain/service'
 
 const ready: Condition = {
@@ -143,6 +153,127 @@ function sampleServices(
 	}
 }
 
+interface SampleRecord {
+	readonly createdBy: string
+	readonly compute?: Compute
+	readonly version?: string
+	readonly access?: readonly Grant[]
+	readonly backups?: readonly Date[]
+}
+
+type Compute = Pick<Resources, 'memory' | 'cpu'>
+
+const compute = (memory: string, cpu: string): Compute => ({
+	memory: parseBytes(memory),
+	cpu: parseCpu(cpu),
+})
+
+const application = (name: string): Beneficiary => ({
+	kind: 'application',
+	id: name,
+	name,
+})
+
+function sampleRecords(now: Date): Readonly<Record<string, SampleRecord>> {
+	const minutesAgo = (minutes: number) =>
+		new Date(now.getTime() - minutes * 60_000)
+	const yesterday = new Date(
+		now.getFullYear(),
+		now.getMonth(),
+		now.getDate() - 1,
+		16,
+		20,
+	)
+	const lastBackup = lastNightlyBackup(now)
+	const nights = Array.from({ length: 14 }, (_, index) => {
+		const night = new Date(lastBackup)
+		night.setUTCDate(night.getUTCDate() - 13 + index)
+		return night
+	})
+
+	return {
+		'boutique-db': {
+			createdBy: 'Léa Martin',
+			version: '18',
+			compute: compute('5222Mi', '900m'),
+			backups: nights,
+			access: [
+				{
+					beneficiary: application('boutique-api'),
+					role: 'write',
+					lastUsedAt: now,
+				},
+				{
+					beneficiary: application('envoi-mails'),
+					role: 'read',
+					lastUsedAt: minutesAgo(4),
+				},
+				{
+					beneficiary: {
+						kind: 'member',
+						id: 'lea.martin',
+						name: 'Léa Martin',
+					},
+					role: 'write',
+					lastUsedAt: yesterday,
+				},
+			],
+		},
+		'catalogue-db': {
+			createdBy: 'Tom Nguyen',
+			version: '17',
+			compute: compute('2150Mi', '400m'),
+			backups: nights,
+			access: [
+				{
+					beneficiary: application('boutique-api'),
+					role: 'read',
+					lastUsedAt: minutesAgo(1),
+				},
+			],
+		},
+		'photos-produits': {
+			createdBy: 'Karim Haddad',
+			compute: compute('0', '0'),
+			access: [
+				{
+					beneficiary: application('boutique-web'),
+					role: 'read',
+					lastUsedAt: minutesAgo(2),
+				},
+			],
+		},
+		'boutique-web': {
+			createdBy: 'Léa Martin',
+			compute: compute('1126Mi', '300m'),
+		},
+		'boutique-api': {
+			createdBy: 'Léa Martin',
+			compute: compute('2458Mi', '1200m'),
+		},
+		'envoi-mails': {
+			createdBy: 'Inès Robert',
+			compute: compute('410Mi', '100m'),
+		},
+		'ventes-db': {
+			createdBy: 'Marc Lefort',
+			version: '17',
+			compute: compute('12Gi', '2600m'),
+			backups: nights.slice(0, -1),
+			access: [
+				{
+					beneficiary: application('export-ventes'),
+					role: 'read',
+					lastUsedAt: yesterday,
+				},
+			],
+		},
+		'previsions-db': { createdBy: 'Marc Lefort', version: '18' },
+		rapports: { createdBy: 'Marc Lefort', compute: compute('0', '0') },
+		'export-ventes': { createdBy: 'Marc Lefort' },
+	}
+}
+
 function lastNightlyBackup(now: Date): Date {
 	const backup = new Date(now)
 	backup.setUTCHours(3, 0, 0, 0)
@@ -150,47 +281,102 @@ function lastNightlyBackup(now: Date): Date {
 	return backup
 }
 
-export interface MemoryServiceStore {
-	list(project: ProjectId): readonly Service[]
-	/** Adds a service that starts, then goes online after a while. */
-	start(project: ProjectId, service: Service): void
+export interface StoredService {
+	readonly service: Service
+	readonly createdBy: string
+	readonly compute?: Compute
+	readonly version?: string
+	readonly access: readonly Grant[]
+	readonly backups: readonly Date[]
+	readonly onlineAt?: number
 }
 
-const defaultStartupTime = 15_000
+export interface MemoryServiceStore {
+	list(project: ProjectId): readonly Service[]
+	get(project: ProjectId, name: ServiceName): StoredService
+	/** Adds a service that starts, then goes online after a while. */
+	start(
+		project: ProjectId,
+		stored: Pick<StoredService, 'service' | 'createdBy' | 'version'>,
+	): void
+	replace(project: ProjectId, name: ServiceName, stored: StoredService): void
+	remove(project: ProjectId, name: ServiceName): void
+}
 
-export function createMemoryServiceStore({
-	startupTime = defaultStartupTime,
-}: {
-	readonly startupTime?: number
-} = {}): MemoryServiceStore {
-	const servicesByProject = { ...sampleServices(new Date()) }
-	const onlineAt = new WeakMap<Service, number>()
+const startupTime = 15_000
 
-	const list = (project: ProjectId) => {
+export function createMemoryServiceStore(): MemoryServiceStore {
+	const now = new Date()
+	const records = sampleRecords(now)
+	const servicesByProject: Record<string, readonly StoredService[]> =
+		Object.fromEntries(
+			Object.entries(sampleServices(now)).map(([project, services]) => [
+				project,
+				services.map((service) => ({
+					createdBy: '',
+					access: [],
+					backups: [],
+					...records[service.name],
+					service,
+				})),
+			]),
+		)
+
+	const all = (project: ProjectId) => {
 		const services = servicesByProject[project]
 		if (!services) throw new NotFound()
-		return services
+		return services.map(settled)
+	}
+	const get = (project: ProjectId, name: ServiceName) => {
+		const stored = all(project).find(({ service }) => service.name === name)
+		if (!stored) throw new NotFound()
+		return stored
 	}
 
 	return {
-		list: (project) =>
-			list(project).map((service) =>
-				(onlineAt.get(service) ?? Number.POSITIVE_INFINITY) <= Date.now()
-					? goOnline(service)
-					: service,
-			),
-		start: (project, service) => {
-			onlineAt.set(service, Date.now() + startupTime)
-			servicesByProject[project] = [...list(project), service]
+		list: (project) => all(project).map(({ service }) => service),
+		get,
+		start: (project, stored) => {
+			servicesByProject[project] = [
+				...all(project),
+				{
+					...stored,
+					access: [],
+					backups: [],
+					onlineAt: Date.now() + startupTime,
+				},
+			]
+		},
+		replace: (project, name, replacement) => {
+			const replaced = get(project, name)
+			servicesByProject[project] = all(project).map((stored) =>
+				stored.service.name === replaced.service.name ? replacement : stored,
+			)
+		},
+		remove: (project, name) => {
+			const removed = get(project, name)
+			servicesByProject[project] = all(project).filter(
+				({ service }) => service.name !== removed.service.name,
+			)
 		},
 	}
 }
 
-function goOnline(service: Service): Service {
+function settled(stored: StoredService): StoredService {
+	const { onlineAt, ...started } = stored
+	if (onlineAt === undefined || onlineAt > Date.now()) return stored
+	const { service } = stored
 	return {
-		...service,
-		conditions: service.conditions.map((condition) =>
-			condition.type === 'Ready' ? ready : condition,
-		),
+		...started,
+		compute: {
+			memory: Math.round(service.resources.memory * 0.1),
+			cpu: Math.round(service.resources.cpu * 0.05),
+		},
+		service: {
+			...service,
+			conditions: service.conditions.map((condition) =>
+				condition.type === 'Ready' ? ready : condition,
+			),
+		},
 	}
 }

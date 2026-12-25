@@ -3,6 +3,7 @@ import { NotFound } from '#/shared/domain/errors'
 import {
 	type ProjectId,
 	projectId,
+	type ServiceName,
 	serviceName,
 } from '#/shared/domain/identifiers'
 import { parseResources } from '#/shared/domain/resources'
@@ -11,6 +12,7 @@ import {
 	NameTaken,
 	QuotaExceeded,
 } from '../domain/create-service'
+import { StorageShrink } from '../domain/resize'
 import { availabilityOf } from '../domain/service'
 import { serviceKinds } from '../domain/service-kind'
 import type { ServicesPort } from '../domain/services.port'
@@ -19,6 +21,8 @@ interface Fixture {
 	readonly port: ServicesPort
 	readonly project: ProjectId
 	readonly emptyProject: ProjectId
+	/** A database of `project` with at least two confirmed backups. */
+	readonly database: ServiceName
 }
 
 const request: CreateService = {
@@ -107,6 +111,132 @@ export function describeServicesPort(
 		it('creates nothing in an unknown project', async () => {
 			await expect(
 				createFixture().port.create(projectId('unknown'), request),
+			).rejects.toThrow(NotFound)
+		})
+
+		it('gives the details of a service', async () => {
+			const { port, project, database } = createFixture()
+
+			const { service, createdBy, backups } = await port.get(project, database)
+
+			expect(service.name).toBe(database)
+			expect(createdBy).not.toBe('')
+			expect(backups).toEqual(
+				backups.toSorted((a, b) => a.getTime() - b.getTime()),
+			)
+		})
+
+		it('gives access, with one role per beneficiary', async () => {
+			const { port, project, database } = createFixture()
+			const beneficiary = {
+				kind: 'member',
+				id: 'ines.robert',
+				name: 'Inès Robert',
+			} as const
+			const { access } = await port.get(project, database)
+
+			await port.grantAccess(project, database, { beneficiary, role: 'read' })
+			await port.grantAccess(project, database, { beneficiary, role: 'write' })
+
+			expect((await port.get(project, database)).access).toEqual([
+				...access,
+				{ beneficiary, role: 'write' },
+			])
+		})
+
+		it('resizes a service', async () => {
+			const { port, project, database } = createFixture()
+			const { service } = await port.get(project, database)
+			const resources = { ...service.resources, memory: 4096 }
+
+			await port.resize(project, database, resources)
+
+			expect((await port.get(project, database)).service.resources).toEqual(
+				resources,
+			)
+		})
+
+		it('never shrinks a disk and never goes over the quota', async () => {
+			const { port, project, database } = createFixture()
+			const { service } = await port.get(project, database)
+			const { resources } = service
+
+			await expect(
+				port.resize(project, database, {
+					...resources,
+					storage: resources.storage - 1,
+				}),
+			).rejects.toThrow(StorageShrink)
+			await expect(
+				port.resize(project, database, {
+					...resources,
+					memory: 100 * 1024 * 1024,
+				}),
+			).rejects.toThrow(QuotaExceeded)
+			expect((await port.get(project, database)).service.resources).toEqual(
+				resources,
+			)
+		})
+
+		it('restores a backup in a new database that nobody can use yet', async () => {
+			const { port, project, database } = createFixture()
+			const source = await port.get(project, database)
+			const [backupAt = new Date(0)] = source.backups
+			const name = serviceName('copie-db')
+
+			const copy = await port.restore(project, database, { name, backupAt })
+
+			expect(copy).toMatchObject({
+				kind: 'db',
+				name,
+				resources: source.service.resources,
+			})
+			expect(availabilityOf(copy)).toEqual({ state: 'starting' })
+			expect((await port.get(project, name)).access).toEqual([])
+			expect(await port.get(project, database)).toEqual(source)
+		})
+
+		it('refuses to restore under a used name or from an unknown backup', async () => {
+			const { port, project, database } = createFixture()
+			const [backupAt = new Date(0)] = (await port.get(project, database))
+				.backups
+
+			await expect(
+				port.restore(project, database, { name: database, backupAt }),
+			).rejects.toThrow(NameTaken)
+			await expect(
+				port.restore(project, database, {
+					name: serviceName('copie-db'),
+					backupAt: new Date(0),
+				}),
+			).rejects.toThrow(NotFound)
+		})
+
+		it('deletes a service', async () => {
+			const { port, project, database } = createFixture()
+
+			await port.delete(project, database)
+
+			expect((await port.list(project)).map(({ name }) => name)).not.toContain(
+				database,
+			)
+			await expect(port.get(project, database)).rejects.toThrow(NotFound)
+		})
+
+		it('refuses every action on an unknown service', async () => {
+			const { port, project } = createFixture()
+			const unknown = serviceName('unknown')
+
+			await expect(port.get(project, unknown)).rejects.toThrow(NotFound)
+			await expect(port.delete(project, unknown)).rejects.toThrow(NotFound)
+			await expect(
+				port.resize(project, unknown, request.resources),
+			).rejects.toThrow(NotFound)
+			await expect(
+				port.grantAccess(project, unknown, {
+					beneficiary: { kind: 'member', id: 'x', name: 'X' },
+					role: 'read',
+				}),
 			).rejects.toThrow(NotFound)
 		})
 	})

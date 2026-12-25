@@ -1,8 +1,34 @@
-import type { ProjectId } from '#/shared/domain/identifiers'
+import type { ProjectId, ServiceName } from '#/shared/domain/identifiers'
+import type { Resources } from '#/shared/domain/resources'
+import type { Grant } from './access'
 import type { CreateService } from './create-service'
+import type { RestoreCopy } from './restore'
 import type { Service } from './service'
+import type { ServiceDetails } from './service-details'
 
 export interface ServicesPort {
 	list(project: ProjectId, signal?: AbortSignal): Promise<readonly Service[]>
+	get(
+		project: ProjectId,
+		name: ServiceName,
+		signal?: AbortSignal,
+	): Promise<ServiceDetails>
 	create(project: ProjectId, request: CreateService): Promise<Service>
+	grantAccess(
+		project: ProjectId,
+		name: ServiceName,
+		grant: Pick<Grant, 'beneficiary' | 'role'>,
+	): Promise<void>
+	resize(
+		project: ProjectId,
+		name: ServiceName,
+		resources: Resources,
+	): Promise<void>
+	/** Creates a new database from a backup. The source stays as it is. */
+	restore(
+		project: ProjectId,
+		source: ServiceName,
+		copy: RestoreCopy,
+	): Promise<Service>
+	delete(project: ProjectId, name: ServiceName): Promise<void>
 }

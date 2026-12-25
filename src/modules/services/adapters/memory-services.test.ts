@@ -20,6 +20,7 @@ describeServicesPort('memory', () => ({
 	port: createMemoryPorts(createInstantSandbox()).services,
 	project: boutique,
 	emptyProject: projectId('prototype'),
+	database: serviceName('boutique-db'),
 }))
 
 describe('creation in memory', () => {
@@ -70,5 +71,27 @@ describe('creation in memory', () => {
 		expect(created.kind === 'db' && backupOf(created)).toEqual({
 			state: 'missing',
 		})
+	})
+	it('gives back the quota and records each change', async () => {
+		const { services, quotas, audit } = createMemoryPorts(
+			createInstantSandbox(),
+		)
+		const database = serviceName('boutique-db')
+
+		await services.resize(
+			boutique,
+			database,
+			parseResources({ memory: '4Gi', cpu: '2', storage: '50Gi' }),
+		)
+		expect((await quotas.get(teamId('produit-web'))).used).toEqual(
+			parseResources({ memory: '16Gi', cpu: '8', storage: '190Gi' }),
+		)
+		await services.delete(boutique, database)
+		expect((await quotas.get(teamId('produit-web'))).used).toEqual(
+			parseResources({ memory: '12Gi', cpu: '6', storage: '140Gi' }),
+		)
+		expect(
+			(await audit.recent(boutique)).slice(0, 2).map(({ action }) => action),
+		).toEqual(['db.delete', 'db.resize'])
 	})
 })

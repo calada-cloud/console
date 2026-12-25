@@ -1,18 +1,27 @@
 import type { MemoryAudit } from '#/modules/audit/adapters/memory-audit'
 import type { MemoryQuotas } from '#/modules/quotas/adapters/memory-quotas'
-import { blockingResource } from '#/modules/quotas/domain/quota'
-import type { MemorySandbox } from '#/modules/sandbox/adapters/memory-sandbox'
+import { blockingResource, withoutService } from '#/modules/quotas/domain/quota'
+import {
+	type MemorySandbox,
+	signedInName,
+} from '#/modules/sandbox/adapters/memory-sandbox'
+import { NotFound } from '#/shared/domain/errors'
+import type { ProjectId, ServiceName } from '#/shared/domain/identifiers'
+import { noResources, type Resources } from '#/shared/domain/resources'
+import { withGrant } from '../domain/access'
 import {
 	type CreateService,
 	NameTaken,
 	QuotaExceeded,
 } from '../domain/create-service'
-import type { Condition, Service } from '../domain/service'
+import { StorageShrink } from '../domain/resize'
+import type { Condition, Database, Service } from '../domain/service'
+import type { ServiceDetails } from '../domain/service-details'
 import type { ServicesPort } from '../domain/services.port'
-import type { MemoryServiceStore } from './memory-service-store'
+import type { MemoryServiceStore, StoredService } from './memory-service-store'
 
 interface Options {
-	readonly sandbox: Pick<MemorySandbox, 'respond'>
+	readonly sandbox: Pick<MemorySandbox, 'read' | 'respond'>
 	readonly store: MemoryServiceStore
 	readonly quotas: Pick<MemoryQuotas, 'ofProject'>
 	readonly audit: Pick<MemoryAudit, 'record'>
@@ -24,24 +33,137 @@ export function createMemoryServices({
 	quotas,
 	audit,
 }: Options): ServicesPort {
+	const requireFreeName = (project: ProjectId, name: ServiceName) => {
+		if (store.list(project).some((service) => service.name === name))
+			throw new NameTaken()
+	}
+	const requireQuota = (
+		project: ProjectId,
+		name: ServiceName,
+		resources: Resources,
+		current = noResources,
+	) => {
+		const quota = withoutService(quotas.ofProject(project), project, name)
+		if (blockingResource(quota, resources, current)) throw new QuotaExceeded()
+	}
+
 	return {
 		list: (project, signal) =>
 			sandbox.respond('services.list', () => store.list(project), signal),
+		get: (project, name, signal) =>
+			sandbox.respond(
+				'services.get',
+				() => detailsOf(store.get(project, name)),
+				signal,
+			),
 		create: (project, request) =>
 			sandbox.respond('services.create', () => {
-				if (store.list(project).some(({ name }) => name === request.name))
-					throw new NameTaken()
-				if (blockingResource(quotas.ofProject(project), request.resources))
-					throw new QuotaExceeded()
+				requireFreeName(project, request.name)
+				requireQuota(project, request.name, request.resources)
 
 				const service = newService(request)
-				store.start(project, service)
+				store.start(project, {
+					service,
+					createdBy: signedInName(sandbox),
+					...(typeof request.settings.version === 'string' && {
+						version: request.settings.version,
+					}),
+				})
 				audit.record(project, {
 					action: `${request.kind}.create`,
 					service: request.name,
 				})
 				return service
 			}),
+		grantAccess: (project, name, grant) =>
+			sandbox.respond('services.grantAccess', () => {
+				const stored = store.get(project, name)
+				store.replace(project, name, {
+					...stored,
+					access: withGrant(stored.access, grant),
+				})
+				audit.record(project, {
+					action: 'access.grant',
+					service: name,
+					beneficiary: grant.beneficiary.name,
+					role: grant.role,
+				})
+			}),
+		resize: (project, name, resources) =>
+			sandbox.respond('services.resize', () => {
+				const stored = store.get(project, name)
+				const { service } = stored
+				if (resources.storage < service.resources.storage)
+					throw new StorageShrink()
+				requireQuota(project, name, resources, service.resources)
+
+				store.replace(project, name, {
+					...stored,
+					service: { ...service, resources },
+				})
+				audit.record(project, {
+					action: `${service.kind}.resize`,
+					service: name,
+				})
+			}),
+		restore: (project, source, { name, backupAt }) =>
+			sandbox.respond('services.restore', () => {
+				const { service, backups, version } = store.get(project, source)
+				if (
+					service.kind !== 'db' ||
+					!backups.some((backup) => backup.getTime() === backupAt.getTime())
+				)
+					throw new NotFound()
+				requireFreeName(project, name)
+				requireQuota(project, name, service.resources)
+
+				const copy: Database = {
+					kind: 'db',
+					name,
+					resources: service.resources,
+					usage: service.usage,
+					conditions: starting,
+				}
+				store.start(project, {
+					service: copy,
+					createdBy: signedInName(sandbox),
+					...(version && { version }),
+				})
+				audit.record(project, { action: 'db.restore', service: name })
+				return copy
+			}),
+		delete: (project, name) =>
+			sandbox.respond('services.delete', () => {
+				const { service } = store.get(project, name)
+				store.remove(project, name)
+				audit.record(project, {
+					action: `${service.kind}.delete`,
+					service: name,
+				})
+			}),
+	}
+}
+
+const defaultRetainDays = 7
+
+function detailsOf({
+	service,
+	createdBy,
+	compute,
+	version,
+	access,
+	backups,
+}: StoredService): ServiceDetails {
+	return {
+		service,
+		createdBy,
+		access,
+		backups,
+		retainDays: service.kind === 'app' ? 0 : defaultRetainDays,
+		...(version && { version }),
+		...(compute && {
+			measured: { ...compute, storage: service.usage.storage },
+		}),
 	}
 }
 
@@ -57,7 +179,12 @@ const backupDisabled: Condition = {
 	message: '',
 }
 
-function newService({ kind, name, resources, settings }: CreateService) {
+function newService({
+	kind,
+	name,
+	resources,
+	settings,
+}: CreateService): Service {
 	const common = {
 		name,
 		resources,
@@ -70,9 +197,9 @@ function newService({ kind, name, resources, settings }: CreateService) {
 				...common,
 				kind,
 				conditions: settings.backup ? starting : [...starting, backupDisabled],
-			} satisfies Service
+			}
 		case 'storage':
-			return { ...common, kind, fileCount: 0 } satisfies Service
+			return { ...common, kind, fileCount: 0 }
 		case 'app':
 			return {
 				...common,
@@ -80,6 +207,6 @@ function newService({ kind, name, resources, settings }: CreateService) {
 				...(settings.access === 'public' && {
 					publicHost: `${name}.exemple.fr`,
 				}),
-			} satisfies Service
+			}
 	}
 }

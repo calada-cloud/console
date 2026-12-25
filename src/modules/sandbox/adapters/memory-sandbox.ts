@@ -14,6 +14,13 @@ export interface MemorySandbox extends SandboxPort {
 	): Promise<T>
 }
 
+export function signedInName({ read }: Pick<MemorySandbox, 'read'>): string {
+	const { accounts, accountId } = read()
+	const account = accounts.find(({ id }) => id === accountId)
+	if (!account) throw new Error(`Unknown sample account: ${accountId}`)
+	return account.name
+}
+
 interface Options {
 	readonly accounts: readonly [SampleAccount, ...SampleAccount[]]
 	readonly storage: Pick<Storage, 'getItem' | 'setItem'>

@@ -11,6 +11,7 @@ import {
 	createMemorySession,
 	sampleUsers,
 } from '#/modules/session/adapters/memory-session'
+import { createMemoryTeams } from '#/modules/teams/adapters/memory-teams'
 import type { Ports } from './ports'
 
 export function createPorts(): Ports {
@@ -31,6 +32,7 @@ export function createMemoryPorts(sandbox: MemorySandbox): Ports {
 		catalog: createMemoryCatalog({ sandbox }),
 		services: createMemoryServices({ sandbox, store, quotas, audit }),
 		quotas,
+		teams: createMemoryTeams({ sandbox }),
 		audit,
 	}
 }

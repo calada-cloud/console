@@ -1,3 +1,5 @@
+import type { AccessRole } from '#/modules/services/domain/access'
+import type { ServiceKind } from '#/modules/services/domain/service-kind'
 import type { ServiceName } from '#/shared/domain/identifiers'
 
 interface CommonEntry {
@@ -10,11 +12,14 @@ interface CommonEntry {
 export interface AccessGranted extends CommonEntry {
 	readonly action: 'access.grant'
 	readonly beneficiary: string
-	readonly role: 'read' | 'write' | 'admin'
+	readonly role: AccessRole
 }
 
 export interface ServiceChanged extends CommonEntry {
-	readonly action: 'db.create' | 'storage.create' | 'app.create' | 'app.deploy'
+	readonly action:
+		| `${ServiceKind}.${'create' | 'resize' | 'delete'}`
+		| 'app.deploy'
+		| 'db.restore'
 }
 
 export type AuditEntry = AccessGranted | ServiceChanged
