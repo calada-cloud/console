@@ -18,14 +18,18 @@ export class InvalidResponse extends Error {
 	readonly kind = 'invalid-response'
 }
 
+interface RequestOptions {
+	readonly method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+	readonly path: string
+	readonly body?: unknown
+	readonly signal?: AbortSignal
+}
+
 export interface HttpClient {
-	request<T>(options: {
-		method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
-		path: string
-		body?: unknown
-		schema: v.GenericSchema<unknown, T>
-		signal?: AbortSignal
-	}): Promise<T>
+	request<T>(
+		options: RequestOptions & { readonly schema: v.GenericSchema<unknown, T> },
+	): Promise<T>
+	send(options: RequestOptions): Promise<void>
 }
 
 const errorSchema = v.object({
@@ -45,30 +49,41 @@ export function createHttpClient({
 }): HttpClient {
 	const root = `${baseUrl.replace(/\/$/, '')}/api/v1`
 
+	const answerTo = async ({
+		method = 'GET',
+		path,
+		body,
+		signal,
+	}: RequestOptions): Promise<string> => {
+		const headers = new Headers({
+			Authorization: `Bearer ${await authentication.token()}`,
+		})
+		const init: RequestInit = { method, headers }
+		if (body !== undefined) {
+			headers.set('Content-Type', 'application/json')
+			init.body = JSON.stringify(body)
+		}
+		if (signal) init.signal = signal
+
+		const response = await send(`${root}${path}`, init).catch(unreachable)
+		if (response.status === 401) return authentication.renew()
+
+		const answer = await response.text().catch(unreachable)
+		if (!response.ok) throw failureOf(response.status, answer)
+		return answer
+	}
+
 	return {
-		async request({ method = 'GET', path, body, schema, signal }) {
-			const headers = new Headers({
-				Authorization: `Bearer ${await authentication.token()}`,
-			})
-			const init: RequestInit = { method, headers }
-			if (body !== undefined) {
-				headers.set('Content-Type', 'application/json')
-				init.body = JSON.stringify(body)
-			}
-			if (signal) init.signal = signal
-
-			const response = await send(`${root}${path}`, init).catch(unreachable)
-			if (response.status === 401) return authentication.renew()
-
-			const answer = await response.text().catch(unreachable)
-			if (!response.ok) throw failureOf(response.status, answer)
-
+		async request({ schema, ...options }) {
 			const result = v.safeParse(
 				v.pipe(v.string(), v.parseJson(), schema),
-				answer,
+				await answerTo(options),
 			)
 			if (!result.success) throw new InvalidResponse()
 			return result.output
+		},
+		async send(options) {
+			await answerTo(options)
 		},
 	}
 }
