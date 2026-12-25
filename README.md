@@ -2,7 +2,7 @@
 
 La console web de [Calada](https://github.com/calada-cloud), le cloud interne open source.
 
-> Statut : l'accueil du projet et les listes de services fonctionnent. Les autres écrans sont vides et les données sont en mémoire.
+> Statut : l'accueil du projet, les listes de services, le catalogue et la création d'un service fonctionnent. Les autres écrans sont vides et les données sont en mémoire.
 
 ## Lancer
 
