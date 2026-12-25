@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { choose } from '#/app/testing/choose'
 import { expectAccessible } from '#/app/testing/expect-accessible'
 import { renderApp } from '#/app/testing/render-app'
 
@@ -38,7 +39,7 @@ describe('team page', () => {
 		).toBeVisible()
 		expect(
 			screen.getByRole('combobox', { name: 'Rôle de Paul Girard' }),
-		).toHaveValue('viewer')
+		).toHaveTextContent('Lecture')
 		expect(screen.queryByRole('button', { name: /Enregistrer/ })).toBeNull()
 		await expectAccessible()
 	})
@@ -130,15 +131,17 @@ describe('team page', () => {
 		const dialog = within(await screen.findByRole('dialog'))
 		const person = await dialog.findByLabelText('Personne')
 		await expectAccessible()
-		expect(
-			dialog.queryByRole('option', { name: 'Hugo Blanc' }),
-		).not.toBeInTheDocument()
-
 		await userEvent.click(dialog.getByRole('button', { name: 'Ajouter' }))
 		expect(await dialog.findByText('Choisis une personne.')).toBeVisible()
 		await waitFor(() => expect(person).toHaveFocus())
 
-		await userEvent.selectOptions(person, 'Marc Lefort')
+		await userEvent.keyboard('{Enter}')
+		await screen.findByRole('option', { name: 'Marc Lefort' })
+		expect(screen.queryByRole('option', { name: 'Hugo Blanc' })).toBeNull()
+		await expectAccessible()
+		await userEvent.keyboard('{Escape}')
+		expect(person).toHaveFocus()
+		await choose(person, 'Marc Lefort')
 		await userEvent.click(dialog.getByRole('radio', { name: 'Lecture' }))
 		expect(dialog.getByText('Voir sans modifier')).toBeVisible()
 		await userEvent.click(dialog.getByRole('button', { name: 'Ajouter' }))
@@ -166,27 +169,27 @@ describe('team page', () => {
 		).toBeVisible()
 		expect(roleOf('Marc Lefort')).toBeNull()
 
-		await userEvent.selectOptions(
+		await choose(
 			await screen.findByRole('combobox', { name: 'Rôle de Nadia Cherif' }),
 			'Responsable',
 		)
 		expect(
 			await screen.findByText('Rôle de Nadia Cherif : Responsable.'),
 		).toBeInTheDocument()
-		expect(roleOf('Nadia Cherif')).toHaveValue('owner')
+		expect(roleOf('Nadia Cherif')).toHaveTextContent('Responsable')
 		expect(
 			screen.queryByText(/Une équipe garde toujours un responsable/),
 		).toBeNull()
 		await expectAccessible()
 
-		await userEvent.selectOptions(
+		await choose(
 			await screen.findByRole('combobox', { name: 'Rôle de Marc Lefort' }),
 			'Lecture',
 		)
 		expect(
 			await screen.findByText(/Pour changer le rôle de Nadia Cherif/),
 		).toBeVisible()
-		expect(roleOf('Marc Lefort')).toHaveValue('viewer')
+		expect(roleOf('Marc Lefort')).toHaveTextContent('Lecture')
 	})
 
 	it('says when a role did not change', async () => {
@@ -194,14 +197,17 @@ describe('team page', () => {
 		const role = await screen.findByRole('combobox', {
 			name: 'Rôle de Nadia Cherif',
 		})
+		await userEvent.click(role)
+		await expectAccessible()
+		await userEvent.keyboard('{Escape}')
 		sessionStorage.setItem('calada.sandbox.network', 'failing')
 
-		await userEvent.selectOptions(role, 'Lecture')
+		await choose(role, 'Lecture')
 
 		expect(
 			await screen.findByText("Le rôle n'a pas changé. Réessaie."),
 		).toBeVisible()
-		expect(role).toHaveValue('developer')
+		expect(role).toHaveTextContent('Développement')
 	})
 
 	it('keeps a team that has services, and says why', async () => {
@@ -228,10 +234,7 @@ describe('team page', () => {
 			'Atelier',
 		)
 		await userEvent.type(form.getByLabelText('Nom du premier projet'), 'Plans')
-		await userEvent.selectOptions(
-			form.getByLabelText('Responsable'),
-			'Karim Haddad',
-		)
+		await choose(form.getByLabelText('Responsable'), 'Karim Haddad')
 		await userEvent.click(form.getByRole('button', { name: "Créer l'équipe" }))
 		await heading('Atelier')
 

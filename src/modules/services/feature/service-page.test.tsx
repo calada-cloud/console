@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { choose } from '#/app/testing/choose'
 import { expectAccessible } from '#/app/testing/expect-accessible'
 import { renderApp } from '#/app/testing/render-app'
 
@@ -79,18 +80,22 @@ describe('service page', () => {
 		renderApp(page)
 		const dialog = await openDialog('Donner un accès')
 		const beneficiary = await dialog.findByRole('combobox', { name: 'À qui' })
-		expect(
-			within(beneficiary)
-				.getAllByRole('option')
-				.map((option) => option.textContent),
-		).toEqual([
+		expect(beneficiary).toHaveTextContent(
 			'Choisis une application ou un membre',
+		)
+		await userEvent.click(beneficiary)
+		expect(
+			(await screen.findAllByRole('option')).map(
+				(option) => option.textContent,
+			),
+		).toEqual([
 			'boutique-web',
 			'Karim Haddad',
 			'Tom Nguyen',
 			'Inès Robert',
 			'Paul Girard',
 		])
+		await userEvent.keyboard('{Escape}')
 		await expectAccessible()
 
 		const submit = dialog.getByRole('button', { name: "Donner l'accès" })
@@ -99,7 +104,7 @@ describe('service page', () => {
 			"Choisis à qui donner l'accès.",
 		)
 
-		await userEvent.selectOptions(beneficiary, 'Inès Robert')
+		await choose(beneficiary, 'Inès Robert')
 		await userEvent.click(dialog.getByRole('radio', { name: 'Lire et écrire' }))
 		await userEvent.click(submit)
 

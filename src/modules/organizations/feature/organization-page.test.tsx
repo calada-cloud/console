@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { choose } from '#/app/testing/choose'
 import { expectAccessible } from '#/app/testing/expect-accessible'
 import { renderApp } from '#/app/testing/render-app'
 
@@ -50,7 +51,7 @@ describe('organization page', () => {
 			within(first ?? document.body).getByRole('combobox', {
 				name: 'Rôle de Karim Haddad',
 			}),
-		).toHaveValue('owner')
+		).toHaveTextContent('Responsable')
 		await expectAccessible()
 	})
 
@@ -119,10 +120,7 @@ describe('organization page', () => {
 			dialog.getByLabelText('Nom du premier projet'),
 			'Plans',
 		)
-		await userEvent.selectOptions(
-			dialog.getByLabelText('Responsable'),
-			'Karim Haddad',
-		)
+		await choose(dialog.getByLabelText('Responsable'), 'Karim Haddad')
 		await userEvent.click(submit)
 		expect(
 			await dialog.findByText('Une équipe porte déjà ce nom.'),
@@ -188,10 +186,7 @@ describe('organization page', () => {
 				name: 'Ajouter un membre à Fabrique',
 			}),
 		)
-		await userEvent.selectOptions(
-			await dialog.findByLabelText('Personne'),
-			'Marc Lefort',
-		)
+		await choose(await dialog.findByLabelText('Personne'), 'Marc Lefort')
 		expect(dialog.getByRole('radio', { name: 'Responsable' })).toBeChecked()
 		await expectAccessible()
 		await userEvent.click(dialog.getByRole('button', { name: 'Ajouter' }))
@@ -201,7 +196,7 @@ describe('organization page', () => {
 		).toBeInTheDocument()
 		expect(
 			await screen.findByRole('combobox', { name: 'Rôle de Marc Lefort' }),
-		).toHaveValue('owner')
+		).toHaveTextContent('Responsable')
 	})
 
 	it('changes a role, and says when nobody is in charge anymore', async () => {
@@ -209,17 +204,17 @@ describe('organization page', () => {
 		const roleOf = (person: string) =>
 			screen.findByRole('combobox', { name: `Rôle de ${person}` })
 
-		await userEvent.selectOptions(await roleOf('Marc Lefort'), 'Responsable')
+		await choose(await roleOf('Marc Lefort'), 'Responsable')
 		await waitFor(async () =>
-			expect(await roleOf('Marc Lefort')).toHaveValue('owner'),
+			expect(await roleOf('Marc Lefort')).toHaveTextContent('Responsable'),
 		)
 		expect(
 			await screen.findByText('Rôle de Marc Lefort : Responsable.'),
 		).toBeInTheDocument()
 		expect(screen.queryByText(/n'a pas de responsable/)).toBeNull()
 
-		await userEvent.selectOptions(await roleOf('Marc Lefort'), 'Membre')
-		await userEvent.selectOptions(await roleOf('Karim Haddad'), 'Membre')
+		await choose(await roleOf('Marc Lefort'), 'Membre')
+		await choose(await roleOf('Karim Haddad'), 'Membre')
 		expect(await screen.findByText(/n'a pas de responsable/)).toBeVisible()
 	})
 
@@ -396,7 +391,7 @@ describe('organization page', () => {
 		await expectAccessible()
 		await userEvent.click(members.getByRole('button', { name: 'Réessayer' }))
 
-		await userEvent.selectOptions(
+		await choose(
 			await members.findByRole('combobox', { name: 'Rôle de Marc Lefort' }),
 			'Responsable',
 		)

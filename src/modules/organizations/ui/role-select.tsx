@@ -1,3 +1,4 @@
+import { Select } from '#/shared/ui/select'
 import { texts } from '../texts'
 
 interface RoleSelectProps<Role extends string> {
@@ -23,24 +24,22 @@ export function RoleSelect<Role extends string>({
 }: RoleSelectProps<Role>) {
 	return (
 		<>
-			<select
-				aria-label={texts.members.roleOf(person)}
-				value={role}
-				aria-disabled={change.isPending}
-				onChange={(event) => {
-					const chosen = roles.find(
-						(candidate) => candidate === event.target.value,
-					)
-					if (chosen && !change.isPending) onChange(chosen)
-				}}
-				className="h-8 w-full max-w-[150px] rounded-[8px] border border-input bg-surface px-1.5"
-			>
-				{roles.map((candidate) => (
-					<option key={candidate} value={candidate}>
-						{labels[candidate]}
-					</option>
-				))}
-			</select>
+			<div className="max-w-[150px]">
+				<Select
+					size="compact"
+					aria-label={texts.members.roleOf(person)}
+					aria-disabled={change.isPending}
+					value={role}
+					groups={[
+						{
+							options: roles.map((value) => ({ value, label: labels[value] })),
+						},
+					]}
+					onChange={(chosen) => {
+						if (!change.isPending) onChange(chosen)
+					}}
+				/>
+			</div>
 			<span role="status" className="sr-only">
 				{change.isSuccess && texts.members.roleChanged(person, labels[role])}
 			</span>
