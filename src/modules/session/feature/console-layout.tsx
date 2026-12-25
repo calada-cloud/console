@@ -1,11 +1,17 @@
-import { useLocation, useParams } from '@tanstack/react-router'
+import { useLocation } from '@tanstack/react-router'
 import { ChevronsUpDown } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { usePorts } from '#/app/use-ports'
 import type { SandboxPort } from '#/modules/sandbox/domain/sandbox.port'
 import { useSandbox } from '#/modules/sandbox/hooks/use-sandbox'
 import { SandboxMenu } from '#/modules/sandbox/ui/sandbox-menu'
-import { isInfra, type User } from '../domain/session'
+import {
+	firstProjectOfEachOrganization,
+	isInfra,
+	projectsIn,
+	type User,
+} from '../domain/session'
+import { useActiveProject } from '../hooks/use-active-project'
 import { useSession } from '../hooks/use-session'
 import { Account } from '../ui/account'
 import { ConsoleFrame } from '../ui/console-frame'
@@ -17,13 +23,7 @@ export function ConsoleLayout({ children }: { readonly children: ReactNode }) {
 	const session = useSession()
 	const { sandbox } = usePorts()
 	const location = useLocation({ select: ({ href }) => href })
-	const routeProject = useParams({
-		strict: false,
-		select: ({ projet }) => projet,
-	})
-	const project =
-		session.projects.find(({ id }) => id === routeProject) ??
-		session.currentProject
+	const project = useActiveProject(session)
 
 	return (
 		<ConsoleFrame
@@ -31,7 +31,8 @@ export function ConsoleLayout({ children }: { readonly children: ReactNode }) {
 			navigation={
 				<Navigation
 					project={project}
-					projects={session.projects}
+					projects={projectsIn(session, project.organization)}
+					organizationProjects={firstProjectOfEachOrganization(session)}
 					showInfrastructure={isInfra(session)}
 					account={
 						sandbox ? (

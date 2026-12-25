@@ -25,7 +25,7 @@ export function renderApp(path: string, options: Options = {}) {
 	if (accountId) sandbox.signInAs(accountId)
 	if (network) sandbox.setNetwork(network)
 
-	const session = createMemorySession(sandbox)
+	const session = createMemorySession({ sandbox, storage: sessionStorage })
 	const router = createAppRouter(
 		production ? { session } : { session, sandbox },
 		createMemoryHistory({ initialEntries: [path] }),

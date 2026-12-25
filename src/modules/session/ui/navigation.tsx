@@ -14,11 +14,12 @@ import { CaladaMark } from '#/shared/ui/calada-mark'
 import type { Project } from '../domain/session'
 import { texts } from '../texts'
 import { NavLink } from './nav-link'
-import { ProjectSwitcher } from './project-switcher'
+import { WorkspaceSwitcher } from './workspace-switcher'
 
 interface NavigationProps {
 	readonly project: Project
 	readonly projects: readonly Project[]
+	readonly organizationProjects: readonly Project[]
 	readonly showInfrastructure: boolean
 	readonly account: ReactNode
 }
@@ -26,6 +27,7 @@ interface NavigationProps {
 export function Navigation({
 	project,
 	projects,
+	organizationProjects,
 	showInfrastructure,
 	account,
 }: NavigationProps) {
@@ -48,7 +50,11 @@ export function Navigation({
 						{texts.productName}
 					</span>
 				</Link>
-				<ProjectSwitcher project={project} projects={projects} />
+				<WorkspaceSwitcher
+					project={project}
+					projects={projects}
+					organizationProjects={organizationProjects}
+				/>
 			</div>
 			<div className="flex flex-col gap-[22px] px-2.5 pt-1 pb-5">
 				<ul className="flex flex-col gap-px">

@@ -70,6 +70,54 @@ describe('console layout', () => {
 		expect(screen.getByRole('button', { name: /Léa Martin/ })).toBeVisible()
 	})
 
+	it('switches organization and keeps its project on the infra pages', async () => {
+		const { router } = renderApp('/projets/boutique')
+
+		await userEvent.click(
+			await screen.findByRole('button', { name: /Changer d'organisation/ }),
+		)
+		await expectAccessible()
+		await userEvent.click(
+			await screen.findByRole('menuitem', { name: 'Exemple Labo' }),
+		)
+		await heading('Prototype')
+		expect(router.state.location.pathname).toBe('/projets/prototype')
+
+		await userEvent.click(screen.getByRole('link', { name: 'Journal' }))
+		await heading('Journal')
+		expect(
+			screen.getByRole('button', { name: /Changer de projet.*Prototype/ }),
+		).toBeVisible()
+	})
+
+	it('lists only the projects of the current organization', async () => {
+		renderApp('/projets/boutique')
+
+		await userEvent.click(
+			await screen.findByRole('button', { name: /Changer de projet/ }),
+		)
+
+		expect(
+			(await screen.findAllByRole('menuitem')).map((item) => item.textContent),
+		).toEqual(['BoutiqueProduit web'])
+	})
+
+	it('shows a single organization without a switcher', async () => {
+		renderApp('/projets/boutique', { accountId: 'lea.martin' })
+
+		await heading('Boutique')
+		expect(screen.getByText('Exemple')).toBeVisible()
+		expect(
+			screen.queryByRole('button', { name: /Changer d'organisation/ }),
+		).toBeNull()
+	})
+
+	it('hides the projects of other organizations', async () => {
+		renderApp('/projets/prototype', { accountId: 'lea.martin' })
+
+		await heading('Page introuvable')
+	})
+
 	it('offers no sample account in production', async () => {
 		renderApp('/projets/boutique', { production: true })
 

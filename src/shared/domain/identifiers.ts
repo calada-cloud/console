@@ -2,25 +2,31 @@ declare const brand: unique symbol
 
 type Identifier<Name extends string> = string & { readonly [brand]: Name }
 
+export type OrganizationId = Identifier<'organization'>
 export type ProjectId = Identifier<'project'>
 export type TeamId = Identifier<'team'>
 
 const slugPattern = /^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/
 
-function isProjectId(value: string): value is ProjectId {
+function isIdentifier<Name extends string>(
+	value: string,
+): value is Identifier<Name> {
 	return slugPattern.test(value)
 }
 
-function isTeamId(value: string): value is TeamId {
-	return slugPattern.test(value)
-}
-
-export function projectId(value: string): ProjectId {
-	if (!isProjectId(value)) throw new TypeError(`Invalid project id: ${value}`)
+function identifier<Name extends string>(
+	name: Name,
+	value: string,
+): Identifier<Name> {
+	if (!isIdentifier<Name>(value))
+		throw new TypeError(`Invalid ${name} id: ${value}`)
 	return value
 }
 
-export function teamId(value: string): TeamId {
-	if (!isTeamId(value)) throw new TypeError(`Invalid team id: ${value}`)
-	return value
-}
+export const organizationId = (value: string): OrganizationId =>
+	identifier('organization', value)
+
+export const projectId = (value: string): ProjectId =>
+	identifier('project', value)
+
+export const teamId = (value: string): TeamId => identifier('team', value)

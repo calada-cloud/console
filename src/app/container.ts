@@ -10,6 +10,9 @@ export function createPorts(): Ports {
 		accounts: sampleUsers,
 		storage: window.sessionStorage,
 	})
-	const session = createMemorySession(sandbox)
+	const session = createMemorySession({
+		sandbox,
+		storage: window.sessionStorage,
+	})
 	return import.meta.env.PROD ? { session } : { session, sandbox }
 }

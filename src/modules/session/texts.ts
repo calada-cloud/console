@@ -6,6 +6,7 @@ export const texts = {
 	openMenu: 'Ouvrir le menu',
 	closeMenu: 'Fermer le menu',
 	loading: 'Chargement de la console',
+	switchOrganization: "Changer d'organisation,",
 	switchProject: 'Changer de projet,',
 	createService: 'Créer un service',
 	projectHome: 'Accueil du projet',

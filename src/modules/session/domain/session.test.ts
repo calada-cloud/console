@@ -1,27 +1,40 @@
 import { describe, expect, it } from 'vitest'
 import { Forbidden, NotFound } from '#/shared/domain/errors'
-import { projectId, teamId } from '#/shared/domain/identifiers'
+import { organizationId, projectId, teamId } from '#/shared/domain/identifiers'
 import {
 	findProject,
+	firstProjectOfEachOrganization,
 	isInfra,
+	type Organization,
 	type Project,
+	projectsIn,
 	type Role,
 	requireInfra,
 	type Session,
 } from './session'
 
-const boutique: Project = {
-	id: projectId('boutique'),
-	name: 'Boutique',
-	team: { id: teamId('produit-web'), name: 'Produit web' },
+const north: Organization = { id: organizationId('north'), name: 'North' }
+const south: Organization = { id: organizationId('south'), name: 'South' }
+
+function projectOf(organization: Organization, id: string): Project {
+	return {
+		id: projectId(id),
+		name: id,
+		organization,
+		team: { id: teamId('web'), name: 'Web' },
+	}
 }
+
+const shop = projectOf(north, 'shop')
+const billing = projectOf(north, 'billing')
+const lab = projectOf(south, 'lab')
 
 function sessionWith(role: Role): Session {
 	return {
 		user: { id: 'ada', name: 'Ada', title: 'Équipe infra' },
 		role,
-		projects: [boutique],
-		currentProject: boutique,
+		projects: [shop, lab, billing],
+		currentProject: shop,
 	}
 }
 
@@ -37,10 +50,21 @@ describe('session', () => {
 	})
 
 	it('finds a project of the session', () => {
-		expect(findProject(sessionWith('developer'), 'boutique')).toBe(boutique)
+		expect(findProject(sessionWith('developer'), 'shop')).toBe(shop)
 	})
 
 	it('hides a project outside the session', () => {
-		expect(() => findProject(sessionWith('infra'), 'ventes')).toThrow(NotFound)
+		expect(() => findProject(sessionWith('infra'), 'other')).toThrow(NotFound)
+	})
+
+	it('keeps the first project of each organization', () => {
+		expect(firstProjectOfEachOrganization(sessionWith('infra'))).toEqual([
+			shop,
+			lab,
+		])
+	})
+
+	it('lists the projects of one organization', () => {
+		expect(projectsIn(sessionWith('infra'), north)).toEqual([shop, billing])
 	})
 })

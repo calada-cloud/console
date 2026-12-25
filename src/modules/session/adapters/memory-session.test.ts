@@ -11,5 +11,5 @@ describeSessionPort('memory', (role) => {
 	})
 	const user = sampleUsers.find((candidate) => candidate.role === role)
 	if (user) sandbox.signInAs(user.id)
-	return createMemorySession(sandbox)
+	return createMemorySession({ sandbox, storage: sessionStorage })
 })
