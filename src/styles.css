@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Relevé sur la maquette. Aucun code couleur ailleurs que dans ce fichier. */
+/* Couleurs et textes communs avec la console de Matos. Aucun code couleur ailleurs que dans ce fichier. */
 @theme {
 	--font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 	--font-mono: "JetBrains Mono Variable", ui-monospace, Menlo, monospace;
@@ -13,41 +13,46 @@
 	--color-background: #fafaf9;
 	--color-rail: #f7f7f5;
 	--color-tile: #f2f2ef;
-	--color-secondary: #eaeae6; /* boutons secondaires, contrôles segmentés, menu actif */
-	--color-chip: #f0f0ed;
+	--color-secondary: #f0f0ed; /* boutons secondaires, contrôles segmentés, survol */
+	--color-rail-accent: #eaeae6; /* menu actif */
 	--color-track: #e3e3df; /* fond des jauges */
 	--color-track-strong: #dcdcd7; /* capacité encore à distribuer */
 
 	/* Textes */
 	--color-foreground: #16181d;
 	--color-soft: #3b4049;
-	--color-subtle: #5f636a; /* texte secondaire sur une tuile */
+	--color-subtle: #5b606a; /* texte secondaire sur une tuile */
 	--color-muted: #6b6f76; /* texte secondaire sur le fond */
-	--color-faint: #a9acb1; /* décor seulement, trop pâle pour du texte */
+	--color-faint: #8f949d; /* décor seulement, trop pâle pour du texte */
 
 	/* Traits */
 	--color-border: #e8e8e4;
 	--color-hairline: #efefeb;
 	--color-border-strong: #d5d5d0;
-	--color-input: #84888f;
+	--color-input: #878b93;
 
 	/* Actions et accent */
 	--color-action: #16181d;
 	--color-action-raised: #33363d; /* bouton posé sur un fond noir */
 	--color-on-action-muted: #c9cbd0;
 	--color-primary: #3d5df0;
-	--color-primary-soft: #eceffd;
+	--color-primary-soft: color-mix(in srgb, #3d5df0 12%, #ffffff);
 	--color-link: #2b47d1;
 	--color-brand: #f2b705; /* logo seulement */
 
 	/* États : la couleur ne sert qu'à ça */
 	--color-success: #187a40;
 	--color-attention: #d49a2a;
-	--color-attention-ink: #7a5506;
-	--color-attention-soft: #faf0dd;
+	--color-attention-ink: #8a6008;
+	--color-attention-soft: color-mix(in srgb, #d49a2a 16%, #ffffff);
 	--color-danger: #c8414a;
 	--color-danger-ink: #b3261e;
 	--color-info: #9daaf3; /* barres « Info » du journal */
+
+	--text-page-title: 34px;
+	--text-page-title--line-height: 1.1;
+	--text-page-title--letter-spacing: -0.04em;
+	--text-page-title--font-weight: 600;
 
 	--shadow-raised: 0 1px 0 #e3e3df, 0 8px 18px rgb(22 24 29 / 0.06);
 	--shadow-segment: 0 1px 2px rgb(22 24 29 / 0.12);
@@ -106,7 +111,7 @@
 
 @layer base {
 	body {
-		@apply bg-background font-sans text-foreground tracking-[-0.01em] antialiased;
+		@apply bg-background font-sans text-[13px] text-foreground leading-[1.4] antialiased;
 	}
 	:focus-visible {
 		@apply outline-2 outline-offset-2 outline-primary;

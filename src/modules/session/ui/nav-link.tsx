@@ -10,7 +10,7 @@ function NavAnchor({ icon: Icon, children, ...anchor }: NavAnchorProps) {
 	return (
 		<a
 			{...anchor}
-			className="squircle flex min-h-9 items-center gap-[11px] rounded-[8px] px-2.5 text-[14px] hover:bg-chip data-[status=active]:bg-secondary data-[status=active]:font-medium"
+			className="squircle flex min-h-9 items-center gap-[11px] rounded-[8px] px-2.5 text-[14px] hover:bg-rail-accent/60 data-[status=active]:bg-rail-accent data-[status=active]:font-medium"
 		>
 			<Icon
 				size={17}
