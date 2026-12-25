@@ -11,6 +11,7 @@ const kinds = {
 		empty: 'Aucune base de données dans ce projet.',
 		delete: 'Supprimer la base',
 		deleted: 'Une base supprimée',
+		since: 'Supprimée',
 	},
 	storage: {
 		name: 'Stockage de fichiers',
@@ -18,6 +19,7 @@ const kinds = {
 		empty: 'Aucun stockage dans ce projet.',
 		delete: 'Supprimer le stockage',
 		deleted: 'Un stockage supprimé',
+		since: 'Supprimé',
 	},
 	app: {
 		name: 'Application',
@@ -25,6 +27,7 @@ const kinds = {
 		empty: 'Aucune application dans ce projet.',
 		delete: "Supprimer l'application",
 		deleted: 'Une application supprimée',
+		since: 'Supprimée',
 	},
 } as const satisfies Record<ServiceKind, object>
 
@@ -182,6 +185,26 @@ export const texts = {
 		confirm: (service: string) => `Pour confirmer, tape ${service}`,
 		pending: 'Suppression…',
 		unchanged: "Le service n'a pas été supprimé.",
+	},
+	deleted: {
+		title: 'Services supprimés',
+		hint: 'Ils comptent dans le quota tant que leurs données existent.',
+		loading: 'Chargement des services supprimés',
+		failed: 'Les services supprimés ne sont pas arrivés.',
+		since: (kind: ServiceKind, at: string, until: string | undefined) =>
+			until
+				? `${kinds[kind].since} le ${at}, récupérable jusqu'au ${until}.`
+				: `${kinds[kind].since} le ${at}. Aucune date d'effacement n'est confirmée.`,
+	},
+	recovery: {
+		open: 'Récupérer',
+		label: (service: string) => `Récupérer ${service}`,
+		title: (service: string) => `Récupérer ${service} ?`,
+		description:
+			"Le service revient avec ses données et sa taille. Personne n'y aura accès : tu redonneras les accès ensuite.",
+		pending: 'Récupération…',
+		unchanged: "Le service n'a pas été récupéré.",
+		gone: "Ce service n'est plus dans les services supprimés. Il a déjà été récupéré, ou ses données ont été effacées.",
 	},
 	quotaBlocked: 'Quota insuffisant',
 	maximumBlocked: 'Limite dépassée',

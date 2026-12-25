@@ -49,6 +49,17 @@ export function useDeleteService(project: Project) {
 	)
 }
 
+export function useRecoverService(project: Project) {
+	const queryClient = useQueryClient()
+	return useServiceChange(project, async (services, name: ServiceName) => {
+		await services.recover(project.id, name)
+		// The page of the service would first show the access it had before.
+		queryClient.removeQueries(
+			servicesQueries.details(services, project.id, name),
+		)
+	})
+}
+
 /** Each change can move the services, the quota and the journal. */
 function useServiceChange<Request, Result>(
 	{ id, team }: Project,

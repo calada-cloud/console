@@ -16,6 +16,10 @@ export function useServices(project: ProjectId) {
 	return useQuery(refreshedList(usePorts().services, project))
 }
 
+export function useDeletedServices(project: ProjectId) {
+	return useQuery(servicesQueries.deleted(usePorts().services, project))
+}
+
 /** For the parts of the console that stay when no project is open. */
 export function useOpenServices(
 	project: ProjectId | undefined,

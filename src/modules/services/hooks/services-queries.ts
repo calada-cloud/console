@@ -16,6 +16,11 @@ export const servicesQueries = {
 			queryKey: [...project(id), 'list'],
 			queryFn: ({ signal }) => port.list(id, signal),
 		}),
+	deleted: (port: ServicesPort, id: ProjectId) =>
+		queryOptions({
+			queryKey: [...project(id), 'deleted'],
+			queryFn: ({ signal }) => port.listDeleted(id, signal),
+		}),
 	details: (port: ServicesPort, id: ProjectId, name: ServiceName) =>
 		queryOptions({
 			queryKey: [...project(id), 'details', name],

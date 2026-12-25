@@ -1,5 +1,5 @@
 import { LimitExceeded } from '#/modules/quotas/domain/rules'
-import { Forbidden } from '#/shared/domain/errors'
+import { Forbidden, NotFound } from '#/shared/domain/errors'
 import { parseServiceName } from '#/shared/domain/identifiers'
 import { QuotaExceeded } from './domain/create-service'
 import { texts } from './texts'
@@ -11,6 +11,12 @@ export function nameProblem(name: string): string | undefined {
 
 export function creationProblem(error: Error): string {
 	return changeProblem(error, texts.errors.notCreated)
+}
+
+export function recoveryProblem(error: Error): string {
+	return error instanceof NotFound
+		? texts.recovery.gone
+		: changeProblem(error, texts.recovery.unchanged)
 }
 
 export function changeProblem(error: Error, unchanged: string): string {

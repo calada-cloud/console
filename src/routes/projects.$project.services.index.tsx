@@ -18,6 +18,7 @@ export const Route = createFileRoute('/projects/$project/services/')({
 	loader: ({ context: { ports, project, queryClient } }) => {
 		void Promise.allSettled([
 			queryClient.query(servicesQueries.list(ports.services, project.id)),
+			queryClient.query(servicesQueries.deleted(ports.services, project.id)),
 		])
 	},
 	head: ({ match: { search } }) => ({
@@ -29,7 +30,7 @@ export const Route = createFileRoute('/projects/$project/services/')({
 function Services() {
 	return (
 		<ServiceList
-			project={Route.useRouteContext().project.id}
+			project={Route.useRouteContext().project}
 			kind={Route.useSearch().type}
 		/>
 	)
