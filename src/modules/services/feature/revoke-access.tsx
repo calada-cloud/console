@@ -1,7 +1,7 @@
 import type { Project } from '#/modules/session/domain/session'
 import type { ServiceName } from '#/shared/domain/identifiers'
-import { button } from '#/shared/ui/button-styles'
-import { Dialog, DialogActions } from '#/shared/ui/dialog'
+import { ConfirmForm } from '#/shared/ui/confirm-form'
+import { Dialog } from '#/shared/ui/dialog'
 import type { Beneficiary } from '../domain/access'
 import { useRevokeAccess } from '../hooks/use-service-changes'
 import { changeProblem } from '../problems'
@@ -56,28 +56,16 @@ function RevokeForm({
 }: Omit<RevokeAccessProps, 'onRevoked'> & { readonly onRevoked: () => void }) {
 	const revoke = useRevokeAccess(project, service)
 	return (
-		<form
-			onSubmit={(event) => {
-				event.preventDefault()
-				if (!revoke.isPending)
-					revoke.mutate(beneficiary, { onSuccess: onRevoked })
-			}}
-		>
-			<DialogActions
-				error={
-					revoke.error
-						? changeProblem(revoke.error, texts.revoke.unchanged)
-						: undefined
-				}
-			>
-				<button
-					type="submit"
-					aria-disabled={revoke.isPending}
-					className={button({ intent: 'danger' })}
-				>
-					{revoke.isPending ? texts.revoke.pending : texts.revoke.submit}
-				</button>
-			</DialogActions>
-		</form>
+		<ConfirmForm
+			submit={texts.revoke.submit}
+			pending={texts.revoke.pending}
+			isPending={revoke.isPending}
+			error={
+				revoke.error
+					? changeProblem(revoke.error, texts.revoke.unchanged)
+					: undefined
+			}
+			onConfirm={() => revoke.mutate(beneficiary, { onSuccess: onRevoked })}
+		/>
 	)
 }

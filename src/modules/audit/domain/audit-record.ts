@@ -1,4 +1,5 @@
 import type { OrganizationRole } from '#/modules/organizations/domain/organization'
+import type { MemberRole } from '#/modules/teams/domain/team'
 import { formatQuantity } from '#/shared/domain/resources'
 import {
 	type Actor,
@@ -38,6 +39,12 @@ const organizationRoles = {
 	member: 'membre',
 } as const satisfies Record<OrganizationRole, string>
 
+const teamRoles = {
+	owner: 'responsable',
+	developer: 'developpement',
+	viewer: 'lecture',
+} as const satisfies Record<MemberRole, string>
+
 /** An entry as it leaves the console, with the words of the query. */
 export function recordOf(entry: AuditEntry) {
 	const details = detailsOf(entry)
@@ -75,6 +82,8 @@ function detailsOf(entry: AuditEntry) {
 			return { beneficiaire: entry.beneficiary }
 		case 'member.add':
 			return { membre: entry.member }
+		case 'member.role':
+			return { membre: entry.member, role: teamRoles[entry.role] }
 		case 'organization.member':
 		case 'organization.role':
 			return { membre: entry.member, role: organizationRoles[entry.role] }

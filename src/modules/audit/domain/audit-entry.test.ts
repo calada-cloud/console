@@ -181,6 +181,23 @@ describe('audit record', () => {
 		).toMatchObject({ details: { membre: 'Éric', equipes: ['Atelier'] } })
 	})
 
+	it('says the role someone has in a team', () => {
+		expect(
+			recordOf({
+				...inTeam,
+				id: '10',
+				at: at(17),
+				action: 'member.role',
+				outcome: 'allowed',
+				member: 'Éric',
+				role: 'developer',
+			}),
+		).toMatchObject({
+			ressource: 'Atelier',
+			details: { membre: 'Éric', role: 'developpement' },
+		})
+	})
+
 	it('leaves the details out when there are none', () => {
 		expect(entries.slice(0, 1).map(recordOf)[0]).not.toHaveProperty('details')
 	})

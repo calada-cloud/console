@@ -3,13 +3,24 @@ import { AlreadyMember } from '#/modules/organizations/domain/people'
 import type { MemoryQuotas } from '#/modules/quotas/adapters/memory-quotas'
 import type { MemorySandbox } from '#/modules/sandbox/adapters/memory-sandbox'
 import type { MemoryServiceStore } from '#/modules/services/adapters/memory-service-store'
-import { projectId, slugOf, teamId } from '#/shared/domain/identifiers'
+import { NotFound } from '#/shared/domain/errors'
+import {
+	projectId,
+	slugOf,
+	teamId,
+	unusedSlug,
+} from '#/shared/domain/identifiers'
 import {
 	type CreateTeam,
 	type NamedField,
 	TeamNameTaken,
 } from '../domain/create-team'
-import type { MemberRole, Team } from '../domain/team'
+import {
+	isLedOnlyBy,
+	LastTeamOwner,
+	type Team,
+	TeamNotEmpty,
+} from '../domain/team'
 import type { TeamsPort } from '../domain/teams.port'
 import type { MemoryDirectory } from './memory-directory'
 
@@ -17,16 +28,12 @@ interface Options {
 	readonly sandbox: Pick<MemorySandbox, 'respond'>
 	readonly directory: MemoryDirectory
 	readonly quotas: Pick<MemoryQuotas, 'open'>
-	readonly store: Pick<MemoryServiceStore, 'addProject'>
+	readonly store: Pick<
+		MemoryServiceStore,
+		'list' | 'addProject' | 'removeProject'
+	>
 	readonly audit: Pick<MemoryAudit, 'record'>
 }
-
-/** They say nothing about the person, unlike « Développeuse » or « Développeur ». */
-const titles = {
-	owner: 'Responsable',
-	developer: 'Développement',
-	viewer: 'Lecture',
-} as const satisfies Record<MemberRole, string>
 
 export function createMemoryTeams({
 	sandbox,
@@ -35,39 +42,38 @@ export function createMemoryTeams({
 	store,
 	audit,
 }: Options): TeamsPort {
+	const projects = () => directory.teams().flatMap((team) => team.projects)
+	/** The journal and the rules of a deleted team keep its ids. */
+	const givenIds = {
+		team: new Set<string>(directory.teams().map(({ id }) => id)),
+		project: new Set<string>(projects().map(({ id }) => id)),
+	}
+	const newId = (
+		field: NamedField,
+		name: string,
+		named: readonly { readonly name: string }[],
+	) => {
+		const slug = slugOf(name) ?? ''
+		if (named.some((other) => slugOf(other.name) === slug))
+			throw new TeamNameTaken(field)
+		return unusedSlug(slug, givenIds[field])
+	}
 	const newTeam = (request: CreateTeam): Team => {
-		const teams = directory.teams()
-		const freeId = (
-			field: NamedField,
-			name: string,
-			taken: readonly { readonly id: string }[],
-		): string => {
-			const slug = slugOf(name) ?? ''
-			if (taken.some(({ id }) => id === slug)) throw new TeamNameTaken(field)
-			return slug
-		}
 		const { id, name } = directory.organization(request.organization)
 
 		return {
 			organization: { id, name },
-			id: teamId(freeId('team', request.name, teams)),
+			id: teamId(newId('team', request.name, directory.teams())),
 			name: request.name.trim(),
 			projects: [
 				{
-					id: projectId(
-						freeId(
-							'project',
-							request.project,
-							teams.flatMap(({ projects }) => projects),
-						),
-					),
+					id: projectId(newId('project', request.project, projects())),
 					name: request.project.trim(),
 				},
 			],
 			members: [
 				{
 					...directory.person(request.owner),
-					title: titles.owner,
 					role: 'owner',
 				},
 			],
@@ -92,7 +98,11 @@ export function createMemoryTeams({
 			sandbox.respond('teams.create', () => {
 				const team = newTeam(request)
 				directory.add(team)
-				for (const { id } of team.projects) store.addProject(id)
+				givenIds.team.add(team.id)
+				for (const { id } of team.projects) {
+					givenIds.project.add(id)
+					store.addProject(id)
+				}
 				quotas.open(team.id)
 				audit.record(team, {
 					action: 'team.create',
@@ -113,7 +123,36 @@ export function createMemoryTeams({
 					team: team.name,
 					member: person.name,
 				})
-				return directory.addMember(id, { ...person, title: titles[role], role })
+				return directory.addMember(id, { ...person, role })
+			}),
+		setRole: (id, { person, role }) =>
+			sandbox.respond('teams.setRole', () => {
+				const team = directory.team(id)
+				const member = team.members.find((other) => other.id === person)
+				if (!member) throw new NotFound()
+				if (role !== 'owner' && isLedOnlyBy(team, member))
+					throw new LastTeamOwner()
+				audit.record(team, {
+					action: 'member.role',
+					outcome: 'allowed',
+					team: team.name,
+					member: member.name,
+					role,
+				})
+				return directory.setMember(id, { ...member, role })
+			}),
+		delete: (id) =>
+			sandbox.respond('teams.delete', () => {
+				const team = directory.team(id)
+				if (team.projects.some((project) => store.list(project.id).length > 0))
+					throw new TeamNotEmpty()
+				directory.remove(id)
+				for (const project of team.projects) store.removeProject(project.id)
+				audit.record(team, {
+					action: 'team.delete',
+					outcome: 'allowed',
+					team: team.name,
+				})
 			}),
 	}
 }

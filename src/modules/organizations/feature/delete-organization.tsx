@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { button } from '#/shared/ui/button-styles'
-import { Dialog, DialogActions } from '#/shared/ui/dialog'
+import { ConfirmForm } from '#/shared/ui/confirm-form'
+import { Dialog } from '#/shared/ui/dialog'
 import {
 	type OrganizationDetails,
 	OrganizationNotEmpty,
@@ -51,32 +52,22 @@ function DeleteOrganizationForm({
 	const navigate = useNavigate()
 	const remove = useDeleteOrganization()
 	return (
-		<form
-			onSubmit={(event) => {
-				event.preventDefault()
-				if (remove.isPending) return
+		<ConfirmForm
+			submit={texts.deletion.submit}
+			pending={texts.deletion.pending}
+			isPending={remove.isPending}
+			error={
+				remove.error
+					? remove.error instanceof OrganizationNotEmpty
+						? texts.deletion.refused
+						: texts.deletion.failed
+					: undefined
+			}
+			onConfirm={() =>
 				remove.mutate(organization.id, {
 					onSuccess: () => navigate({ to: '/infra', replace: true }),
 				})
-			}}
-		>
-			<DialogActions
-				error={
-					remove.error
-						? remove.error instanceof OrganizationNotEmpty
-							? texts.deletion.refused
-							: texts.deletion.failed
-						: undefined
-				}
-			>
-				<button
-					type="submit"
-					aria-disabled={remove.isPending}
-					className={button({ intent: 'danger' })}
-				>
-					{remove.isPending ? texts.deletion.pending : texts.deletion.submit}
-				</button>
-			</DialogActions>
-		</form>
+			}
+		/>
 	)
 }

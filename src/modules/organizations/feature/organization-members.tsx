@@ -16,6 +16,7 @@ import {
 import { useSetRole } from '../hooks/use-organizations'
 import { texts } from '../texts'
 import { MembersTable } from '../ui/members-table'
+import { RoleSelect } from '../ui/role-select'
 import { AddOrganizationMember } from './add-organization-member'
 import { RemoveMember } from './remove-member'
 
@@ -69,9 +70,13 @@ export function OrganizationMembers({
 							)}
 							<MembersTable
 								members={orderedMembers(loaded)}
+								rightsOf={({ role }) => texts.members.rightsOf[role]}
 								renderRole={(member) =>
 									manages && canChange(member, user) ? (
-										<RoleSelect organization={loaded.id} member={member} />
+										<OrganizationRoleSelect
+											organization={loaded.id}
+											member={member}
+										/>
 									) : (
 										texts.roles[member.role]
 									)
@@ -100,48 +105,26 @@ export function OrganizationMembers({
 	)
 }
 
-interface RoleSelectProps {
+function OrganizationRoleSelect({
+	organization,
+	member,
+}: {
 	readonly organization: OrganizationId
 	readonly member: OrganizationMember
-}
-
-function RoleSelect({ organization, member }: RoleSelectProps) {
+}) {
 	const setRole = useSetRole(organization)
-	const shown =
-		setRole.isPending && setRole.variables
-			? setRole.variables.role
-			: member.role
-
 	return (
-		<>
-			<select
-				aria-label={texts.members.roleOf(member.name)}
-				value={shown}
-				aria-disabled={setRole.isPending}
-				onChange={(event) => {
-					const role = organizationRoles.find(
-						(candidate) => candidate === event.target.value,
-					)
-					if (role && !setRole.isPending)
-						setRole.mutate({ person: member.id, role })
-				}}
-				className="h-8 w-full max-w-[150px] rounded-[8px] border border-input bg-surface px-1.5"
-			>
-				{organizationRoles.map((role) => (
-					<option key={role} value={role}>
-						{texts.roles[role]}
-					</option>
-				))}
-			</select>
-			<span role="status" className="sr-only">
-				{setRole.isSuccess &&
-					texts.members.roleChanged(member.name, member.role)}
-			</span>
-			{setRole.isError && (
-				<p role="alert" className="mt-1 text-[13px] text-danger-ink">
-					{texts.members.roleUnchanged}
-				</p>
-			)}
-		</>
+		<RoleSelect
+			person={member.name}
+			role={
+				setRole.isPending && setRole.variables
+					? setRole.variables.role
+					: member.role
+			}
+			roles={organizationRoles}
+			labels={texts.roles}
+			change={setRole}
+			onChange={(role) => setRole.mutate({ person: member.id, role })}
+		/>
 	)
 }

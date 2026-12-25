@@ -61,7 +61,7 @@ function AddMemberForm({ team, people, onAdded }: AddMemberFormProps) {
 					candidates={candidatesFor(team.members, loaded)}
 					roles={memberRoles.map((role) => ({
 						value: role,
-						label: texts.add.roles[role],
+						label: texts.roles[role],
 						rights: texts.members.rightsOf[role],
 					}))}
 					initialRole="developer"

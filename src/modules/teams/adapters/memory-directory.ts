@@ -32,9 +32,8 @@ const exempleLabo: Organization = {
 const member = (
 	id: string,
 	name: string,
-	title: string,
 	role: MemberRole = 'developer',
-): Member => ({ id, name, title, role })
+): Member => ({ id, name, role })
 
 const project = (id: string, name: string) => ({ id: projectId(id), name })
 
@@ -45,11 +44,11 @@ const sampleTeams: readonly Team[] = [
 		organization: exemple,
 		projects: [project('boutique', 'Boutique')],
 		members: [
-			member('karim.haddad', 'Karim Haddad', 'Responsable', 'owner'),
-			member('lea.martin', 'Léa Martin', 'Développeuse'),
-			member('tom.nguyen', 'Tom Nguyen', 'Développeur'),
-			member('ines.robert', 'Inès Robert', 'Développeuse'),
-			member('paul.girard', 'Paul Girard', 'Lecteur', 'viewer'),
+			member('karim.haddad', 'Karim Haddad', 'owner'),
+			member('lea.martin', 'Léa Martin'),
+			member('tom.nguyen', 'Tom Nguyen'),
+			member('ines.robert', 'Inès Robert'),
+			member('paul.girard', 'Paul Girard', 'viewer'),
 		],
 	},
 	{
@@ -58,15 +57,15 @@ const sampleTeams: readonly Team[] = [
 		organization: exemple,
 		projects: [project('ventes', 'Ventes'), project('entrepot', 'Entrepôt')],
 		members: [
-			member('marc.lefort', 'Marc Lefort', 'Responsable', 'owner'),
-			member('nadia.cherif', 'Nadia Cherif', 'Développeuse'),
-			member('olivier.roux', 'Olivier Roux', 'Développeur'),
-			member('sophie.lambert', 'Sophie Lambert', 'Développeuse'),
-			member('yanis.morel', 'Yanis Morel', 'Développeur'),
-			member('claire.dubois', 'Claire Dubois', 'Développeuse'),
-			member('antoine.petit', 'Antoine Petit', 'Développeur'),
-			member('fatou.diallo', 'Fatou Diallo', 'Lectrice', 'viewer'),
-			member('lucas.bernard', 'Lucas Bernard', 'Lecteur', 'viewer'),
+			member('marc.lefort', 'Marc Lefort', 'owner'),
+			member('nadia.cherif', 'Nadia Cherif'),
+			member('olivier.roux', 'Olivier Roux'),
+			member('sophie.lambert', 'Sophie Lambert'),
+			member('yanis.morel', 'Yanis Morel'),
+			member('claire.dubois', 'Claire Dubois'),
+			member('antoine.petit', 'Antoine Petit'),
+			member('fatou.diallo', 'Fatou Diallo', 'viewer'),
+			member('lucas.bernard', 'Lucas Bernard', 'viewer'),
 		],
 	},
 	{
@@ -75,12 +74,12 @@ const sampleTeams: readonly Team[] = [
 		organization: exempleLabo,
 		projects: [project('prototype', 'Prototype'), project('corpus', 'Corpus')],
 		members: [
-			member('julie.caron', 'Julie Caron', 'Responsable', 'owner'),
-			member('mehdi.aziz', 'Mehdi Aziz', 'Développeur'),
-			member('emma.fournier', 'Emma Fournier', 'Développeuse'),
-			member('pierre.garnier', 'Pierre Garnier', 'Développeur'),
-			member('lina.costa', 'Lina Costa', 'Développeuse'),
-			member('helene.marchand', 'Hélène Marchand', 'Lectrice', 'viewer'),
+			member('julie.caron', 'Julie Caron', 'owner'),
+			member('mehdi.aziz', 'Mehdi Aziz'),
+			member('emma.fournier', 'Emma Fournier'),
+			member('pierre.garnier', 'Pierre Garnier'),
+			member('lina.costa', 'Lina Costa'),
+			member('helene.marchand', 'Hélène Marchand', 'viewer'),
 		],
 	},
 	{
@@ -89,9 +88,9 @@ const sampleTeams: readonly Team[] = [
 		organization: exemple,
 		projects: [project('intranet', 'Intranet')],
 		members: [
-			member('hugo.blanc', 'Hugo Blanc', 'Responsable', 'owner'),
-			member('sarah.cohen', 'Sarah Cohen', 'Développeuse'),
-			member('nicolas.faure', 'Nicolas Faure', 'Lecteur', 'viewer'),
+			member('hugo.blanc', 'Hugo Blanc', 'owner'),
+			member('sarah.cohen', 'Sarah Cohen'),
+			member('nicolas.faure', 'Nicolas Faure', 'viewer'),
 		],
 	},
 ]
@@ -144,6 +143,8 @@ export interface MemoryDirectory {
 	/** The members of a team belong to its organization. */
 	add(team: Team): void
 	addMember(id: TeamId, member: Member): Team
+	setMember(id: TeamId, member: Member): Team
+	remove(id: TeamId): void
 }
 
 function known<Value>(value: Value | undefined): Value {
@@ -184,6 +185,11 @@ export function createMemoryDirectory(): MemoryDirectory {
 		teams = teams.map((team) =>
 			team.organization.id === id ? { ...team, ...change(team) } : team,
 		)
+	}
+	const changeMembers = (team: Team, members: readonly Member[]) => {
+		const changed = { ...team, members }
+		teams = teams.map((other) => (other === team ? changed : other))
+		return changed
 	}
 	const setOrganizationMember = (
 		id: OrganizationId,
@@ -233,10 +239,21 @@ export function createMemoryDirectory(): MemoryDirectory {
 		},
 		addMember: (id, newMember) => {
 			const team = teamWith(id)
-			const changed = { ...team, members: [...team.members, newMember] }
-			teams = teams.map((other) => (other === team ? changed : other))
 			join(team.organization.id, newMember)
-			return changed
+			return changeMembers(team, [...team.members, newMember])
+		},
+		setMember: (id, changed) => {
+			const team = teamWith(id)
+			return changeMembers(
+				team,
+				team.members.map((other) =>
+					other.id === changed.id ? changed : other,
+				),
+			)
+		},
+		remove: (id) => {
+			const removed = teamWith(id)
+			teams = teams.filter((other) => other !== removed)
 		},
 	}
 }

@@ -28,11 +28,6 @@ export class OrganizationNotEmpty extends Error {
 	readonly kind = 'organization-not-empty'
 }
 
-/** A team always keeps someone in charge. */
-export class LastTeamOwner extends Error {
-	readonly kind = 'last-team-owner'
-}
-
 export function hasOwner({ members }: OrganizationDetails): boolean {
 	return members.some(({ role }) => role === 'owner')
 }

@@ -1,6 +1,6 @@
 import type { OrganizationId, TeamId } from '#/shared/domain/identifiers'
-import type { AddMember } from './add-member'
 import type { CreateTeam } from './create-team'
+import type { SetMember } from './set-member'
 import type { Team } from './team'
 
 export interface TeamsPort {
@@ -13,5 +13,8 @@ export interface TeamsPort {
 	get(team: TeamId, signal?: AbortSignal): Promise<Team>
 	create(request: CreateTeam): Promise<Team>
 	/** The person joins the organization too. Gives back the team. */
-	addMember(team: TeamId, request: AddMember): Promise<Team>
+	addMember(team: TeamId, request: SetMember): Promise<Team>
+	setRole(team: TeamId, request: SetMember): Promise<Team>
+	/** Its empty projects go too, its members stay in the organization. */
+	delete(team: TeamId): Promise<void>
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createMemoryPorts } from '#/app/container'
 import { createInstantSandbox } from '#/app/testing/instant-sandbox'
+import { LastTeamOwner } from '#/modules/teams/domain/team'
 import { NoOrganization } from '#/shared/domain/errors'
 import {
 	organizationId,
@@ -8,7 +9,6 @@ import {
 	serviceName,
 	teamId,
 } from '#/shared/domain/identifiers'
-import { LastTeamOwner } from '../domain/organization'
 import { describeOrganizationsPort } from './organizations-port.contract'
 
 describeOrganizationsPort('memory', () => ({

@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { toDistribute } from '#/modules/quotas/domain/quota'
 import { limitedCount } from '#/modules/quotas/domain/rules'
 import { RulesEditor } from '#/modules/quotas/feature/rules-editor'
@@ -18,13 +17,12 @@ import { Section } from '#/shared/ui/section'
 import { Skeleton } from '#/shared/ui/skeleton'
 import { useLoadedTeam } from '../hooks/use-teams'
 import { texts } from '../texts'
-import { MembersTable } from '../ui/members-table'
-import { AddMember } from './add-member'
+import { DeleteTeam } from './delete-team'
+import { TeamMembers } from './team-members'
 
 export function TeamPage({ id }: { readonly id: TeamId }) {
 	const team = useLoadedTeam(id)
 	const { name, organization, projects, members } = team
-	const [added, setAdded] = useState('')
 	const quota = useQuota(id)
 	const organizationQuota = useOrganizationQuota(organization.id)
 	const rules = useRules(id)
@@ -84,21 +82,10 @@ export function TeamPage({ id }: { readonly id: TeamId }) {
 					{(loaded) => <RulesEditor key={id} team={id} rules={loaded} />}
 				</Loadable>
 			</Section>
-			<Section
-				title={texts.members.title}
-				action={
-					<AddMember
-						key={id}
-						team={team}
-						onAdded={(person) => setAdded(texts.add.done(person.name, name))}
-					/>
-				}
-			>
-				<p role="status" className="sr-only">
-					{added}
-				</p>
-				<MembersTable members={members} />
-			</Section>
+			<TeamMembers key={id} team={team} />
+			{quota.data && (
+				<DeleteTeam team={team} serviceCount={quota.data.consumers.length} />
+			)}
 		</Page>
 	)
 }

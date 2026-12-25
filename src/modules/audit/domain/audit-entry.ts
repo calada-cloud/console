@@ -5,6 +5,7 @@ import type {
 import type { Maximum } from '#/modules/quotas/domain/rules'
 import type { AccessRole } from '#/modules/services/domain/access'
 import type { ServiceKind } from '#/modules/services/domain/service-kind'
+import type { MemberRole } from '#/modules/teams/domain/team'
 import type { ServiceName } from '#/shared/domain/identifiers'
 
 export interface Actor {
@@ -64,12 +65,22 @@ interface OnTeam {
 }
 
 export interface TeamChanged extends OnTeam, Allowed {
-	readonly action: 'team.create' | 'quota.update' | 'rules.update'
+	readonly action:
+		| 'team.create'
+		| 'team.delete'
+		| 'quota.update'
+		| 'rules.update'
 }
 
 export interface MemberAdded extends OnTeam, Allowed {
 	readonly action: 'member.add'
 	readonly member: string
+}
+
+export interface MemberRoleChanged extends OnTeam, Allowed {
+	readonly action: 'member.role'
+	readonly member: string
+	readonly role: MemberRole
 }
 
 export interface OrganizationChanged extends Allowed {
@@ -131,6 +142,7 @@ export type AuditEvent =
 	| DeployFailed
 	| TeamChanged
 	| MemberAdded
+	| MemberRoleChanged
 	| OrganizationChanged
 	| OrganizationRenamed
 	| OrganizationMemberChanged

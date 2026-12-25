@@ -2,15 +2,15 @@ import type { MemoryAudit } from '#/modules/audit/adapters/memory-audit'
 import type { MemorySandbox } from '#/modules/sandbox/adapters/memory-sandbox'
 import type { MemoryServiceStore } from '#/modules/services/adapters/memory-service-store'
 import type { MemoryDirectory } from '#/modules/teams/adapters/memory-directory'
-import { isIn, isLedOnlyBy } from '#/modules/teams/domain/team'
+import { isIn, isLedOnlyBy, LastTeamOwner } from '#/modules/teams/domain/team'
 import { NotFound } from '#/shared/domain/errors'
 import {
 	type OrganizationId,
 	organizationId,
 	slugOf,
+	unusedSlug,
 } from '#/shared/domain/identifiers'
 import {
-	LastTeamOwner,
 	type OrganizationDetails,
 	OrganizationNameTaken,
 	OrganizationNotEmpty,
@@ -46,10 +46,7 @@ export function createMemoryOrganizations({
 	/** An id is never given twice: the journal of a deleted organization keeps it. */
 	const usedIds = new Set(directory.organizations().map(({ id }) => id))
 	const newId = (name: string) => {
-		const slug = slugOf(name) ?? ''
-		let id = organizationId(slug)
-		for (let next = 2; usedIds.has(id); next += 1)
-			id = organizationId(`${slug}-${next}`)
+		const id = organizationId(unusedSlug(slugOf(name) ?? '', usedIds))
 		usedIds.add(id)
 		return id
 	}

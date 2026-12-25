@@ -33,9 +33,12 @@ describe('team page', () => {
 		).toBeVisible()
 		expect(
 			screen.getByRole('row', {
-				name: 'Paul Girard Lecteur Voir sans modifier',
+				name: /^Paul Girard .*Voir sans modifier$/,
 			}),
 		).toBeVisible()
+		expect(
+			screen.getByRole('combobox', { name: 'Rôle de Paul Girard' }),
+		).toHaveValue('viewer')
 		expect(screen.queryByRole('button', { name: /Enregistrer/ })).toBeNull()
 		await expectAccessible()
 	})
@@ -142,7 +145,7 @@ describe('team page', () => {
 
 		expect(
 			await screen.findByRole('row', {
-				name: 'Marc Lefort Lecture Voir sans modifier',
+				name: /^Marc Lefort .*Voir sans modifier$/,
 			}),
 		).toBeVisible()
 		expect(
@@ -150,6 +153,112 @@ describe('team page', () => {
 		).toBeInTheDocument()
 		expect(screen.getByText(/4 membres/)).toBeVisible()
 		await waitFor(() => expect(open).toHaveFocus())
+	})
+
+	it('changes a role, and always keeps someone in charge', async () => {
+		renderApp('/organizations/exemple/teams/donnees', {
+			accountId: 'karim.haddad',
+		})
+		const roleOf = (person: string) =>
+			screen.queryByRole('combobox', { name: `Rôle de ${person}` })
+		expect(
+			await screen.findByText(/Pour changer le rôle de Marc Lefort/),
+		).toBeVisible()
+		expect(roleOf('Marc Lefort')).toBeNull()
+
+		await userEvent.selectOptions(
+			await screen.findByRole('combobox', { name: 'Rôle de Nadia Cherif' }),
+			'Responsable',
+		)
+		expect(
+			await screen.findByText('Rôle de Nadia Cherif : Responsable.'),
+		).toBeInTheDocument()
+		expect(roleOf('Nadia Cherif')).toHaveValue('owner')
+		expect(
+			screen.queryByText(/Une équipe garde toujours un responsable/),
+		).toBeNull()
+		await expectAccessible()
+
+		await userEvent.selectOptions(
+			await screen.findByRole('combobox', { name: 'Rôle de Marc Lefort' }),
+			'Lecture',
+		)
+		expect(
+			await screen.findByText(/Pour changer le rôle de Nadia Cherif/),
+		).toBeVisible()
+		expect(roleOf('Marc Lefort')).toHaveValue('viewer')
+	})
+
+	it('says when a role did not change', async () => {
+		renderApp('/organizations/exemple/teams/donnees')
+		const role = await screen.findByRole('combobox', {
+			name: 'Rôle de Nadia Cherif',
+		})
+		sessionStorage.setItem('calada.sandbox.network', 'failing')
+
+		await userEvent.selectOptions(role, 'Lecture')
+
+		expect(
+			await screen.findByText("Le rôle n'a pas changé. Réessaie."),
+		).toBeVisible()
+		expect(role).toHaveValue('developer')
+	})
+
+	it('keeps a team that has services, and says why', async () => {
+		renderApp('/organizations/exemple/teams/produit-web')
+
+		expect(
+			await screen.findByText(/sans service peut être supprimée/),
+		).toHaveTextContent('Produit web a 6 services.')
+		expect(
+			screen.queryByRole('button', { name: "Supprimer l'équipe" }),
+		).toBeNull()
+	})
+
+	it('deletes a team without service, and forgets its page', async () => {
+		const { router } = renderApp('/organizations/exemple', {
+			accountId: 'karim.haddad',
+		})
+		await userEvent.click(
+			await screen.findByRole('button', { name: 'Créer une équipe' }),
+		)
+		const form = within(await screen.findByRole('dialog'))
+		await userEvent.type(
+			await form.findByLabelText("Nom de l'équipe"),
+			'Atelier',
+		)
+		await userEvent.type(form.getByLabelText('Nom du premier projet'), 'Plans')
+		await userEvent.selectOptions(
+			form.getByLabelText('Responsable'),
+			'Karim Haddad',
+		)
+		await userEvent.click(form.getByRole('button', { name: "Créer l'équipe" }))
+		await heading('Atelier')
+
+		await userEvent.click(
+			await screen.findByRole('button', { name: "Supprimer l'équipe" }),
+		)
+		const dialog = within(
+			await screen.findByRole('dialog', { name: 'Supprimer Atelier ?' }),
+		)
+		expect(
+			dialog.getByText(/Son projet Plans est supprimé aussi/),
+		).toBeVisible()
+		await expectAccessible()
+		await userEvent.click(
+			dialog.getByRole('button', { name: "Supprimer l'équipe" }),
+		)
+
+		await heading('Exemple')
+		expect(
+			await screen.findByText('3 équipes, 4 projets, 17 membres.'),
+		).toBeVisible()
+		expect(await screen.findByText(/^32\sGo à répartir$/)).toBeVisible()
+		await router.navigate({
+			to: '/organizations/$organization/teams/$team',
+			params: { organization: 'exemple', team: 'atelier' },
+		})
+		await heading('Page introuvable')
 	})
 
 	it('keeps the quota when saving fails, then saves it', async () => {

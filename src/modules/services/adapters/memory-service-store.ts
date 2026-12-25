@@ -25,6 +25,7 @@ export interface MemoryServiceStore {
 	replace(project: ProjectId, name: ServiceName, stored: StoredService): void
 	remove(project: ProjectId, name: ServiceName): void
 	addProject(project: ProjectId): void
+	removeProject(project: ProjectId): void
 	/** Takes back what a person was given on the services of a project. */
 	removeAccess(project: ProjectId, person: string): void
 }
@@ -81,6 +82,9 @@ export function createMemoryServiceStore(): MemoryServiceStore {
 		},
 		addProject: (project) => {
 			servicesByProject[project] = []
+		},
+		removeProject: (project) => {
+			delete servicesByProject[project]
 		},
 		removeAccess: (project, person) => {
 			servicesByProject[project] = all(project).map((stored) => ({

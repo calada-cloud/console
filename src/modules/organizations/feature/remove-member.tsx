@@ -1,14 +1,15 @@
 import { Link } from '@tanstack/react-router'
-import { isIn, isLedOnlyBy, type Team } from '#/modules/teams/domain/team'
-import { button } from '#/shared/ui/button-styles'
-import { Dialog, DialogActions } from '#/shared/ui/dialog'
+import {
+	isIn,
+	isLedOnlyBy,
+	LastTeamOwner,
+	type Team,
+} from '#/modules/teams/domain/team'
+import { ConfirmForm } from '#/shared/ui/confirm-form'
+import { Dialog } from '#/shared/ui/dialog'
 import { Loadable, type Loading } from '#/shared/ui/loadable'
 import { Skeleton } from '#/shared/ui/skeleton'
-import {
-	LastTeamOwner,
-	type Organization,
-	type OrganizationMember,
-} from '../domain/organization'
+import type { Organization, OrganizationMember } from '../domain/organization'
 import { useRemoveMember } from '../hooks/use-organizations'
 import { texts } from '../texts'
 
@@ -109,12 +110,18 @@ function RemoveMemberForm({
 }: RemoveMemberFormProps) {
 	const remove = useRemoveMember(organization.id)
 	return (
-		<form
-			onSubmit={(event) => {
-				event.preventDefault()
-				if (!remove.isPending)
-					remove.mutate(member.id, { onSuccess: onRemoved })
-			}}
+		<ConfirmForm
+			submit={texts.remove.submit}
+			pending={texts.remove.pending}
+			isPending={remove.isPending}
+			error={
+				remove.error
+					? remove.error instanceof LastTeamOwner
+						? texts.remove.refused
+						: texts.remove.failed
+					: undefined
+			}
+			onConfirm={() => remove.mutate(member.id, { onSuccess: onRemoved })}
 		>
 			{teams.length > 0 && (
 				<p>
@@ -124,23 +131,6 @@ function RemoveMemberForm({
 					)}
 				</p>
 			)}
-			<DialogActions
-				error={
-					remove.error
-						? remove.error instanceof LastTeamOwner
-							? texts.remove.refused
-							: texts.remove.failed
-						: undefined
-				}
-			>
-				<button
-					type="submit"
-					aria-disabled={remove.isPending}
-					className={button({ intent: 'danger' })}
-				>
-					{remove.isPending ? texts.remove.pending : texts.remove.submit}
-				</button>
-			</DialogActions>
-		</form>
+		</ConfirmForm>
 	)
 }

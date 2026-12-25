@@ -1,3 +1,4 @@
+import { ofName } from '#/shared/domain/text'
 import type { OrganizationRole } from './domain/organization'
 
 const counted = (count: number, one: string, many: string) =>
@@ -38,9 +39,9 @@ export const texts = {
 			owner: 'Créer des équipes, régler leurs quotas, inviter des membres',
 			member: 'Voir sans modifier',
 		} satisfies Record<OrganizationRole, string>,
-		roleOf: (person: string) => `Rôle de ${person}`,
-		roleChanged: (person: string, role: OrganizationRole) =>
-			`Rôle de ${person} : ${roles[role]}.`,
+		roleOf: (person: string) => `Rôle ${ofName(person)}`,
+		roleChanged: (person: string, role: string) =>
+			`Rôle ${ofName(person)} : ${role}.`,
 		roleUnchanged: "Le rôle n'a pas changé. Réessaie.",
 	},
 	add: {
@@ -97,11 +98,11 @@ export const texts = {
 			`Elle quitte aussi ${count > 1 ? 'les équipes' : "l'équipe"} ${teams}.`,
 		leadsAlone: (teams: number) =>
 			`Impossible pour l'instant : cette personne est seule responsable ${teams > 1 ? `de ${teams} équipes` : "d'une équipe"}.`,
-		addOwnerFirst: "Ajoute d'abord un autre responsable à :",
+		addOwnerFirst: "Nomme d'abord un autre responsable dans :",
 		submit: "Retirer de l'organisation",
 		pending: 'Retrait…',
 		refused:
-			"Cette personne est maintenant seule responsable d'une équipe. Ajoute d'abord un autre responsable.",
+			"Cette personne est maintenant seule responsable d'une équipe. Nomme d'abord un autre responsable.",
 		failed: "Personne n'a été retiré. Réessaie.",
 		done: (person: string) => `${person} n'est plus membre.`,
 	},

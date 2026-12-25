@@ -5,6 +5,7 @@ import {
 	isPlural,
 	type ResourceKind,
 } from '#/shared/domain/resources'
+import { ofName } from '#/shared/domain/text'
 import type { LimitProblem } from './domain/quota'
 import type { Maximum, Rule, ServiceRuleMode } from './domain/rules'
 
@@ -149,5 +150,5 @@ export const texts = {
 		`${quantity} ${plural ? 'utilisés' : 'utilisé'} sur ${limit}`,
 	freeMemory: (quantity: string, plural: boolean) =>
 		`${quantity} de mémoire ${plural ? 'libres' : 'libre'}`,
-	quotaOf: (team: string) => `Quota de ${team}`,
+	quotaOf: (team: string) => `Quota ${ofName(team)}`,
 } as const

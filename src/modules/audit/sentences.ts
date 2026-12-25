@@ -32,7 +32,13 @@ export function sentenceOf(entry: AuditEntry): Sentence {
 			}
 		case 'member.add':
 			return { subject: entry.member, rest: texts.memberAdded(entry.team) }
+		case 'member.role':
+			return {
+				subject: entry.member,
+				rest: texts.memberRole(entry.role, entry.team),
+			}
 		case 'team.create':
+		case 'team.delete':
 		case 'quota.update':
 		case 'rules.update':
 			return { subject, rest: texts.teamChanged(entry.action, entry.team) }
@@ -91,6 +97,8 @@ export function summaryOf(entry: AuditEntry): string {
 		case 'member.add':
 		case 'organization.member':
 			return summaries.memberAdded(entry.member)
+		case 'member.role':
+			return summaries.teamRole(entry.role, entry.member)
 		case 'organization.role':
 			return summaries.roleChanged(entry.role, entry.member)
 		case 'organization.rename':

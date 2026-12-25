@@ -1,4 +1,5 @@
 import type { ResourceKind } from '#/shared/domain/resources'
+import { ofName } from '#/shared/domain/text'
 import type { AccessRole, Beneficiary } from './domain/access'
 import type { ServiceKind } from './domain/service-kind'
 
@@ -117,7 +118,7 @@ export const texts = {
 		beneficiary: 'À qui',
 		placeholder: 'Choisis une application ou un membre',
 		applications: 'Applications du projet',
-		members: (team: string) => `Membres de ${team}`,
+		members: (team: string) => `Membres ${ofName(team)}`,
 		beneficiaryMissing: "Choisis à qui donner l'accès.",
 		nobodyLeft:
 			"Toutes les applications du projet et tous les membres de l'équipe ont déjà un accès.",
@@ -128,8 +129,8 @@ export const texts = {
 	},
 	revoke: {
 		open: 'Retirer',
-		label: (name: string) => `Retirer l'accès de ${name}`,
-		title: (name: string) => `Retirer l'accès de ${name} ?`,
+		label: (name: string) => `Retirer l'accès ${ofName(name)}`,
+		title: (name: string) => `Retirer l'accès ${ofName(name)} ?`,
 		description: (name: string, service: string) =>
 			`${name} ne pourra plus utiliser ${service}. Tu pourras lui redonner un accès.`,
 		submit: "Retirer l'accès",
@@ -139,7 +140,7 @@ export const texts = {
 	},
 	resize: {
 		open: 'Changer de taille',
-		title: (service: string) => `Changer la taille de ${service}`,
+		title: (service: string) => `Changer la taille ${ofName(service)}`,
 		current: (size: string) => `Taille actuelle : ${size}.`,
 		diskOnlyGrows: 'Le disque peut grandir, jamais rétrécir.',
 		largest: "Il n'y a pas de taille plus grande.",
@@ -161,7 +162,7 @@ export const texts = {
 			`La sauvegarde du ${moment} sera restaurée dans une nouvelle base.`,
 		untouched: (source: string) => `${source} reste intacte.`,
 		open: 'Restaurer une copie',
-		dialogTitle: (source: string) => `Restaurer une copie de ${source}`,
+		dialogTitle: (source: string) => `Restaurer une copie ${ofName(source)}`,
 		name: 'Nom de la copie',
 		nameHint:
 			"Personne n'aura accès à la copie : tu donneras les accès ensuite.",

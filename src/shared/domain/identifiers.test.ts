@@ -5,6 +5,7 @@ import {
 	projectId,
 	slugOf,
 	teamId,
+	unusedSlug,
 } from './identifiers'
 
 describe.each([
@@ -42,5 +43,12 @@ describe('slugOf', () => {
 		['a'.repeat(64), undefined],
 	])('turns "%s" into %s', (name, slug) => {
 		expect(slugOf(name)).toBe(slug)
+	})
+})
+
+describe('unusedSlug', () => {
+	it('adds the first number that is free', () => {
+		expect(unusedSlug('web', new Set())).toBe('web')
+		expect(unusedSlug('web', new Set(['web', 'web-2']))).toBe('web-3')
 	})
 })

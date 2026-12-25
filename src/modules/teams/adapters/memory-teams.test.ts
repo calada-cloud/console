@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createMemoryPorts } from '#/app/container'
 import { createInstantSandbox } from '#/app/testing/instant-sandbox'
-import { organizationId, teamId } from '#/shared/domain/identifiers'
+import { NotFound } from '#/shared/domain/errors'
+import { organizationId, projectId, teamId } from '#/shared/domain/identifiers'
 import { noResources, parseResources } from '#/shared/domain/resources'
 import { describeTeamsPort } from './teams-port.contract'
 
@@ -80,5 +81,60 @@ describe('team creation in memory', () => {
 		expect((await organizations.get(organization)).members).toEqual([
 			{ id: 'marc.lefort', name: 'Marc Lefort', role: 'member' },
 		])
+	})
+})
+
+describe('team deletion in memory', () => {
+	it('gives the quota back, and keeps the members and the ids', async () => {
+		const { organizations, teams, quotas, session, services, audit } =
+			createMemoryPorts(createInstantSandbox())
+		const labo = organizationId('exemple-labo')
+		const request = {
+			name: 'Atelier',
+			organization: labo,
+			project: 'Plans',
+			owner: 'marc.lefort',
+		}
+		const before = await quotas.ofOrganization(labo)
+		const created = await teams.create(request)
+
+		await teams.delete(created.id)
+
+		expect(await quotas.ofOrganization(labo)).toEqual(before)
+		expect((await organizations.get(labo)).members).toContainEqual({
+			id: 'marc.lefort',
+			name: 'Marc Lefort',
+			role: 'member',
+		})
+		expect(
+			(await session.current()).projects.some(({ id }) => id === 'plans'),
+		).toBe(false)
+		await expect(services.list(projectId('plans'))).rejects.toThrow(NotFound)
+		expect((await audit.latest())[0]).toMatchObject({
+			action: 'team.delete',
+			team: 'Atelier',
+		})
+		expect(await teams.create(request)).toMatchObject({
+			id: 'atelier-2',
+			projects: [{ id: 'plans-2', name: 'Plans' }],
+		})
+	})
+})
+
+describe('team role in memory', () => {
+	it('is written down', async () => {
+		const { teams, audit } = createMemoryPorts(createInstantSandbox())
+
+		await teams.setRole(teamId('donnees'), {
+			person: 'nadia.cherif',
+			role: 'viewer',
+		})
+
+		expect((await audit.latest())[0]).toMatchObject({
+			action: 'member.role',
+			team: 'Données',
+			member: 'Nadia Cherif',
+			role: 'viewer',
+		})
 	})
 })

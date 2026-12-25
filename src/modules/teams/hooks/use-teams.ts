@@ -9,9 +9,10 @@ import { organizationsQueries } from '#/modules/organizations/hooks/organization
 import { quotasQueries } from '#/modules/quotas/hooks/quotas-queries'
 import { sessionQueries } from '#/modules/session/hooks/session-queries'
 import type { OrganizationId, TeamId } from '#/shared/domain/identifiers'
-import type { AddMember } from '../domain/add-member'
 import type { CreateTeam } from '../domain/create-team'
+import type { SetMember } from '../domain/set-member'
 import type { Team } from '../domain/team'
+import type { TeamsPort } from '../domain/teams.port'
 import { teamsQueries } from './teams-queries'
 
 export function useTeams() {
@@ -57,13 +58,56 @@ export function useCreateTeam(organization: OrganizationId) {
 	})
 }
 
-export function useAddMember({ id, organization }: Team) {
+export function useAddMember(team: Team) {
+	return useMemberChange(team, (teams, request) =>
+		teams.addMember(team.id, request),
+	)
+}
+
+export function useSetTeamRole(team: Team) {
+	return useMemberChange(team, (teams, request) =>
+		teams.setRole(team.id, request),
+	)
+}
+
+/** Its page is left first: it could not load the team anymore. */
+export function useDeleteTeam(
+	{ id, organization }: Team,
+	leave: () => Promise<void>,
+) {
+	const { teams, quotas, session } = usePorts()
+	const queryClient = useQueryClient()
+	const refreshMembership = useRefreshMembership(organization.id)
+
+	return useMutation({
+		mutationFn: () => teams.delete(id),
+		onSuccess: async () => {
+			await Promise.all([
+				refreshMembership(),
+				...[
+					quotasQueries.ofOrganization(quotas, organization.id).queryKey,
+					quotasQueries.everyOrganization(quotas).queryKey,
+					sessionQueries.current(session).queryKey,
+				].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+			])
+			await leave()
+			queryClient.removeQueries({
+				queryKey: teamsQueries.team(teams, id).queryKey,
+			})
+		},
+	})
+}
+
+function useMemberChange(
+	{ id, organization }: Team,
+	change: (teams: TeamsPort, request: SetMember) => Promise<Team>,
+) {
 	const { teams } = usePorts()
 	const queryClient = useQueryClient()
 	const refreshMembership = useRefreshMembership(organization.id)
 
 	return useMutation({
-		mutationFn: (request: AddMember) => teams.addMember(id, request),
+		mutationFn: (request: SetMember) => change(teams, request),
 		onSuccess: async (changed) => {
 			queryClient.setQueryData(teamsQueries.team(teams, id).queryKey, changed)
 			await refreshMembership()

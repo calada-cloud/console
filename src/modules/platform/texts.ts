@@ -1,5 +1,6 @@
 import type { RefusalCount } from '#/modules/audit/domain/audit-entry'
 import type { ResourceKind } from '#/shared/domain/resources'
+import { ofName } from '#/shared/domain/text'
 import type { Health } from './domain/watch-list'
 
 const counted = (count: number, one: string, many: string) =>
@@ -79,7 +80,8 @@ export const texts = {
 		machineOffline: (machine: string) => `${machine} est hors ligne`,
 		machineOfflineDetail: 'Sa capacité ne compte plus.',
 		serviceFailed: (service: string) => `${service} est en panne`,
-		serviceUnknown: (service: string) => `L'état de ${service} est inconnu`,
+		serviceUnknown: (service: string) =>
+			`L'état ${ofName(service)} est inconnu`,
 		notBackedUp: (service: string) => `${service} n'est pas sauvegardée`,
 		quota: (team: string, share: string, resource: ResourceKind) =>
 			`${team} a utilisé ${share} de ${

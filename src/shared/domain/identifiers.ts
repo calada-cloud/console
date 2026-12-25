@@ -52,3 +52,11 @@ export function slugOf(name: string): string | undefined {
 		.replace(/^-|-$/g, '')
 	return slugPattern.test(slug) ? slug : undefined
 }
+
+/** Adds a number to a slug already given, even to something deleted since. */
+export function unusedSlug(slug: string, given: ReadonlySet<string>): string {
+	let candidate = slug
+	for (let next = 2; given.has(candidate); next += 1)
+		candidate = `${slug}-${next}`
+	return candidate
+}

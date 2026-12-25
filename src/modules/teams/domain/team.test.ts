@@ -25,7 +25,7 @@ it('finds the team of a project', () => {
 })
 
 it('knows who leads it alone', () => {
-	const ada: Member = { id: 'ada', name: 'Ada', title: '', role: 'owner' }
+	const ada: Member = { id: 'ada', name: 'Ada', role: 'owner' }
 	const zoe: Member = { ...ada, id: 'zoe', name: 'Zoé' }
 	const eric: Member = { ...ada, id: 'eric', name: 'Éric', role: 'viewer' }
 

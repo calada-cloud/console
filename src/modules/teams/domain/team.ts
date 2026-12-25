@@ -7,8 +7,6 @@ export const memberRoles = ['owner', 'developer', 'viewer'] as const
 export type MemberRole = (typeof memberRoles)[number]
 
 export interface Member extends Person {
-	/** How the company calls the role. */
-	readonly title: string
 	readonly role: MemberRole
 }
 
@@ -21,6 +19,16 @@ export interface Team {
 		readonly name: string
 	}[]
 	readonly members: readonly Member[]
+}
+
+/** A team always keeps someone in charge. */
+export class LastTeamOwner extends Error {
+	readonly kind = 'last-team-owner'
+}
+
+/** A team is deleted once its projects have no service left. */
+export class TeamNotEmpty extends Error {
+	readonly kind = 'team-not-empty'
 }
 
 export function isIn({ members }: Team, person: Person): boolean {

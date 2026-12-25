@@ -7,11 +7,16 @@ import {
 	teamId,
 } from '#/shared/domain/identifiers'
 import { type CreateTeam, TeamNameTaken } from '../domain/create-team'
+import { LastTeamOwner, TeamNotEmpty } from '../domain/team'
 import type { TeamsPort } from '../domain/teams.port'
 
 export function describeTeamsPort(
 	adapter: string,
-	createFixture: () => { readonly port: TeamsPort; readonly team: TeamId },
+	createFixture: () => {
+		readonly port: TeamsPort
+		/** With services, a plain member, and one owner. */
+		readonly team: TeamId
+	},
 ): void {
 	describe(`TeamsPort: ${adapter}`, () => {
 		const requestFrom = async ({
@@ -45,9 +50,14 @@ export function describeTeamsPort(
 		})
 
 		it('refuses an unknown team', async () => {
-			await expect(createFixture().port.get(teamId('unknown'))).rejects.toThrow(
-				NotFound,
-			)
+			const { port } = createFixture()
+			const unknown = teamId('unknown')
+
+			await expect(port.get(unknown)).rejects.toThrow(NotFound)
+			await expect(port.delete(unknown)).rejects.toThrow(NotFound)
+			await expect(
+				port.setRole(unknown, { person: 'unknown', role: 'viewer' }),
+			).rejects.toThrow(NotFound)
 		})
 
 		it('creates a team with its project and its owner', async () => {
@@ -113,6 +123,48 @@ export function describeTeamsPort(
 			await expect(
 				port.addMember(team, { ...request, person: 'unknown' }),
 			).rejects.toThrow(NotFound)
+		})
+
+		it('changes a role, and always keeps an owner', async () => {
+			const { port, team } = createFixture()
+			const { members } = await port.get(team)
+			const owner = members.find(({ role }) => role === 'owner')
+			const other = members.find(({ role }) => role === 'developer')
+			if (!owner || !other) throw new Error('The team needs both')
+			const stepDown = { person: owner.id, role: 'viewer' } as const
+
+			await expect(port.setRole(team, stepDown)).rejects.toThrow(LastTeamOwner)
+			const changed = await port.setRole(team, {
+				person: other.id,
+				role: 'owner',
+			})
+			expect(changed.members).toEqual(
+				members.map((member) =>
+					member === other ? { ...other, role: 'owner' } : member,
+				),
+			)
+			await port.setRole(team, stepDown)
+
+			expect((await port.get(team)).members).toContainEqual({
+				...owner,
+				role: 'viewer',
+			})
+			await expect(
+				port.setRole(team, { person: 'unknown', role: 'viewer' }),
+			).rejects.toThrow(NotFound)
+		})
+
+		it('deletes a team once it has no service', async () => {
+			const fixture = createFixture()
+			const { port, team } = fixture
+			const before = await port.list()
+			const { id } = await port.create(await requestFrom(fixture))
+
+			await port.delete(id)
+
+			await expect(port.get(id)).rejects.toThrow(NotFound)
+			await expect(port.delete(team)).rejects.toThrow(TeamNotEmpty)
+			expect(await port.list()).toEqual(before)
 		})
 
 		it('says which name is taken, and creates nothing', async () => {

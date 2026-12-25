@@ -1,8 +1,11 @@
+import { ofName } from '#/shared/domain/text'
 import type { NamedField } from './domain/create-team'
 import type { MemberRole } from './domain/team'
 
 const counted = (count: number, one: string, many: string) =>
 	`${count} ${count > 1 ? many : one}`
+
+const list = new Intl.ListFormat('fr-FR')
 
 export const texts = {
 	loading: "Chargement de l'équipe",
@@ -16,25 +19,49 @@ export const texts = {
 		].join(', ')}.`,
 	members: {
 		title: 'Membres',
-		name: 'Nom',
-		role: 'Rôle',
-		rights: 'Ce que ce rôle permet',
 		rightsOf: {
 			owner: 'Tout, et inviter des membres',
 			developer: 'Créer, modifier, supprimer des services',
 			viewer: 'Voir sans modifier',
 		} satisfies Record<MemberRole, string>,
+		onlyOwner: (person: string) =>
+			`Une équipe garde toujours un responsable. Pour changer le rôle ${ofName(person)}, nomme d'abord quelqu'un d'autre.`,
+	},
+	roles: {
+		owner: 'Responsable',
+		developer: 'Développement',
+		viewer: 'Lecture',
+	} satisfies Record<MemberRole, string>,
+	deletion: {
+		notEmpty: (team: string, services: number) =>
+			`Seule une équipe sans service peut être supprimée. ${team} a ${counted(services, 'service', 'services')}.`,
+		final: 'Une équipe supprimée ne peut pas être récupérée.',
+		title: (team: string) => `Supprimer ${team} ?`,
+		consequence: (
+			projects: readonly string[],
+			members: number,
+			organization: string,
+		) =>
+			[
+				'Tu ne pourras pas la récupérer.',
+				projects.length > 1
+					? `Ses projets ${list.format(projects)} sont supprimés aussi.`
+					: `Son projet ${list.format(projects)} est supprimé aussi.`,
+				members > 1
+					? `Ses ${members} membres restent dans ${organization}.`
+					: `Son membre reste dans ${organization}.`,
+				"Son quota revient à l'organisation.",
+			].join(' '),
+		submit: "Supprimer l'équipe",
+		pending: 'Suppression…',
+		refused: "Un service vient d'y être créé. L'équipe n'a pas été supprimée.",
+		failed: "L'équipe n'a pas été supprimée. Réessaie.",
 	},
 	add: {
 		open: 'Ajouter un membre',
 		title: (team: string) => `Ajouter un membre à ${team}`,
 		description:
 			"La personne accède aux projets de l'équipe tout de suite, et garde ses autres équipes.",
-		roles: {
-			owner: 'Responsable',
-			developer: 'Développement',
-			viewer: 'Lecture',
-		} satisfies Record<MemberRole, string>,
 		done: (person: string, team: string) => `${person} a rejoint ${team}.`,
 	},
 	create: {

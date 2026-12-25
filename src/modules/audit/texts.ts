@@ -2,8 +2,11 @@ import type { OrganizationRole } from '#/modules/organizations/domain/organizati
 import type { Maximum } from '#/modules/quotas/domain/rules'
 import type { AccessRole } from '#/modules/services/domain/access'
 import type { ServiceKind } from '#/modules/services/domain/service-kind'
+import type { MemberRole } from '#/modules/teams/domain/team'
+import { texts as teamTexts } from '#/modules/teams/texts'
 import type { ServiceName } from '#/shared/domain/identifiers'
 import { formatQuantity } from '#/shared/domain/resources'
+import { ofName } from '#/shared/domain/text'
 import type {
 	Actor,
 	AuditEntry,
@@ -55,6 +58,7 @@ const changes = {
 
 const teamChanges = {
 	'team.create': "a créé l'équipe",
+	'team.delete': "a supprimé l'équipe",
 	'quota.update': "a changé le quota de l'équipe",
 	'rules.update': "a changé les règles de l'équipe",
 } as const satisfies Record<TeamChanged['action'], string>
@@ -219,6 +223,7 @@ const journal = {
 			'storage.write': 'Écriture de fichiers',
 			'system.backup': 'Sauvegarde terminée',
 			'team.create': 'Équipe créée',
+			'team.delete': 'Équipe supprimée',
 			'quota.update': 'Quota changé',
 			'rules.update': 'Règles changées',
 			'organization.create': 'Organisation créée',
@@ -238,8 +243,10 @@ const journal = {
 			{ resource, amount }: Maximum,
 		) => `${refusedAsk(action)}, ${formatQuantity(resource, amount)} maximum`,
 		deployFailed: 'Mise en ligne échouée',
-		memberAdded: (member: string) => `Arrivée de ${member}`,
-		memberLeft: (member: string) => `Départ de ${member}`,
+		memberAdded: (member: string) => `Arrivée ${ofName(member)}`,
+		memberLeft: (member: string) => `Départ ${ofName(member)}`,
+		teamRole: (role: MemberRole, member: string) =>
+			`Rôle ${ofName(member)} : ${teamTexts.roles[role]}`,
 		renamed: (previous: string, name: string) => `${previous} devient ${name}`,
 		roleChanged: (role: OrganizationRole, member: string) =>
 			role === 'owner'
@@ -270,6 +277,8 @@ export const texts = {
 	teamChanged: (action: TeamChanged['action'], team: string) =>
 		`${teamChanges[action]} ${team}`,
 	memberAdded: (team: string) => `a rejoint l'équipe ${team}`,
+	memberRole: (role: MemberRole, team: string) =>
+		`a maintenant le rôle « ${teamTexts.roles[role]} » dans l'équipe ${team}`,
 	organizationChanged: (
 		action: OrganizationChanged['action'],
 		organization: string,
