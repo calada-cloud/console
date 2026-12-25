@@ -2,6 +2,7 @@ import { revalidateLogic, useForm } from '@tanstack/react-form'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { blockingResource } from '#/modules/quotas/domain/quota'
+import { useAdjustableTeam } from '#/modules/quotas/hooks/use-adjustable-team'
 import { useQuota } from '#/modules/quotas/hooks/use-quota'
 import { texts as quotaTexts } from '#/modules/quotas/texts'
 import { QuotaEffect } from '#/modules/quotas/ui/quota-effect'
@@ -127,6 +128,7 @@ function RestoreForm({
 	onRestored,
 }: RestoreFormProps) {
 	const quota = useQuota(project.team.id)
+	const adjustableTeam = useAdjustableTeam(project)
 	const restore = useRestoreBackup(project, source.name)
 
 	const form = useForm({
@@ -184,7 +186,13 @@ function RestoreForm({
 					texts={quotaTexts}
 					skeleton={<Skeleton className="h-[184px]" />}
 				>
-					{(loaded) => <QuotaEffect quota={loaded} added={source.resources} />}
+					{(loaded) => (
+						<QuotaEffect
+							quota={loaded}
+							added={source.resources}
+							adjustableTeam={adjustableTeam}
+						/>
+					)}
 				</Loadable>
 			</section>
 			<DialogActions

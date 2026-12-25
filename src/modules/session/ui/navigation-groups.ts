@@ -29,6 +29,7 @@ interface NavigationGroup {
 export function navigationGroups(
 	project: Project,
 	showInfrastructure: boolean,
+	openTeam: string = project.team.id,
 ): readonly NavigationGroup[] {
 	const params = { project: project.id }
 	const servicesPage = '/projects/$project/services'
@@ -96,7 +97,7 @@ export function navigationGroups(
 				icon: Users,
 				link: linkOptions({
 					to: '/infra/teams/$team',
-					params: { team: project.team.id },
+					params: { team: openTeam },
 				}),
 			},
 			{

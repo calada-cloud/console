@@ -3,11 +3,13 @@ import type { Resources } from '#/shared/domain/resources'
 import type { Beneficiary, Grant } from './access'
 import type { CreateService } from './create-service'
 import type { RestoreCopy } from './restore'
-import type { Service } from './service'
+import type { PlacedService, Service } from './service'
 import type { ServiceDetails } from './service-details'
 
 export interface ServicesPort {
 	list(project: ProjectId, signal?: AbortSignal): Promise<readonly Service[]>
+	/** The services of every project, for the infra team. */
+	everywhere(signal?: AbortSignal): Promise<readonly PlacedService[]>
 	get(
 		project: ProjectId,
 		name: ServiceName,

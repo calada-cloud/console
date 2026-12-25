@@ -182,6 +182,7 @@ export const texts = {
 		unchanged: "Le service n'a pas été supprimé.",
 	},
 	quotaBlocked: 'Quota insuffisant',
+	maximumBlocked: 'Limite dépassée',
 	errors: {
 		nameMissing: 'Donne un nom au service.',
 		nameInvalid:
@@ -189,6 +190,7 @@ export const texts = {
 		nameTaken: 'Ce nom est déjà pris dans ce projet.',
 		notCreated: "Le service n'a pas été créé.",
 		quotaExceeded: "Le quota de l'équipe a changé et ne suffit plus.",
+		maximumExceeded: "La demande dépasse la limite fixée pour l'équipe.",
 		forbidden: "Tu n'as pas le droit de changer les services de ce projet.",
 		retry: 'Réessaie.',
 	},

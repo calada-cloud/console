@@ -1,105 +1,156 @@
+import type { MemoryAudit } from '#/modules/audit/adapters/memory-audit'
 import type { MemorySandbox } from '#/modules/sandbox/adapters/memory-sandbox'
 import type { MemoryServiceStore } from '#/modules/services/adapters/memory-service-store'
+import type { MemoryDirectory } from '#/modules/teams/adapters/memory-directory'
 import { NotFound } from '#/shared/domain/errors'
+import type { ProjectId, TeamId } from '#/shared/domain/identifiers'
 import {
-	type ProjectId,
-	projectId,
-	serviceName,
-} from '#/shared/domain/identifiers'
-import {
-	addResources,
-	noResources,
+	parseBytes,
 	parseResources,
 	type Resources,
+	resourceKinds,
+	sumResources,
 } from '#/shared/domain/resources'
-import type { Consumer, Quota } from '../domain/quota'
+import {
+	LimitRefused,
+	limitProblem,
+	type Quota,
+	startingLimit,
+	toDistribute,
+} from '../domain/quota'
 import type { QuotasPort } from '../domain/quotas.port'
+import type { Rule } from '../domain/rules'
 
-interface SampleTeam {
-	readonly limit: Resources
-	readonly project: ProjectId
-	readonly otherConsumers: readonly Consumer[]
+const sampleLimits: Readonly<Record<string, Resources>> = {
+	'produit-web': parseResources({
+		memory: '32Gi',
+		cpu: '16',
+		storage: '500Gi',
+	}),
+	donnees: parseResources({ memory: '96Gi', cpu: '48', storage: '6000Gi' }),
+	recherche: parseResources({ memory: '64Gi', cpu: '24', storage: '3000Gi' }),
+	interne: parseResources({ memory: '32Gi', cpu: '16', storage: '1000Gi' }),
 }
 
-const warehouse = projectId('entrepot')
-
-const sampleTeams: Readonly<Record<string, SampleTeam>> = {
-	'produit-web': {
-		limit: parseResources({ memory: '32Gi', cpu: '16', storage: '500Gi' }),
-		project: projectId('boutique'),
-		otherConsumers: [],
+const defaultRules: readonly Rule[] = [
+	{
+		subject: 'db',
+		mode: 'limited',
+		maximum: { resource: 'memory', amount: parseBytes('16Gi') },
 	},
-	donnees: {
-		limit: parseResources({ memory: '96Gi', cpu: '48', storage: '6000Gi' }),
-		project: projectId('ventes'),
-		otherConsumers: [
-			{
-				project: warehouse,
-				service: serviceName('entrepot-db'),
-				resources: parseResources({
-					memory: '32Gi',
-					cpu: '12',
-					storage: '2000Gi',
-				}),
-			},
-			{
-				project: warehouse,
-				service: serviceName('analyses-db'),
-				resources: parseResources({
-					memory: '16Gi',
-					cpu: '8',
-					storage: '750Gi',
-				}),
-			},
-			{
-				project: warehouse,
-				service: serviceName('import-nuit'),
-				resources: parseResources({ memory: '2Gi', cpu: '1', storage: '0' }),
-			},
-		],
+	{
+		subject: 'storage',
+		mode: 'free',
+		maximum: { resource: 'storage', amount: parseBytes('200Gi') },
 	},
-	innovation: {
-		limit: parseResources({ memory: '16Gi', cpu: '8', storage: '200Gi' }),
-		project: projectId('prototype'),
-		otherConsumers: [],
+	{
+		subject: 'app',
+		mode: 'free',
+		maximum: { resource: 'memory', amount: parseBytes('8Gi') },
 	},
-}
+	{ subject: 'gpu', mode: 'on-request' },
+]
 
 export interface MemoryQuotas extends QuotasPort {
 	ofProject(project: ProjectId): Quota
+	rulesOfProject(project: ProjectId): readonly Rule[]
+	/** Gives its first quota to a new team. */
+	open(team: TeamId): void
 }
 
 interface Options {
 	readonly sandbox: Pick<MemorySandbox, 'respond'>
 	readonly store: Pick<MemoryServiceStore, 'list'>
+	readonly directory: Pick<MemoryDirectory, 'teams' | 'team' | 'teamOf'>
+	readonly audit: Pick<MemoryAudit, 'recordTeam'>
+	/** What the machines offer in all. */
+	readonly capacity: Resources
 }
 
-export function createMemoryQuotas({ sandbox, store }: Options): MemoryQuotas {
-	const quotaOf = (team: SampleTeam | undefined): Quota => {
-		if (!team) throw new NotFound()
-		const consumers = [
-			...store.list(team.project).map(({ name, resources }) => ({
-				project: team.project,
+export function createMemoryQuotas({
+	sandbox,
+	store,
+	directory,
+	audit,
+	capacity,
+}: Options): MemoryQuotas {
+	const limits = new Map(Object.entries(sampleLimits))
+	const rules = new Map<TeamId, readonly Rule[]>()
+
+	const quotaOf = (id: TeamId): Quota => {
+		const consumers = directory.team(id).projects.flatMap(({ id: project }) =>
+			store.list(project).map(({ name, resources }) => ({
+				project,
 				service: name,
 				resources,
 			})),
-			...team.otherConsumers,
-		]
+		)
+		const limit = limits.get(id)
+		if (!limit) throw new NotFound()
 		return {
-			limit: team.limit,
-			used: consumers
-				.map(({ resources }) => resources)
-				.reduce(addResources, noResources),
+			limit,
+			used: sumResources(consumers.map(({ resources }) => resources)),
 			consumers,
 		}
 	}
+	const rulesOf = (id: TeamId) =>
+		rules.get(directory.team(id).id) ?? defaultRules
+	const free = () =>
+		toDistribute(
+			capacity,
+			directory
+				.teams()
+				.filter(({ id }) => limits.has(id))
+				.map(({ id }) => quotaOf(id)),
+		)
 
 	return {
 		get: (team, signal) =>
-			sandbox.respond('quotas.get', () => quotaOf(sampleTeams[team]), signal),
-		ofProject: (project) =>
-			quotaOf(
-				Object.values(sampleTeams).find((team) => team.project === project),
+			sandbox.respond('quotas.get', () => quotaOf(team), signal),
+		everyTeam: (signal) =>
+			sandbox.respond(
+				'quotas.everyTeam',
+				() =>
+					directory.teams().map(({ id }) => ({ team: id, quota: quotaOf(id) })),
+				signal,
 			),
+		setLimit: (team, limit) =>
+			sandbox.respond('quotas.setLimit', () => {
+				const quota = quotaOf(team)
+				const available = free()
+				if (
+					resourceKinds.some((kind) =>
+						limitProblem(quota, available, limit[kind], kind),
+					)
+				)
+					throw new LimitRefused()
+				limits.set(team, limit)
+				audit.recordTeam({
+					action: 'quota.update',
+					team: directory.team(team).name,
+				})
+			}),
+		rules: (team, signal) =>
+			sandbox.respond('quotas.rules', () => rulesOf(team), signal),
+		setRule: (team, subject, mode) =>
+			sandbox.respond('quotas.setRule', () => {
+				rules.set(
+					team,
+					rulesOf(team).map((rule) =>
+						rule.mode !== 'on-request' && rule.subject === subject
+							? { ...rule, mode }
+							: rule,
+					),
+				)
+				audit.recordTeam({
+					action: 'rules.update',
+					team: directory.team(team).name,
+				})
+			}),
+		ofProject: (project) => quotaOf(directory.teamOf(project).id),
+		rulesOfProject: (project) => rulesOf(directory.teamOf(project).id),
+		open: (team) => {
+			limits.set(team, startingLimit(free()))
+		},
 	}
 }

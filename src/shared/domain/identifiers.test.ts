@@ -3,6 +3,7 @@ import {
 	organizationId,
 	parseServiceName,
 	projectId,
+	slugOf,
 	teamId,
 } from './identifiers'
 
@@ -30,5 +31,16 @@ describe('parseServiceName', () => {
 	it('keeps a valid name and ignores the others', () => {
 		expect(parseServiceName('commandes-db')).toBe('commandes-db')
 		expect(parseServiceName('Commandes db')).toBeUndefined()
+	})
+})
+
+describe('slugOf', () => {
+	it.each([
+		['Produit web', 'produit-web'],
+		["  L'équipe Été, 2027 ", 'l-equipe-ete-2027'],
+		['!!!', undefined],
+		['a'.repeat(64), undefined],
+	])('turns "%s" into %s', (name, slug) => {
+		expect(slugOf(name)).toBe(slug)
 	})
 })

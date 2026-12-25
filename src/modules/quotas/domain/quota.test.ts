@@ -8,10 +8,17 @@ import {
 import {
 	addedShare,
 	blockingResource,
+	distributionOf,
+	isNearLimit,
 	largestConsumers,
+	limitProblem,
 	missing,
 	type Quota,
 	remaining,
+	startingLimit,
+	steppedLimit,
+	toDistribute,
+	totalQuota,
 	usedShare,
 	withoutService,
 } from './quota'
@@ -137,5 +144,85 @@ describe('withoutService', () => {
 		expect(
 			withoutService(quota, projectId('ventes'), serviceName('boutique-db')),
 		).toBe(quota)
+	})
+})
+
+describe('distributing the platform', () => {
+	const quotaOf = (limit: string, used: string): Quota => ({
+		limit: parseResources({ memory: limit, cpu: '8', storage: '100Gi' }),
+		used: parseResources({ memory: used, cpu: '2', storage: '0' }),
+		consumers: [],
+	})
+	const capacity = parseResources({
+		memory: '64Gi',
+		cpu: '20',
+		storage: '150Gi',
+	})
+	const teams = [quotaOf('32Gi', '24Gi'), quotaOf('16Gi', '4Gi')]
+
+	it('adds up the teams', () => {
+		expect(totalQuota(teams)).toEqual({
+			limit: parseResources({ memory: '48Gi', cpu: '16', storage: '200Gi' }),
+			used: parseResources({ memory: '28Gi', cpu: '4', storage: '0' }),
+		})
+	})
+
+	it('says what is left to give, never less than nothing', () => {
+		expect(toDistribute(capacity, teams)).toEqual(
+			parseResources({ memory: '16Gi', cpu: '4', storage: '0' }),
+		)
+	})
+
+	it('splits the capacity in three', () => {
+		expect(distributionOf(capacity, teams)).toEqual({
+			used: parseResources({ memory: '28Gi', cpu: '4', storage: '0' }),
+			granted: parseResources({ memory: '20Gi', cpu: '12', storage: '200Gi' }),
+			free: parseResources({ memory: '16Gi', cpu: '4', storage: '0' }),
+		})
+	})
+
+	it('warns from three quarters of a limit', () => {
+		expect(isNearLimit(quotaOf('32Gi', '24Gi'), 'memory')).toBe(true)
+		expect(isNearLimit(quotaOf('32Gi', '23Gi'), 'memory')).toBe(false)
+		expect(isNearLimit(quotaOf('0', '0'), 'memory')).toBe(false)
+	})
+
+	it('keeps a limit between the usage and the capacity', () => {
+		const team = quotaOf('32Gi', '24Gi')
+		const free = toDistribute(capacity, teams)
+		const problemOf = (memory: string) =>
+			limitProblem(team, free, parseBytes(memory), 'memory')
+
+		expect(problemOf('24Gi')).toBeUndefined()
+		expect(problemOf('23Gi')).toBe('below-usage')
+		expect(problemOf('48Gi')).toBeUndefined()
+		expect(problemOf('49Gi')).toBe('beyond-capacity')
+	})
+
+	it('steps up and down without leaving these bounds', () => {
+		const team = quotaOf('32Gi', '22Gi')
+		const free = toDistribute(capacity, [team, quotaOf('30Gi', '4Gi')])
+		const step = (from: string, direction: 1 | -1) =>
+			steppedLimit(team, free, parseBytes(from), 'memory', direction)
+
+		expect(step('28Gi', 1)).toBe(parseBytes('32Gi'))
+		expect(step('32Gi', 1)).toBe(parseBytes('34Gi'))
+		expect(step('32Gi', -1)).toBe(parseBytes('28Gi'))
+		expect(step('24Gi', -1)).toBe(parseBytes('22Gi'))
+		expect(step('22Gi', -1)).toBe(parseBytes('22Gi'))
+	})
+
+	it('accepts a limit that did not move, even over the usage', () => {
+		const team = quotaOf('16Gi', '24Gi')
+
+		expect(
+			limitProblem(team, capacity, parseBytes('16Gi'), 'memory'),
+		).toBeUndefined()
+	})
+
+	it('starts a team within what is left', () => {
+		expect(startingLimit(capacity)).toEqual(
+			parseResources({ memory: '16Gi', cpu: '8', storage: '150Gi' }),
+		)
 	})
 })

@@ -13,6 +13,10 @@ export function useServices(project: ProjectId) {
 	})
 }
 
+export function useServicesEverywhere() {
+	return useQuery(servicesQueries.everywhere(usePorts().services))
+}
+
 /** The route loads the service first. */
 export function useService(project: ProjectId, name: ServiceName) {
 	return useSuspenseQuery({

@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest'
 import {
 	addResources,
 	formatAmount,
+	formatChange,
 	formatQuantity,
 	isPlural,
+	parseAmount,
 	parseBytes,
 	parseCpu,
 	parseResources,
+	roundUp,
 } from './resources'
 
 describe('quantities', () => {
@@ -62,6 +65,37 @@ describe('quantities', () => {
 
 	it('writes an amount without its unit', () => {
 		expect(formatAmount('memory', parseBytes('32Gi'))).toBe('32')
+	})
+
+	it.each([
+		['memory', '32', parseBytes('32Gi')],
+		['cpu', '8', parseCpu('8')],
+		['storage', '6 000', parseBytes('6000Gi')],
+		[
+			'storage',
+			formatAmount('storage', parseBytes('6000Gi')),
+			parseBytes('6000Gi'),
+		],
+		['memory', '1,5', undefined],
+		['memory', '-4', undefined],
+		['memory', '', undefined],
+	] as const)('reads %s typed as "%s"', (kind, text, amount) => {
+		expect(parseAmount(kind, text)).toBe(amount)
+	})
+
+	it('rounds up to a whole unit', () => {
+		expect(roundUp('memory', parseBytes('5222Mi'))).toBe(parseBytes('6Gi'))
+		expect(roundUp('cpu', parseCpu('2'))).toBe(parseCpu('2'))
+	})
+
+	it.each([
+		['40Gi', 1, '+40 Go'],
+		['4Gi', -1, '−4 Go'],
+		['0', 1, '0 Go'],
+	])('writes a change of %s times %d with its sign', (amount, way, text) => {
+		expect(
+			formatChange('memory', parseBytes(amount) * way).replace(/\s/g, ' '),
+		).toBe(text)
 	})
 
 	it('follows the French plural, from two', () => {

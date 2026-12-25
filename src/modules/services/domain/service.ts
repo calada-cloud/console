@@ -1,4 +1,4 @@
-import type { ServiceName } from '#/shared/domain/identifiers'
+import type { ProjectId, ServiceName } from '#/shared/domain/identifiers'
 import type { Resources } from '#/shared/domain/resources'
 import type { ServiceKind } from './service-kind'
 
@@ -32,6 +32,11 @@ export interface Application extends CommonService {
 }
 
 export type Service = Database | FileStorage | Application
+
+export interface PlacedService {
+	readonly project: ProjectId
+	readonly service: Service
+}
 
 export type Availability =
 	| { readonly state: 'online' | 'starting' | 'unknown' }

@@ -5,6 +5,11 @@ import type { ServicesPort } from '../domain/services.port'
 const project = (id: ProjectId) => ['services', id] as const
 
 export const servicesQueries = {
+	everywhere: (port: ServicesPort) =>
+		queryOptions({
+			queryKey: ['every-service'],
+			queryFn: ({ signal }) => port.everywhere(signal),
+		}),
 	project,
 	list: (port: ServicesPort, id: ProjectId) =>
 		queryOptions({

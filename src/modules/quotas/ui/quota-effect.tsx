@@ -16,6 +16,7 @@ import {
 	usedShare,
 } from '../domain/quota'
 import { texts } from '../texts'
+import { type AdjustableTeam, InfraHelp } from './infra-help'
 
 interface QuotaEffectProps {
 	readonly quota: Quota
@@ -23,6 +24,7 @@ interface QuotaEffectProps {
 	/** What the service takes today, when it changes size. */
 	readonly current?: Resources
 	readonly done?: boolean
+	readonly adjustableTeam: AdjustableTeam
 }
 
 export function QuotaEffect({
@@ -30,6 +32,7 @@ export function QuotaEffect({
 	added,
 	current = noResources,
 	done = false,
+	adjustableTeam,
 }: QuotaEffectProps) {
 	const blocking = done ? undefined : blockingResource(quota, added, current)
 
@@ -61,7 +64,13 @@ export function QuotaEffect({
 				))}
 			</ul>
 			<p className="mt-3 text-subtle leading-normal">{texts.effect.legend}</p>
-			{blocking && <Blocked quota={quota} kind={blocking} />}
+			{blocking && (
+				<Blocked
+					quota={quota}
+					kind={blocking}
+					adjustableTeam={adjustableTeam}
+				/>
+			)}
 		</>
 	)
 }
@@ -115,9 +124,10 @@ function ResourceEffect({ quota, added, current, kind }: ResourceEffectProps) {
 interface BlockedProps {
 	readonly quota: Quota
 	readonly kind: ResourceKind
+	readonly adjustableTeam: AdjustableTeam
 }
 
-function Blocked({ quota, kind }: BlockedProps) {
+function Blocked({ quota, kind, adjustableTeam }: BlockedProps) {
 	const largest = largestConsumers(quota, kind, 3)
 	return (
 		<div className="mt-4 border-track-strong border-t pt-3.5 text-soft leading-[1.55]">
@@ -138,7 +148,10 @@ function Blocked({ quota, kind }: BlockedProps) {
 					</p>
 				</>
 			)}
-			<p>{texts.effect.contact}</p>
+			<InfraHelp
+				adjustableTeam={adjustableTeam}
+				otherwise={texts.effect.contact}
+			/>
 		</div>
 	)
 }

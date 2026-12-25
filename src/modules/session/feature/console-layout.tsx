@@ -29,6 +29,7 @@ export function ConsoleLayout({ children }: { readonly children: ReactNode }) {
 	const { sandbox } = usePorts()
 	const location = useLocation({ select: ({ href }) => href })
 	const openService = useParams({ strict: false, select: ({ name }) => name })
+	const openTeam = useParams({ strict: false, select: ({ team }) => team })
 	const project = useActiveProject(session)
 	const organizations = organizationsOf(session)
 	const showInfrastructure = isInfra(session)
@@ -71,6 +72,7 @@ export function ConsoleLayout({ children }: { readonly children: ReactNode }) {
 					showInfrastructure={showInfrastructure}
 					serviceCounts={services && countByKind(services)}
 					openKind={services?.find(({ name }) => name === openService)?.kind}
+					openTeam={openTeam}
 					quota={quota && <QuotaCard project={project} quota={quota} />}
 				/>
 			}

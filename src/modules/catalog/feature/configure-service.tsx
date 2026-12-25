@@ -1,10 +1,11 @@
 import { revalidateLogic, useForm, useSelector } from '@tanstack/react-form'
-import { Link } from '@tanstack/react-router'
-import { ChevronLeft } from 'lucide-react'
 import { useRef } from 'react'
 import { blockingResource, withoutService } from '#/modules/quotas/domain/quota'
-import { useQuota } from '#/modules/quotas/hooks/use-quota'
+import { decide } from '#/modules/quotas/domain/rules'
+import { useAdjustableTeam } from '#/modules/quotas/hooks/use-adjustable-team'
+import { useQuota, useRules } from '#/modules/quotas/hooks/use-quota'
 import { texts as quotaTexts } from '#/modules/quotas/texts'
+import { MaximumNotice } from '#/modules/quotas/ui/maximum-notice'
 import { QuotaEffect } from '#/modules/quotas/ui/quota-effect'
 import { NameTaken } from '#/modules/services/domain/create-service'
 import { useCreateService } from '#/modules/services/hooks/use-service-changes'
@@ -12,7 +13,9 @@ import { creationProblem, nameProblem } from '#/modules/services/problems'
 import { texts as serviceTexts } from '#/modules/services/texts'
 import type { Project } from '#/modules/session/domain/session'
 import { parseServiceName } from '#/shared/domain/identifiers'
+import { BackLink } from '#/shared/ui/back-link'
 import { button } from '#/shared/ui/button-styles'
+import { focusField } from '#/shared/ui/focus-field'
 import { Loadable } from '#/shared/ui/loadable'
 import { Page } from '#/shared/ui/page'
 import { RaisedIcon } from '#/shared/ui/raised-icon'
@@ -44,12 +47,9 @@ interface ConfigureServiceProps {
 export function ConfigureService({ project, entry }: ConfigureServiceProps) {
 	const formElement = useRef<HTMLFormElement>(null)
 	const quota = useQuota(project.team.id)
+	const rules = useRules(project.team.id)
+	const adjustableTeam = useAdjustableTeam(project)
 	const create = useCreateService(project)
-
-	const focusField = (name: string) => {
-		const field = formElement.current?.elements.namedItem(name)
-		if (field instanceof HTMLElement) field.focus()
-	}
 
 	const defaultValues: FormValues = {
 		name: entry.suggestedName,
@@ -66,7 +66,7 @@ export function ConfigureService({ project, entry }: ConfigureServiceProps) {
 		},
 		onSubmitInvalid: ({ formApi }) => {
 			const [invalid] = Object.keys(formApi.getAllErrors().fields)
-			if (invalid) focusField(invalid)
+			if (invalid) focusField(formElement.current, invalid)
 		},
 		onSubmit: ({ value }) => {
 			const name = parseServiceName(value.name)
@@ -80,7 +80,8 @@ export function ConfigureService({ project, entry }: ConfigureServiceProps) {
 				},
 				{
 					onError: (error) => {
-						if (error instanceof NameTaken) focusField('name')
+						if (error instanceof NameTaken)
+							focusField(formElement.current, 'name')
 					},
 				},
 			)
@@ -94,22 +95,25 @@ export function ConfigureService({ project, entry }: ConfigureServiceProps) {
 		quota.data && created
 			? withoutService(quota.data, project.id, created.name)
 			: quota.data
-	const blocked =
+	const decision =
+		rules.data && !created ? decide(rules.data, entry.id, added) : undefined
+	const overMaximum =
+		decision?.outcome === 'over-maximum' ? decision.maximum : undefined
+	const overQuota =
 		!created &&
 		quota.data !== undefined &&
 		blockingResource(quota.data, added) !== undefined
+	const blocked = overQuota || overMaximum !== undefined
 
 	return (
 		<Page>
 			<div className="flex flex-col gap-7">
-				<Link
+				<BackLink
 					to="/projects/$project/create"
 					params={{ project: project.id }}
-					className="-mt-2 -mb-3 -ml-2 inline-flex min-h-8 items-center gap-1.5 self-start rounded-[7px] px-2 font-medium text-muted hover:text-foreground"
 				>
-					<ChevronLeft size={14} aria-hidden />
 					{texts.configure.back}
-				</Link>
+				</BackLink>
 				<header className="flex items-center gap-5">
 					<RaisedIcon name={entry.id} size="medium" tilt="left" />
 					<div className="min-w-0">
@@ -195,9 +199,17 @@ export function ConfigureService({ project, entry }: ConfigureServiceProps) {
 									quota={loaded}
 									added={added}
 									done={created !== undefined}
+									adjustableTeam={adjustableTeam}
 								/>
 							)}
 						</Loadable>
+						{overMaximum && (
+							<MaximumNotice
+								kind={entry.id}
+								maximum={overMaximum}
+								adjustableTeam={adjustableTeam}
+							/>
+						)}
 						{create.error && !(create.error instanceof NameTaken) && (
 							<p role="alert" className="mt-4 text-[14px] text-danger-ink">
 								{creationProblem(create.error)}
@@ -212,7 +224,11 @@ export function ConfigureService({ project, entry }: ConfigureServiceProps) {
 								aria-disabled={blocked || create.isPending}
 								className={`${button({ size: 'large' })} mt-[18px] w-full`}
 							>
-								{submitText(blocked, create.isPending)}
+								{submitText({
+									overQuota,
+									overMaximum: overMaximum !== undefined,
+									pending: create.isPending,
+								})}
 							</button>
 						)}
 					</section>
@@ -231,7 +247,14 @@ function settingProblem(
 		: undefined
 }
 
-function submitText(blocked: boolean, pending: boolean): string {
-	if (blocked) return texts.configure.blocked
+interface SubmitState {
+	readonly overQuota: boolean
+	readonly overMaximum: boolean
+	readonly pending: boolean
+}
+
+function submitText({ overQuota, overMaximum, pending }: SubmitState): string {
+	if (overQuota) return texts.configure.blocked
+	if (overMaximum) return serviceTexts.maximumBlocked
 	return pending ? texts.configure.creating : texts.configure.create
 }

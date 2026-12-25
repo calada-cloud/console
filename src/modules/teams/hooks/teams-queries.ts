@@ -3,9 +3,14 @@ import type { TeamId } from '#/shared/domain/identifiers'
 import type { TeamsPort } from '../domain/teams.port'
 
 export const teamsQueries = {
-	members: (port: TeamsPort, team: TeamId) =>
+	list: (port: TeamsPort) =>
 		queryOptions({
-			queryKey: ['teams', team, 'members'],
-			queryFn: ({ signal }) => port.members(team, signal),
+			queryKey: ['teams', 'list'],
+			queryFn: ({ signal }) => port.list(signal),
+		}),
+	team: (port: TeamsPort, team: TeamId) =>
+		queryOptions({
+			queryKey: ['teams', 'team', team],
+			queryFn: ({ signal }) => port.get(team, signal),
 		}),
 }

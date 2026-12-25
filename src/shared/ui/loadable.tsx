@@ -9,6 +9,22 @@ export interface Loading<Data> {
 	readonly refetch: () => unknown
 }
 
+/** One source out of several, for what needs them all. */
+export function gather<Data>(
+	sources: readonly Loading<unknown>[],
+	data: Data | undefined,
+): Loading<Data> {
+	const failed = sources.filter(({ isError }) => isError)
+	return {
+		data,
+		isError: failed.length > 0,
+		isFetching: failed.some(({ isFetching }) => isFetching),
+		refetch: () => {
+			for (const { refetch } of failed) refetch()
+		},
+	}
+}
+
 interface LoadableProps<Data> {
 	readonly source: Loading<Data>
 	readonly texts: { readonly loading: string; readonly failed: string }

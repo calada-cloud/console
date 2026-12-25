@@ -11,6 +11,8 @@ interface NavigationProps {
 	readonly serviceCounts: Readonly<Record<ServiceKind, number>> | undefined
 	/** The kind of the service whose page is open. */
 	readonly openKind: ServiceKind | undefined
+	/** The team whose page is open: the entry of the teams stays the current one. */
+	readonly openTeam: string | undefined
 	readonly quota: ReactNode
 }
 
@@ -19,6 +21,7 @@ export function Navigation({
 	showInfrastructure,
 	serviceCounts,
 	openKind,
+	openTeam,
 	quota,
 }: NavigationProps) {
 	const id = useId()
@@ -28,7 +31,7 @@ export function Navigation({
 			aria-label={texts.navigation}
 			className="flex min-h-full flex-col gap-[22px] px-2.5 pt-3 pb-2.5"
 		>
-			{navigationGroups(project, showInfrastructure).map(
+			{navigationGroups(project, showInfrastructure, openTeam).map(
 				({ label, entries }, index) => (
 					<div key={label}>
 						<div

@@ -13,7 +13,7 @@ export const Route = createFileRoute('/projects/$project/services/$name')({
 		if (!name) throw new NotFound()
 		void Promise.allSettled([
 			queryClient.query(catalogQueries.list(ports.catalog)),
-			queryClient.query(teamsQueries.members(ports.teams, project.team.id)),
+			queryClient.query(teamsQueries.team(ports.teams, project.team.id)),
 		])
 		await queryClient.query(
 			servicesQueries.details(ports.services, project.id, name),

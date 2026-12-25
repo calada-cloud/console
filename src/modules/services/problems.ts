@@ -1,3 +1,4 @@
+import { LimitExceeded } from '#/modules/quotas/domain/rules'
 import { Forbidden } from '#/shared/domain/errors'
 import { parseServiceName } from '#/shared/domain/identifiers'
 import { QuotaExceeded } from './domain/create-service'
@@ -15,6 +16,8 @@ export function creationProblem(error: Error): string {
 export function changeProblem(error: Error, unchanged: string): string {
 	if (error instanceof QuotaExceeded)
 		return `${unchanged} ${texts.errors.quotaExceeded}`
+	if (error instanceof LimitExceeded)
+		return `${unchanged} ${texts.errors.maximumExceeded}`
 	if (error instanceof Forbidden) return texts.errors.forbidden
 	return `${unchanged} ${texts.errors.retry}`
 }

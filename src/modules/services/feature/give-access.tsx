@@ -1,7 +1,7 @@
 import { useForm } from '@tanstack/react-form'
 import type { Ref } from 'react'
 import type { Project } from '#/modules/session/domain/session'
-import { useMembers } from '#/modules/teams/hooks/use-members'
+import { useTeam } from '#/modules/teams/hooks/use-teams'
 import type { ServiceName } from '#/shared/domain/identifiers'
 import { button } from '#/shared/ui/button-styles'
 import { Dialog, DialogActions } from '#/shared/ui/dialog'
@@ -77,14 +77,14 @@ function GrantCandidates({
 }: GrantProps & Pick<GiveAccessProps, 'access'>) {
 	const { project } = props
 	const services = useServices(project.id)
-	const members = useMembers(project.team.id)
+	const team = useTeam(project.team.id)
 	const skeleton = <Skeleton className="h-[204px]" />
 
 	return (
 		<Loadable source={services} texts={texts} skeleton={skeleton}>
 			{(loadedServices) => (
-				<Loadable source={members} texts={texts.grant} skeleton={skeleton}>
-					{(loadedMembers) => (
+				<Loadable source={team} texts={texts.grant} skeleton={skeleton}>
+					{({ members }) => (
 						<GrantForm
 							{...props}
 							candidates={withoutAccess(
@@ -98,7 +98,7 @@ function GrantCandidates({
 												name,
 											}),
 										),
-									...loadedMembers.map(
+									...members.map(
 										({ id, name }): Beneficiary => ({
 											kind: 'member',
 											id,

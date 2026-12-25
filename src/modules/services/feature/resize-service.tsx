@@ -4,8 +4,11 @@ import { useCatalog } from '#/modules/catalog/hooks/use-catalog'
 import { texts as catalogTexts } from '#/modules/catalog/texts'
 import { SizePicker } from '#/modules/catalog/ui/size-picker'
 import { blockingResource, withoutService } from '#/modules/quotas/domain/quota'
-import { useQuota } from '#/modules/quotas/hooks/use-quota'
+import { decide } from '#/modules/quotas/domain/rules'
+import { useAdjustableTeam } from '#/modules/quotas/hooks/use-adjustable-team'
+import { useQuota, useRules } from '#/modules/quotas/hooks/use-quota'
 import { texts as quotaTexts } from '#/modules/quotas/texts'
+import { MaximumNotice } from '#/modules/quotas/ui/maximum-notice'
 import { QuotaEffect } from '#/modules/quotas/ui/quota-effect'
 import type { Project } from '#/modules/session/domain/session'
 import { formatQuantity, type Resources } from '#/shared/domain/resources'
@@ -70,6 +73,8 @@ function ResizeForm({ project, service, onResized }: ResizeFormProps) {
 	const { name, kind, resources: current } = service
 	const catalog = useCatalog()
 	const quota = useQuota(project.team.id)
+	const rules = useRules(project.team.id)
+	const adjustableTeam = useAdjustableTeam(project)
 	const resize = useResizeService(project, name)
 	const [selected, setSelected] = useState<SizeId>()
 
@@ -83,10 +88,14 @@ function ResizeForm({ project, service, onResized }: ResizeFormProps) {
 			: undefined
 	const size = selected && sizes?.[selected]
 	const available = quota.data && withoutService(quota.data, project.id, name)
-	const blocked =
+	const overQuota =
 		size !== undefined &&
 		available !== undefined &&
 		blockingResource(available, size, current) !== undefined
+	const decision = size && rules.data && decide(rules.data, kind, size, current)
+	const overMaximum =
+		decision?.outcome === 'over-maximum' ? decision.maximum : undefined
+	const blocked = overQuota || overMaximum !== undefined
 
 	return (
 		<form
@@ -128,9 +137,21 @@ function ResizeForm({ project, service, onResized }: ResizeFormProps) {
 						skeleton={<Skeleton className="h-[184px]" />}
 					>
 						{(loaded) => (
-							<QuotaEffect quota={loaded} added={size} current={current} />
+							<QuotaEffect
+								quota={loaded}
+								added={size}
+								current={current}
+								adjustableTeam={adjustableTeam}
+							/>
 						)}
 					</Loadable>
+					{overMaximum && (
+						<MaximumNotice
+							kind={kind}
+							maximum={overMaximum}
+							adjustableTeam={adjustableTeam}
+						/>
+					)}
 				</section>
 			)}
 			<DialogActions
@@ -146,7 +167,11 @@ function ResizeForm({ project, service, onResized }: ResizeFormProps) {
 					aria-disabled={!size || blocked || resize.isPending}
 					className={button()}
 				>
-					{submitText(blocked, resize.isPending)}
+					{submitText({
+						overQuota,
+						overMaximum: overMaximum !== undefined,
+						pending: resize.isPending,
+					})}
 				</button>
 			</DialogActions>
 		</form>
@@ -174,7 +199,14 @@ function describeSize({ cpu, memory, storage }: Resources): string {
 	return storage > 0 ? `${compute}, ${disk}` : compute
 }
 
-function submitText(blocked: boolean, pending: boolean): string {
-	if (blocked) return texts.quotaBlocked
+interface SubmitState {
+	readonly overQuota: boolean
+	readonly overMaximum: boolean
+	readonly pending: boolean
+}
+
+function submitText({ overQuota, overMaximum, pending }: SubmitState): string {
+	if (overQuota) return texts.quotaBlocked
+	if (overMaximum) return texts.maximumBlocked
 	return pending ? texts.resize.pending : texts.resize.submit
 }

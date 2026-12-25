@@ -47,6 +47,15 @@ describe('console layout', () => {
 			.toEqual([name])
 	})
 
+	it('keeps the teams entry current on the page of another team', async () => {
+		renderApp('/infra/teams/donnees')
+
+		await heading('Données')
+		expect(
+			within(mainNavigation()).getByRole('link', { current: 'page' }),
+		).toHaveTextContent('Équipes et quotas')
+	})
+
 	it('hides the infrastructure from developers', async () => {
 		renderApp('/projects/boutique', { accountId: 'lea.martin' })
 
@@ -65,9 +74,8 @@ describe('console layout', () => {
 	it('switches between the sample accounts', async () => {
 		renderApp('/infra')
 
-		const header = await screen.findByRole('banner')
 		await userEvent.click(
-			within(header).getByRole('button', { name: /Samira Benali/ }),
+			await screen.findByRole('button', { name: /Samira Benali/ }),
 		)
 		await expectAccessible()
 		await userEvent.click(
@@ -111,7 +119,12 @@ describe('console layout', () => {
 			within(menu)
 				.getAllByRole('link')
 				.map((link) => link.textContent),
-		).toEqual(['BoutiqueProduit web', 'VentesDonnées'])
+		).toEqual([
+			'BoutiqueProduit web',
+			'VentesDonnées',
+			'EntrepôtDonnées',
+			'IntranetInterne',
+		])
 
 		await userEvent.keyboard('xyz')
 		expect(within(menu).getByRole('status')).toHaveTextContent(
@@ -131,7 +144,7 @@ describe('console layout', () => {
 		)
 		const menu = await screen.findByRole('dialog', { name: 'Projets' })
 		const links = within(menu).getAllByRole('link')
-		await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+		await userEvent.keyboard('{ArrowDown}'.repeat(links.length))
 		expect(links.at(-1)).toHaveFocus()
 		await userEvent.keyboard('{ArrowDown}')
 		expect(screen.getByRole('textbox')).toHaveFocus()
@@ -177,7 +190,7 @@ describe('console layout', () => {
 			await expectAccessible()
 			await userEvent.keyboard('equipes{Enter}')
 
-			await heading('Équipes et quotas')
+			await heading('Produit web')
 			expect(router.state.location.pathname).toBe('/infra/teams/produit-web')
 			expect(screen.queryByRole('dialog')).toBeNull()
 		},

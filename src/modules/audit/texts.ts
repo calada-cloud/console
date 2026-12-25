@@ -1,14 +1,21 @@
-import type {
-	AccessGranted,
-	AccessRevoked,
-	ServiceChanged,
-} from './domain/audit-entry'
+import type { Maximum } from '#/modules/quotas/domain/rules'
+import type { AccessRole } from '#/modules/services/domain/access'
+import type { ServiceKind } from '#/modules/services/domain/service-kind'
+import type { ServiceName } from '#/shared/domain/identifiers'
+import { formatQuantity } from '#/shared/domain/resources'
+import type { ServiceChanged, TeamChanged } from './domain/audit-entry'
 
-const roles = {
+const granted = {
 	read: "l'accès en lecture à",
 	write: "l'accès en écriture à",
 	admin: "l'accès administrateur à",
-} as const satisfies Record<AccessGranted['role'], string>
+} as const satisfies Record<AccessRole, string>
+
+const refused = {
+	read: 'la lecture de',
+	write: "l'écriture dans",
+	admin: "l'administration de",
+} as const satisfies Record<AccessRole, string>
 
 const changes = {
 	'db.create': 'a créé la base',
@@ -24,6 +31,18 @@ const changes = {
 	'app.deploy': 'a mis en ligne une nouvelle version de',
 } as const satisfies Record<ServiceChanged['action'], string>
 
+const teamChanges = {
+	'team.create': "a créé l'équipe",
+	'quota.update': "a changé le quota de l'équipe",
+	'rules.update': "a changé les règles de l'équipe",
+} as const satisfies Record<TeamChanged['action'], string>
+
+const oneOf = {
+	db: 'par base',
+	storage: 'par espace',
+	app: 'par application',
+} as const satisfies Record<ServiceKind, string>
+
 export const texts = {
 	section: {
 		title: 'Activité',
@@ -32,10 +51,20 @@ export const texts = {
 	loading: "Chargement de l'activité",
 	failed: "L'activité n'est pas arrivée.",
 	empty: "Rien pour l'instant. Les changements du projet apparaîtront ici.",
-	accessGranted: ({ beneficiary, role, service }: AccessGranted) =>
-		`${beneficiary} a obtenu ${roles[role]} ${service}`,
-	accessRevoked: ({ beneficiary, service }: AccessRevoked) =>
-		`${beneficiary} n'a plus accès à ${service}`,
-	serviceChanged: ({ actor, action, service }: ServiceChanged) =>
-		`${actor} ${changes[action]} ${service}`,
+	accessGranted: (role: AccessRole, service: ServiceName) =>
+		`a obtenu ${granted[role]} ${service}`,
+	accessRevoked: (service: ServiceName) => `n'a plus accès à ${service}`,
+	accessRefused: (role: AccessRole, service: ServiceName) =>
+		`s'est vu refuser ${refused[role]} ${service}`,
+	maximumExceeded: (kind: ServiceKind, { resource, amount }: Maximum) =>
+		`a dépassé la limite de ${formatQuantity(resource, amount)} ${oneOf[kind]}`,
+	serviceChanged: (action: ServiceChanged['action'], service: ServiceName) =>
+		`${changes[action]} ${service}`,
+	teamChanged: (action: TeamChanged['action'], team: string) =>
+		`${teamChanges[action]} ${team}`,
+	latest: {
+		title: 'Activité',
+		openJournal: 'Tout le journal',
+		empty: "Rien pour l'instant.",
+	},
 } as const

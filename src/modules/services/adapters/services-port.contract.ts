@@ -144,6 +144,16 @@ export function describeServicesPort(
 			])
 		})
 
+		it('lists the services of every project with their project', async () => {
+			const { port, project } = createFixture()
+
+			const placed = (await port.everywhere())
+				.filter((candidate) => candidate.project === project)
+				.map(({ service }) => service)
+
+			expect(placed).toEqual(await port.list(project))
+		})
+
 		it('revokes an access and leaves the others', async () => {
 			const { port, project, database } = createFixture()
 			const { access } = await port.get(project, database)

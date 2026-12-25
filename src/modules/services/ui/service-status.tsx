@@ -1,4 +1,5 @@
 import { cva } from 'class-variance-authority'
+import { formatShare } from '#/shared/domain/resources'
 import { availabilityOf, diskAlertOf, type Service } from '../domain/service'
 import { texts } from '../texts'
 
@@ -26,8 +27,6 @@ const dot = cva('size-[7px] rounded-full', {
 	},
 })
 
-const percent = new Intl.NumberFormat('fr-FR', { style: 'percent' })
-
 export function ServiceStatus({ service }: { readonly service: Service }) {
 	const { tone, label } = statusOf(service)
 	return (
@@ -46,7 +45,7 @@ function statusOf(service: Service) {
 				? ({ tone: 'success', label: texts.online } as const)
 				: ({
 						tone: 'attention',
-						label: texts.diskAlert(percent.format(diskAlert)),
+						label: texts.diskAlert(formatShare(diskAlert)),
 					} as const)
 		case 'starting':
 			return { tone: 'running', label: texts.starting } as const

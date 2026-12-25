@@ -42,6 +42,10 @@ export function formatShortMonth(at: Date): string {
 	return shortMonth.format(at)
 }
 
+export function formatDayAndMonth(at: Date): string {
+	return ordinal(dayAndMonth.format(at))
+}
+
 export function formatDayAndZonedTime(at: Date): string {
 	return `${ordinal(dayAndLongMonth.format(at))} ${formatZonedTime(at)}`
 }

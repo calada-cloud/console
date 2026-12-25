@@ -1,6 +1,8 @@
 interface SegmentedControlProps<Value extends string> {
 	readonly name: string
 	readonly label: string
+	/** When what stands next to the control already says it. */
+	readonly hideLabel?: boolean
 	readonly value: Value
 	readonly options: readonly {
 		readonly value: Value
@@ -12,14 +14,19 @@ interface SegmentedControlProps<Value extends string> {
 export function SegmentedControl<Value extends string>({
 	name,
 	label,
+	hideLabel = false,
 	value,
 	options,
 	onChange,
 }: SegmentedControlProps<Value>) {
 	return (
 		<fieldset>
-			<legend className="font-semibold text-[14px]">{label}</legend>
-			<div className="mt-2 inline-flex flex-wrap rounded-[10px] bg-rail-accent p-[3px]">
+			<legend
+				className={hideLabel ? 'sr-only' : 'mb-2 font-semibold text-[14px]'}
+			>
+				{label}
+			</legend>
+			<div className="inline-flex flex-wrap rounded-[10px] bg-rail-accent p-[3px]">
 				{options.map((option) => (
 					<label
 						key={option.value}

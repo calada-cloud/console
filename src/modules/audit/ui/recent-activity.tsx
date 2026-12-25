@@ -3,6 +3,7 @@ import { Loadable, type Loading } from '#/shared/ui/loadable'
 import { Section } from '#/shared/ui/section'
 import { Skeleton } from '#/shared/ui/skeleton'
 import type { AuditEntry } from '../domain/audit-entry'
+import { sentenceOf } from '../sentences'
 import { texts } from '../texts'
 
 interface RecentActivityProps {
@@ -35,7 +36,7 @@ export function RecentActivity({ entries, now }: RecentActivityProps) {
 									className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-border border-b py-2.5 text-[14px]"
 								>
 									<span className="min-w-0 flex-[1_1_320px]">
-										{sentenceOf(entry)}
+										<EntrySentence entry={entry} />
 									</span>
 									<time
 										dateTime={entry.at.toISOString()}
@@ -53,13 +54,7 @@ export function RecentActivity({ entries, now }: RecentActivityProps) {
 	)
 }
 
-function sentenceOf(entry: AuditEntry): string {
-	switch (entry.action) {
-		case 'access.grant':
-			return texts.accessGranted(entry)
-		case 'access.revoke':
-			return texts.accessRevoked(entry)
-		default:
-			return texts.serviceChanged(entry)
-	}
+function EntrySentence({ entry }: { readonly entry: AuditEntry }) {
+	const { subject, rest } = sentenceOf(entry)
+	return `${subject} ${rest}`
 }

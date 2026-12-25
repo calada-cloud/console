@@ -1,3 +1,5 @@
+import { normalizeText } from './text'
+
 declare const brand: unique symbol
 
 type Identifier<Name extends string> = string & { readonly [brand]: Name }
@@ -37,4 +39,16 @@ export const serviceName = (value: string): ServiceName =>
 
 export function parseServiceName(value: string): ServiceName | undefined {
 	return isIdentifier<'service'>(value) ? value : undefined
+}
+
+export function parseTeamId(value: string): TeamId | undefined {
+	return isIdentifier<'team'>(value) ? value : undefined
+}
+
+/** The identifier a display name gives, or nothing when the name has no usable one. */
+export function slugOf(name: string): string | undefined {
+	const slug = normalizeText(name)
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-|-$/g, '')
+	return slugPattern.test(slug) ? slug : undefined
 }

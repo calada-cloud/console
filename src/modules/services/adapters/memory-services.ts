@@ -1,6 +1,7 @@
 import type { MemoryAudit } from '#/modules/audit/adapters/memory-audit'
 import type { MemoryQuotas } from '#/modules/quotas/adapters/memory-quotas'
 import { blockingResource, withoutService } from '#/modules/quotas/domain/quota'
+import { decide, LimitExceeded } from '#/modules/quotas/domain/rules'
 import {
 	type MemorySandbox,
 	signedInName,
@@ -17,13 +18,14 @@ import {
 import { StorageShrink } from '../domain/resize'
 import type { Condition, Database, Service } from '../domain/service'
 import type { ServiceDetails } from '../domain/service-details'
+import type { ServiceKind } from '../domain/service-kind'
 import type { ServicesPort } from '../domain/services.port'
 import type { MemoryServiceStore, StoredService } from './memory-service-store'
 
 interface Options {
 	readonly sandbox: Pick<MemorySandbox, 'read' | 'respond'>
 	readonly store: MemoryServiceStore
-	readonly quotas: Pick<MemoryQuotas, 'ofProject'>
+	readonly quotas: Pick<MemoryQuotas, 'ofProject' | 'rulesOfProject'>
 	readonly audit: Pick<MemoryAudit, 'record'>
 }
 
@@ -37,19 +39,42 @@ export function createMemoryServices({
 		if (store.list(project).some((service) => service.name === name))
 			throw new NameTaken()
 	}
-	const requireQuota = (
+	const requireRule = (
 		project: ProjectId,
-		name: ServiceName,
+		kind: ServiceKind,
+		resources: Resources,
+		current: Resources,
+	) => {
+		const decision = decide(
+			quotas.rulesOfProject(project),
+			kind,
+			resources,
+			current,
+		)
+		if (decision.outcome !== 'over-maximum') return
+		audit.record(project, {
+			action: 'limit.exceeded',
+			serviceKind: kind,
+			maximum: decision.maximum,
+		})
+		throw new LimitExceeded()
+	}
+	const requireRoom = (
+		project: ProjectId,
+		{ kind, name }: Pick<Service, 'kind' | 'name'>,
 		resources: Resources,
 		current = noResources,
 	) => {
 		const quota = withoutService(quotas.ofProject(project), project, name)
 		if (blockingResource(quota, resources, current)) throw new QuotaExceeded()
+		requireRule(project, kind, resources, current)
 	}
 
 	return {
 		list: (project, signal) =>
 			sandbox.respond('services.list', () => store.list(project), signal),
+		everywhere: (signal) =>
+			sandbox.respond('services.everywhere', () => store.everywhere(), signal),
 		get: (project, name, signal) =>
 			sandbox.respond(
 				'services.get',
@@ -59,7 +84,7 @@ export function createMemoryServices({
 		create: (project, request) =>
 			sandbox.respond('services.create', () => {
 				requireFreeName(project, request.name)
-				requireQuota(project, request.name, request.resources)
+				requireRoom(project, request, request.resources)
 
 				const service = newService(request)
 				store.start(project, {
@@ -108,7 +133,7 @@ export function createMemoryServices({
 				const { service } = stored
 				if (resources.storage < service.resources.storage)
 					throw new StorageShrink()
-				requireQuota(project, name, resources, service.resources)
+				requireRoom(project, service, resources, service.resources)
 
 				store.replace(project, name, {
 					...stored,
@@ -128,7 +153,7 @@ export function createMemoryServices({
 				)
 					throw new NotFound()
 				requireFreeName(project, name)
-				requireQuota(project, name, service.resources)
+				requireRoom(project, { kind: 'db', name }, service.resources)
 
 				const copy: Database = {
 					kind: 'db',

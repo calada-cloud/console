@@ -1,5 +1,10 @@
 import { createMemoryAudit } from '#/modules/audit/adapters/memory-audit'
 import { createMemoryCatalog } from '#/modules/catalog/adapters/memory-catalog'
+import {
+	createMemoryPlatform,
+	sampleMachines,
+} from '#/modules/platform/adapters/memory-platform'
+import { capacityOf } from '#/modules/platform/domain/platform'
 import { createMemoryQuotas } from '#/modules/quotas/adapters/memory-quotas'
 import {
 	createMemorySandbox,
@@ -11,6 +16,7 @@ import {
 	createMemorySession,
 	sampleUsers,
 } from '#/modules/session/adapters/memory-session'
+import { createMemoryDirectory } from '#/modules/teams/adapters/memory-directory'
 import { createMemoryTeams } from '#/modules/teams/adapters/memory-teams'
 import type { Ports } from './ports'
 
@@ -24,15 +30,27 @@ export function createPorts(): Ports {
 }
 
 export function createMemoryPorts(sandbox: MemorySandbox): Ports {
+	const directory = createMemoryDirectory()
 	const store = createMemoryServiceStore()
-	const quotas = createMemoryQuotas({ sandbox, store })
-	const audit = createMemoryAudit({ sandbox })
+	const audit = createMemoryAudit({ sandbox, directory })
+	const quotas = createMemoryQuotas({
+		sandbox,
+		store,
+		directory,
+		audit,
+		capacity: capacityOf(sampleMachines),
+	})
 	return {
-		session: createMemorySession({ sandbox, storage: window.sessionStorage }),
+		session: createMemorySession({
+			sandbox,
+			storage: window.sessionStorage,
+			directory,
+		}),
 		catalog: createMemoryCatalog({ sandbox }),
 		services: createMemoryServices({ sandbox, store, quotas, audit }),
 		quotas,
-		teams: createMemoryTeams({ sandbox }),
+		teams: createMemoryTeams({ sandbox, directory, quotas, store, audit }),
+		platform: createMemoryPlatform({ sandbox, store }),
 		audit,
 	}
 }
