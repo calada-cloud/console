@@ -108,7 +108,7 @@ describe('console layout', () => {
 	})
 
 	it('opens the menu in a panel and closes it after navigating', async () => {
-		renderApp('/projets/boutique')
+		const { router } = renderApp('/projets/boutique')
 
 		await userEvent.click(
 			await screen.findByRole('button', { name: 'Ouvrir le menu' }),
@@ -118,6 +118,10 @@ describe('console layout', () => {
 		await userEvent.click(within(panel).getByRole('link', { name: 'Journal' }))
 
 		await heading('Journal')
+		expect(screen.queryByRole('dialog')).toBeNull()
+
+		router.history.back()
+		await heading('Boutique')
 		expect(screen.queryByRole('dialog')).toBeNull()
 	})
 })

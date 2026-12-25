@@ -38,7 +38,7 @@ export function ConsoleFrame({
 						{texts.productName}
 					</span>
 				</span>
-				<MobilePanel key={location}>{navigation}</MobilePanel>
+				<MobilePanel location={location}>{navigation}</MobilePanel>
 			</header>
 			<main
 				id="contenu"
@@ -51,18 +51,28 @@ export function ConsoleFrame({
 	)
 }
 
-function MobilePanel({ children }: { readonly children: ReactNode }) {
-	const [open, setOpen] = useState(false)
+interface MobilePanelProps {
+	readonly location: string
+	readonly children: ReactNode
+}
+
+function MobilePanel({ location, children }: MobilePanelProps) {
+	const [panel, setPanel] = useState({ open: false, location })
+	if (panel.location !== location) setPanel({ open: false, location })
+
 	return (
-		<Dialog.Root open={open} onOpenChange={setOpen}>
+		<Dialog.Root
+			open={panel.open}
+			onOpenChange={(open) => setPanel({ open, location })}
+		>
 			<Dialog.Trigger aria-label={texts.openMenu} className={iconButton}>
 				<Menu size={20} aria-hidden />
 			</Dialog.Trigger>
 			<Dialog.Portal>
-				<Dialog.Overlay className="fixed inset-0 z-10 bg-foreground/40 lg:hidden" />
+				<Dialog.Overlay className="fixed inset-0 z-10 bg-foreground/40 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in lg:hidden" />
 				<Dialog.Content
 					aria-describedby={undefined}
-					className="fixed inset-y-0 left-0 z-10 w-[288px] max-w-[85vw] overflow-y-auto bg-rail lg:hidden"
+					className="fixed inset-y-0 left-0 z-10 w-[288px] max-w-[85vw] overflow-y-auto bg-rail data-[state=closed]:animate-panel-out data-[state=open]:animate-panel-in lg:hidden"
 				>
 					<Dialog.Title className="sr-only">{texts.navigation}</Dialog.Title>
 					{children}
