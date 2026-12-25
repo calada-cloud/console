@@ -15,7 +15,7 @@
 ## Known limits
 
 - The dialog does not list the accesses that are kept. That needs a request per service.
-- Removing someone from the whole organization does take their accesses back. The contract does not describe that operation yet, so the two may have to agree.
+- Removing someone from the whole organization does take their accesses back. The difference is intended: someone who leaves the organization should no longer reach its services. The contract does not describe that operation yet, and will have to say the same.
 
 ## Also changed
 
