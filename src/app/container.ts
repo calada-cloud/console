@@ -2,6 +2,7 @@ import { createMemoryAudit } from '#/modules/audit/adapters/memory-audit'
 import { createHttpCatalog } from '#/modules/catalog/adapters/http-catalog'
 import { createMemoryCatalog } from '#/modules/catalog/adapters/memory-catalog'
 import { createMemoryOrganizations } from '#/modules/organizations/adapters/memory-organizations'
+import { createHttpPlatform } from '#/modules/platform/adapters/http-platform'
 import {
 	createMemoryPlatform,
 	sampleMachines,
@@ -39,7 +40,7 @@ export async function createPorts(): Promise<Ports> {
 
 async function createApiPorts(
 	apiUrl: string,
-): Promise<Pick<Ports, 'session' | 'catalog' | 'services'>> {
+): Promise<Pick<Ports, 'session' | 'catalog' | 'services' | 'platform'>> {
 	const issuer = import.meta.env.VITE_AUTH_ISSUER
 	if (!issuer)
 		throw new Error('VITE_AUTH_ISSUER is required when VITE_API_URL is set')
@@ -67,6 +68,7 @@ async function createApiPorts(
 		session: createHttpSession({ http, storage: window.sessionStorage }),
 		catalog: createHttpCatalog({ http }),
 		services: createHttpServices({ http }),
+		platform: createHttpPlatform({ http }),
 	}
 }
 
