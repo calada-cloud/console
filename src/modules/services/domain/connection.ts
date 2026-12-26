@@ -25,7 +25,7 @@ const postgresRoles = {
 
 /** An address only comes with an access in force: what the person can change is said first. */
 export function wayInto(
-	{ version, access, accessInForce, connection }: ServiceDetails,
+	{ version, access, accessState, connection }: ServiceDetails,
 	person: string,
 ): WayIn {
 	const grant = access.find(
@@ -34,7 +34,7 @@ export function wayInto(
 	if (Number.parseInt(version ?? '', 10) < firstVersionWithSignIn)
 		return { obstacle: 'old-version' }
 	if (!grant) return { obstacle: 'no-access' }
-	if (!accessInForce) return { obstacle: 'access-not-in-force' }
+	if (accessState !== 'confirmed') return { obstacle: 'access-not-in-force' }
 	if (!connection) return { obstacle: 'no-address' }
 	return { command: psqlCommand(connection, grant.role) }
 }

@@ -13,7 +13,12 @@ import {
 	parseResources,
 	type Resources,
 } from '#/shared/domain/resources'
-import { accessRoles, type Beneficiary, type Grant } from '../domain/access'
+import {
+	type AccessState,
+	accessRoles,
+	type Beneficiary,
+	type Grant,
+} from '../domain/access'
 import {
 	type CreateService,
 	NameTaken,
@@ -218,6 +223,14 @@ function toGrants({
 		: []
 }
 
+/** Until the platform has seen the last request, its answer is about the list before. */
+function toAccessState({ access, lastRequest }: DetailsBody): AccessState {
+	if (access.state === 'inactive') return 'inactive'
+	return access.state === 'confirmed' && lastRequest.state !== 'pending'
+		? 'confirmed'
+		: 'unconfirmed'
+}
+
 function toMeasured(usage: DetailsBody['usage']): Resources | undefined {
 	if (!usage) return undefined
 	const { cpu, memory, storage } = usage
@@ -236,7 +249,7 @@ function toDetails(body: DetailsBody): ServiceDetails {
 		service: toDatabase(body),
 		createdBy: body.createdBy?.name ?? texts.unknownAuthor,
 		access: body.access.items.flatMap(toGrants),
-		accessInForce: body.access.state === 'confirmed',
+		accessState: toAccessState(body),
 		backups: body.backups.toSorted((a, b) => a.getTime() - b.getTime()),
 		version: body.version,
 		retainDays: body.retainDays,

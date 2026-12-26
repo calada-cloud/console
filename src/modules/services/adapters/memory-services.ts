@@ -9,7 +9,7 @@ import {
 import { NotFound } from '#/shared/domain/errors'
 import type { ProjectId, ServiceName } from '#/shared/domain/identifiers'
 import { noResources, type Resources } from '#/shared/domain/resources'
-import { withGrant, withoutGrant } from '../domain/access'
+import { type AccessState, withGrant, withoutGrant } from '../domain/access'
 import {
 	type CreateService,
 	NameTaken,
@@ -112,11 +112,8 @@ export function createMemoryServices({
 			}),
 		grantAccess: (project, name, grant) =>
 			sandbox.respond('services.grantAccess', () => {
-				const stored = store.get(project, name)
-				store.replace(project, name, {
-					...stored,
-					access: withGrant(stored.access, grant),
-				})
+				const { access } = store.get(project, name)
+				store.changeAccess(project, name, withGrant(access, grant))
 				audit.recordIn(project, {
 					action: 'access.grant',
 					outcome: 'allowed',
@@ -127,11 +124,8 @@ export function createMemoryServices({
 			}),
 		revokeAccess: (project, name, beneficiary) =>
 			sandbox.respond('services.revokeAccess', () => {
-				const stored = store.get(project, name)
-				store.replace(project, name, {
-					...stored,
-					access: withoutGrant(stored.access, beneficiary),
-				})
+				const { access } = store.get(project, name)
+				store.changeAccess(project, name, withoutGrant(access, beneficiary))
 				audit.recordIn(project, {
 					action: 'access.revoke',
 					outcome: 'allowed',
@@ -250,18 +244,23 @@ function detailsOf(
 		access,
 		backups,
 		onlineAt,
+		accessConfirmedAt,
 	}: StoredService,
 ): ServiceDetails {
-	const accessInForce = version === '18' && onlineAt === undefined
+	const accessState = accessStateOf(
+		version,
+		onlineAt === undefined && accessConfirmedAt === undefined,
+	)
 	return {
 		service,
 		createdBy,
 		access,
-		accessInForce,
+		accessState,
 		backups,
 		retainDays: retainDaysOf(service.kind),
 		...(version && { version }),
-		...(accessInForce &&
+		...(service.kind === 'db' &&
+			accessState === 'confirmed' &&
 			access.length > 0 && {
 				connection: {
 					host: `${service.name}.${project}.db.exemple.fr`,
@@ -275,6 +274,14 @@ function detailsOf(
 			measured: { ...compute, storage: service.usage.storage },
 		}),
 	}
+}
+
+function accessStateOf(
+	version: string | undefined,
+	settled: boolean,
+): AccessState {
+	if (version === '17') return 'inactive'
+	return settled ? 'confirmed' : 'unconfirmed'
 }
 
 const notReadyYet: Condition = {

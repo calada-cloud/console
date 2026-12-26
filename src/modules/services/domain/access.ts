@@ -2,6 +2,9 @@ export const accessRoles = ['read', 'write', 'admin'] as const
 
 export type AccessRole = (typeof accessRoles)[number]
 
+/** What the platform says of the whole list: it works, it has no effect, or nothing yet. */
+export type AccessState = 'confirmed' | 'inactive' | 'unconfirmed'
+
 export interface Beneficiary {
 	readonly kind: 'application' | 'member'
 	readonly id: string

@@ -16,6 +16,7 @@ export interface StoredService {
 	readonly access: readonly Grant[]
 	readonly backups: readonly Date[]
 	readonly onlineAt?: number
+	readonly accessConfirmedAt?: number
 }
 
 export const ready: Condition = {

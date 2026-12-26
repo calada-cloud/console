@@ -29,7 +29,7 @@ const database: ServiceDetails = {
 	createdBy: 'Léa Martin',
 	version: '18',
 	access: [granted('read')],
-	accessInForce: true,
+	accessState: 'confirmed',
 	connection,
 	backups: [],
 	retainDays: 7,
@@ -65,7 +65,8 @@ describe('the way into a database', () => {
 		['no-access', { ...database, access: [] }],
 		['no-access', { ...withoutAddress, access: [] }],
 		['no-access', { ...database, access: [granted('read', 'application')] }],
-		['access-not-in-force', { ...database, accessInForce: false }],
+		['access-not-in-force', { ...database, accessState: 'inactive' }],
+		['access-not-in-force', { ...database, accessState: 'unconfirmed' }],
 		['no-address', withoutAddress],
 	] as const)('is closed: %s', (obstacle, details) => {
 		expect(wayInto(details, 'lea')).toEqual({ obstacle })
