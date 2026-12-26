@@ -66,14 +66,47 @@ describe('service page', () => {
 
 	it('copies the command that connects to the database', async () => {
 		const user = userEvent.setup()
-		renderApp(page)
+		renderApp(page, { accountId: 'lea.martin' })
 
 		await user.click(await screen.findByRole('button', { name: 'Copier' }))
 
 		expect(await screen.findByRole('button', { name: 'Copié' })).toBeVisible()
 		expect(await navigator.clipboard.readText()).toBe(
-			'calada connect boutique-db',
+			"psql 'host=boutique-db.boutique.db.exemple.fr port=5432 dbname=app user=write sslmode=verify-full sslrootcert=system oauth_issuer=https://identite.exemple.fr/realms/calada oauth_client_id=psql'",
 		)
+		expect(
+			screen.getByText(/Il te faut psql 18 et son paquet libpq-oauth\./),
+		).toBeVisible()
+	})
+
+	it('shows the command once the person has an access of their own', async () => {
+		renderApp(page, { accountId: 'karim.haddad' })
+		await title('boutique-db')
+		expect(screen.getByText(/il te faut un accès à ton nom/)).toBeVisible()
+		expect(screen.queryByRole('button', { name: 'Copier' })).toBeNull()
+		await expectAccessible()
+
+		const dialog = await openDialog('Donner un accès')
+		await choose(
+			await dialog.findByRole('combobox', { name: 'À qui' }),
+			'Karim Haddad',
+		)
+		await userEvent.click(dialog.getByRole('radio', { name: 'Administrer' }))
+		await userEvent.click(
+			dialog.getByRole('button', { name: "Donner l'accès" }),
+		)
+
+		expect(await screen.findByText(/^psql '.* user=app /)).toBeVisible()
+		expect(screen.queryByText(/il te faut un accès à ton nom/)).toBeNull()
+	})
+
+	it('says that an older database does not open from a workstation', async () => {
+		renderApp('/projects/boutique/services/catalogue-db')
+
+		expect(
+			await screen.findByText(/depuis ton poste : il faut PostgreSQL 18\./),
+		).toBeVisible()
+		expect(screen.queryByRole('button', { name: 'Copier' })).toBeNull()
 	})
 
 	it('gives an access to a member who has none', async () => {

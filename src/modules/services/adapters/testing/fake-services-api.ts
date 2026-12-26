@@ -33,6 +33,7 @@ export interface FakeService {
 	readonly createdAt: string
 	readonly createdBy: object | null
 	readonly endpoint: object | null
+	readonly connection: object | null
 	readonly access: {
 		readonly state: string
 		readonly items: readonly Access[]
@@ -93,6 +94,13 @@ export const exampleDatabase: FakeService = {
 	createdAt: '2026-11-03T08:20:11Z',
 	createdBy: { id: 'karim.haddad@example.org', name: 'Karim Haddad' },
 	endpoint: { host: 'boutique-db-rw.boutique.svc', port: 5432 },
+	connection: {
+		host: 'boutique-db.boutique.db.example.org',
+		port: 5432,
+		database: 'app',
+		issuer: 'https://id.example.org/realms/calada',
+		clientId: 'psql',
+	},
 	access: {
 		state: 'confirmed',
 		items: [
@@ -149,6 +157,7 @@ export function createFakeServicesApi(
 		readyCopies: 0,
 		lastRequest: { state: 'pending', reason: null },
 		access: { state: 'unconfirmed', items: [] },
+		connection: null,
 	})
 
 	const create = (project: string, body: Body) => {

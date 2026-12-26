@@ -20,7 +20,7 @@ interface ServicePageProps {
 export function ServicePage({ project, name }: ServicePageProps) {
 	const { data: details, dataUpdatedAt } = useService(project.id, name)
 	const canChange = useCanChangeServices(project)
-	const { service, measured, access, backups } = details
+	const { service, measured, backups } = details
 
 	return (
 		<Page>
@@ -36,8 +36,7 @@ export function ServicePage({ project, name }: ServicePageProps) {
 			{service.kind !== 'app' && (
 				<ServiceAccess
 					project={project}
-					service={service}
-					access={access}
+					details={details}
 					canChange={canChange}
 					now={new Date(dataUpdatedAt)}
 				/>

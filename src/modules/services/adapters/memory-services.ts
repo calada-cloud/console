@@ -86,7 +86,7 @@ export function createMemoryServices({
 		get: (project, name, signal) =>
 			sandbox.respond(
 				'services.get',
-				() => detailsOf(store.get(project, name)),
+				() => detailsOf(project, store.get(project, name)),
 				signal,
 			),
 		create: (project, request) =>
@@ -240,21 +240,37 @@ export function createMemoryServices({
 
 const retainDaysOf = (kind: ServiceKind) => (kind === 'app' ? 0 : 7)
 
-function detailsOf({
-	service,
-	createdBy,
-	compute,
-	version,
-	access,
-	backups,
-}: StoredService): ServiceDetails {
+function detailsOf(
+	project: ProjectId,
+	{
+		service,
+		createdBy,
+		compute,
+		version,
+		access,
+		backups,
+		onlineAt,
+	}: StoredService,
+): ServiceDetails {
+	const accessInForce = version === '18' && onlineAt === undefined
 	return {
 		service,
 		createdBy,
 		access,
+		accessInForce,
 		backups,
 		retainDays: retainDaysOf(service.kind),
 		...(version && { version }),
+		...(accessInForce &&
+			access.length > 0 && {
+				connection: {
+					host: `${service.name}.${project}.db.exemple.fr`,
+					port: 5432,
+					database: 'app',
+					issuer: 'https://identite.exemple.fr/realms/calada',
+					clientId: 'psql',
+				},
+			}),
 		...(compute && {
 			measured: { ...compute, storage: service.usage.storage },
 		}),
