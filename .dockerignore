@@ -1,0 +1,16 @@
+.git
+.github
+.claude
+.gitignore
+.dockerignore
+.tanstack
+.env*
+*.local
+Dockerfile
+LICENSE
+README.md
+dist
+docs
+node_modules
+tests
+deploy/*.yaml

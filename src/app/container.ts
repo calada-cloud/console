@@ -30,40 +30,28 @@ import { createMemoryTeams } from '#/modules/teams/adapters/memory-teams'
 import { createHttpClient } from '#/shared/adapters/http-client'
 import { createOidc } from '#/shared/adapters/oidc'
 import type { Ports } from './ports'
+import { developmentSettings, loadSettings, type Settings } from './settings'
 
 export async function createPorts(): Promise<Ports> {
+	const send: typeof fetch = (input, init) => window.fetch(input, init)
+	if (import.meta.env.PROD)
+		return createApiPorts(await loadSettings(send), send)
+	const settings = developmentSettings(import.meta.env)
+	if (settings) return createApiPorts(settings, send)
 	const sandbox = createMemorySandbox({
 		accounts: sampleUsers,
 		storage: window.sessionStorage,
 	})
-	const ports = createMemoryPorts(sandbox)
-	const apiUrl = import.meta.env.VITE_API_URL
-	if (apiUrl) return { ...ports, ...(await createApiPorts(apiUrl)) }
-	return import.meta.env.PROD ? ports : { ...ports, sandbox }
+	return { ...createMemoryPorts(sandbox), sandbox }
 }
 
 async function createApiPorts(
-	apiUrl: string,
-): Promise<
-	Pick<
-		Ports,
-		| 'session'
-		| 'catalog'
-		| 'services'
-		| 'quotas'
-		| 'organizations'
-		| 'teams'
-		| 'platform'
-		| 'audit'
-	>
-> {
-	const issuer = import.meta.env.VITE_AUTH_ISSUER
-	if (!issuer)
-		throw new Error('VITE_AUTH_ISSUER is required when VITE_API_URL is set')
-	const send: typeof fetch = (input, init) => window.fetch(input, init)
+	{ apiUrl, issuer, clientId }: Settings,
+	send: typeof fetch,
+): Promise<Ports> {
 	const oidc = createOidc({
 		issuer,
-		clientId: import.meta.env.VITE_AUTH_CLIENT_ID || 'calada-console',
+		clientId,
 		redirectUri: `${window.location.origin}/callback`,
 		storage: window.sessionStorage,
 		browser: {
