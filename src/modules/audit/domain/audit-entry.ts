@@ -10,7 +10,8 @@ import type { ServiceName } from '#/shared/domain/identifiers'
 
 export interface Actor {
 	readonly name: string
-	readonly kind: 'person' | 'application' | 'platform'
+	/** Missing when the source does not tell. */
+	readonly kind?: 'person' | 'application' | 'platform'
 }
 
 export interface Origin {
@@ -22,10 +23,12 @@ interface Envelope {
 	readonly id: string
 	readonly at: Date
 	readonly actor: Actor
-	readonly organization: Organization
+	/** Missing when an organization could not be created. */
+	readonly organization?: Organization
 	/** The name of the team, missing when the entry is about the organization. */
 	readonly team?: string
-	readonly origin: Origin
+	/** Missing when the source does not tell. */
+	readonly origin?: Origin
 }
 
 interface OnService {
@@ -138,6 +141,17 @@ export interface MaximumExceeded extends OnService {
 
 export type Refusal = AccessRefused | MaximumExceeded
 
+export type Outcome = 'allowed' | 'refused' | 'failed'
+
+/** What the typed entries above cannot hold, as the source says it. */
+export interface OtherEvent {
+	readonly action: 'other'
+	readonly contractAction: string
+	readonly outcome: Outcome
+	readonly errorCode?: string
+	readonly resource?: string
+}
+
 export type AuditEvent =
 	| AccessGranted
 	| AccessRevoked
@@ -153,8 +167,23 @@ export type AuditEvent =
 	| DataUsed
 	| BackedUp
 	| Refusal
+	| OtherEvent
 
-export type AuditEntry = Envelope & AuditEvent
+type AboutOrganization =
+	| OrganizationChanged
+	| OrganizationRenamed
+	| OrganizationMemberSet
+	| OrganizationMemberRemoved
+
+export type AuditEntry = Envelope &
+	(
+		| Exclude<AuditEvent, AboutOrganization>
+		| (AboutOrganization & { readonly organization: Organization })
+	)
+
+export function actionOf(event: AuditEvent): string {
+	return event.action === 'other' ? event.contractAction : event.action
+}
 
 export const severities = ['info', 'attention', 'error'] as const
 
@@ -190,14 +219,31 @@ export function categoryOf({ action }: AuditEvent): Category {
 }
 
 export function resourceOf(entry: AuditEntry): string {
+	if (entry.action === 'other') return entry.resource ?? ''
 	return 'service' in entry
 		? entry.service
-		: (entry.team ?? entry.organization.name)
+		: (entry.team ?? entry.organization?.name ?? '')
 }
 
 export interface RefusalCount {
 	readonly access: number
 	readonly limits: number
+}
+
+const accessCodes = ['forbidden']
+const limitCodes = ['quota_exceeded', 'maximum_exceeded', 'capacity_exceeded']
+
+export function refusalReasonOfCode(
+	code: string,
+): Refusal['reason'] | undefined {
+	if (accessCodes.includes(code)) return 'access'
+	return limitCodes.includes(code) ? 'maximum' : undefined
+}
+
+function refusalReasonOf(event: AuditEvent): Refusal['reason'] | undefined {
+	if (event.outcome !== 'refused') return undefined
+	if (event.action !== 'other') return event.reason
+	return event.errorCode ? refusalReasonOfCode(event.errorCode) : undefined
 }
 
 export function countRefusals(
@@ -206,10 +252,7 @@ export function countRefusals(
 ): RefusalCount {
 	const count = (reason: Refusal['reason']) =>
 		entries.filter(
-			(entry) =>
-				entry.outcome === 'refused' &&
-				entry.reason === reason &&
-				entry.at >= since,
+			(entry) => refusalReasonOf(entry) === reason && entry.at >= since,
 		).length
 	return { access: count('access'), limits: count('maximum') }
 }

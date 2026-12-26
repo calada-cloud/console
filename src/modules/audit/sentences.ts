@@ -8,6 +8,8 @@ export interface Sentence {
 
 export function sentenceOf(entry: AuditEntry): Sentence {
 	const subject = entry.actor.name
+	if (entry.action === 'other')
+		return { subject, rest: texts.otherAction(entry) }
 	if (entry.outcome === 'refused')
 		return {
 			subject,
@@ -84,6 +86,7 @@ export function sentenceOf(entry: AuditEntry): Sentence {
 /** What happened, next to columns that already say who and to what. */
 export function summaryOf(entry: AuditEntry): string {
 	const { summaries } = texts.journal
+	if (entry.action === 'other') return summaries.other(entry)
 	if (entry.outcome === 'refused')
 		return entry.reason === 'access'
 			? summaries.accessRefused(entry.role)

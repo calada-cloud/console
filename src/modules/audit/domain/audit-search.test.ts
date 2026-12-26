@@ -213,3 +213,29 @@ describe('summary', () => {
 		])
 	})
 })
+
+describe('searching an entry without origin nor organization', () => {
+	const bare = searchable({
+		id: 'evt_bare',
+		at: now,
+		actor: { name: 'Ada' },
+		action: 'other',
+		contractAction: 'service.update',
+		outcome: 'allowed',
+		resource: 'web-db',
+	})
+
+	it('finds it by its contract action', () => {
+		expect(
+			search([bare], parseQuery('action:service.update ada'), range),
+		).toHaveLength(1)
+	})
+
+	it('offers no organization for it', () => {
+		const { facets } = summarize([bare], parseQuery(''), range)
+
+		expect(
+			facets.find(({ field }) => field === 'organization')?.values,
+		).toEqual([])
+	})
+})

@@ -1,6 +1,6 @@
 import type { OrganizationId, ProjectId } from '#/shared/domain/identifiers'
 import type { AuditEntry, RefusalCount } from './audit-entry'
-import type { AuditQuery } from './audit-query'
+import type { AuditQuery, QueryField } from './audit-query'
 import type { AuditSummary } from './audit-search'
 import type { Period } from './period'
 
@@ -34,6 +34,8 @@ export interface AuditFollower {
 }
 
 export interface AuditPort {
+	/** The fields of a query it can filter on. A filter on another one keeps nothing. */
+	readonly filterable: readonly QueryField[]
 	/** The last changes of a project, newest first. */
 	recent(
 		project: ProjectId,

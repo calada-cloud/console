@@ -52,3 +52,44 @@ describe('sentences about members', () => {
 		expect(summaryOf(entry)).toBe(summary)
 	})
 })
+
+describe('sentences about what the console does not know', () => {
+	it.each<[AuditEvent, string, string]>([
+		[
+			{
+				action: 'other',
+				contractAction: 'service.update',
+				outcome: 'allowed',
+				resource: 'web-db',
+			},
+			"a fait l'action service.update sur web-db",
+			'Action service.update',
+		],
+		[
+			{
+				action: 'other',
+				contractAction: 'service.create',
+				outcome: 'refused',
+				errorCode: 'quota_exceeded',
+				resource: 'web-db',
+			},
+			"s'est vu refuser l'action service.create sur web-db (quota_exceeded)",
+			'Action service.create refusée, quota_exceeded',
+		],
+		[
+			{
+				action: 'other',
+				contractAction: 'organization.create',
+				outcome: 'failed',
+				errorCode: 'unavailable',
+			},
+			"n'a pas pu faire l'action organization.create (unavailable)",
+			'Action organization.create échouée, unavailable',
+		],
+	])('tells the action and the resource (%#)', (event, rest, summary) => {
+		const entry = entryOf(event)
+
+		expect(sentenceOf(entry)).toEqual({ subject: 'Ada', rest })
+		expect(summaryOf(entry)).toBe(summary)
+	})
+})

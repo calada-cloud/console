@@ -7,7 +7,12 @@ import { useWindowVirtualizer } from '@tanstack/react-virtual'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { formatPreciseTime } from '#/shared/domain/moment'
-import { type AuditEntry, resourceOf, severityOf } from '../domain/audit-entry'
+import {
+	type AuditEntry,
+	actionOf,
+	resourceOf,
+	severityOf,
+} from '../domain/audit-entry'
 import type { AuditQuery, QueryFilter } from '../domain/audit-query'
 import { summaryOf } from '../sentences'
 import { texts } from '../texts'
@@ -42,7 +47,8 @@ const columns = helper.columns([
 		cell: ({ getValue }) => <span className="font-medium">{getValue()}</span>,
 	}),
 	helper.accessor(summaryOf, { id: 'summary', header: names.summary }),
-	helper.accessor('action', {
+	helper.accessor(actionOf, {
+		id: 'action',
 		header: names.action,
 		cell: ({ getValue }) => (
 			<span className="font-mono text-[12px] text-soft">{getValue()}</span>

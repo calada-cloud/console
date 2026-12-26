@@ -22,9 +22,11 @@ const { detail, filters: filterTexts } = texts.journal
 export function EntryDetail({ entry, query, onFilter }: EntryDetailProps) {
 	const json = writeRecord(entry)
 	const { state, copy } = useCopy(json)
+	const { organization, origin } = entry
+	const resource = resourceOf(entry)
 	const filters: readonly QueryFilter[] = [
 		{ field: 'actor', value: entry.actor.name },
-		{ field: 'resource', value: resourceOf(entry) },
+		...(resource ? [{ field: 'resource', value: resource } as const] : []),
 	]
 	const fields = [
 		[texts.journal.columns.summary, summaryOf(entry)],
@@ -33,10 +35,12 @@ export function EntryDetail({ entry, query, onFilter }: EntryDetailProps) {
 			detail.category,
 			filterTexts.value('category', categoryWords[categoryOf(entry)]),
 		],
-		[detail.organization, entry.organization.name],
+		...(organization
+			? [[detail.organization, organization.name] as const]
+			: []),
 		...(entry.team ? [[detail.team, entry.team] as const] : []),
 		[detail.actor, detail.actorKind(entry.actor)],
-		[detail.origin, detail.from(entry.origin)],
+		...(origin ? [[detail.origin, detail.from(origin)] as const] : []),
 		[detail.id, entry.id],
 	] as const
 	const action = button({ intent: 'outline', size: 'small' })

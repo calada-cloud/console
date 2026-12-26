@@ -17,6 +17,7 @@ import {
 	categoryOf,
 	countRefusals,
 } from '../domain/audit-entry'
+import { queryFields } from '../domain/audit-query'
 import {
 	type SearchableEntry,
 	search,
@@ -70,7 +71,7 @@ export function createMemoryAudit({
 		journal
 			.map(({ searched }) => searched)
 			.filter(
-				({ entry }) => !organization || entry.organization.id === organization,
+				({ entry }) => !organization || entry.organization?.id === organization,
 			)
 	const matching = ({ period, ...scope }: AuditFilter) =>
 		search(within(scope), scope.query, rangeOf(period, new Date()))
@@ -98,7 +99,7 @@ export function createMemoryAudit({
 		{ onEntry }: AuditFollower,
 	) => {
 		const listener = (entry: AuditEntry) => {
-			if (organization && entry.organization.id !== organization) return
+			if (organization && entry.organization?.id !== organization) return
 			for (const kept of search(
 				[searchable(entry)],
 				query,
@@ -117,6 +118,7 @@ export function createMemoryAudit({
 	}
 
 	return {
+		filterable: queryFields,
 		recent: (project, signal) =>
 			sandbox.respond(
 				'audit.recent',
