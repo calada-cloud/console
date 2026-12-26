@@ -39,9 +39,10 @@ describe('someone who only reads', () => {
 		).toEqual(['Qui', 'Droit', 'Dernier accès'])
 		expect(
 			main()
-				.getAllByRole('button')
+				.queryAllByRole('button')
 				.map((button) => button.textContent),
-		).toEqual(['Copier'])
+		).toEqual([])
+		expect(main().getByText(/il te faut un accès à ton nom/)).toBeVisible()
 		await expectAccessible()
 	})
 

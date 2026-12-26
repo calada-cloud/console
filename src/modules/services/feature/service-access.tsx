@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import type { Project } from '#/modules/session/domain/session'
+import { useSession } from '#/modules/session/hooks/use-session'
 import { Section } from '#/shared/ui/section'
-import type { Grant } from '../domain/access'
-import type { Service } from '../domain/service'
+import { wayInto } from '../domain/connection'
+import type { ServiceDetails } from '../domain/service-details'
 import { texts } from '../texts'
 import { AccessTable } from '../ui/access-table'
 import { ConnectCommand } from '../ui/connect-command'
@@ -11,26 +12,29 @@ import { RevokeAccess } from './revoke-access'
 
 interface ServiceAccessProps {
 	readonly project: Project
-	readonly service: Service
-	readonly access: readonly Grant[]
+	readonly details: ServiceDetails
 	readonly canChange: boolean
 	readonly now: Date
 }
 
 export function ServiceAccess({
 	project,
-	service: { kind, name },
-	access,
+	details,
 	canChange,
 	now,
 }: ServiceAccessProps) {
+	const { user } = useSession()
+	const {
+		service: { kind, name },
+		access,
+	} = details
 	const giveAccess = useRef<HTMLButtonElement>(null)
 	const [done, setDone] = useState('')
 
 	return (
 		<Section title={texts.access.title} hint={texts.access.hint}>
 			<div className="flex flex-col items-stretch gap-5">
-				{kind === 'db' && <ConnectCommand service={name} />}
+				{kind === 'db' && <ConnectCommand way={wayInto(details, user.id)} />}
 				<AccessTable
 					access={access}
 					now={now}

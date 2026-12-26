@@ -77,7 +77,17 @@ const databaseSchema = v.object(databaseEntries)
 const detailsSchema = v.object({
 	...databaseEntries,
 	createdBy: v.nullable(v.object({ name: v.string() })),
+	connection: v.nullable(
+		v.object({
+			host: v.string(),
+			port: v.number(),
+			database: v.string(),
+			issuer: v.string(),
+			clientId: v.string(),
+		}),
+	),
 	access: v.object({
+		state: v.string(),
 		items: v.array(
 			v.object({
 				kind: v.string(),
@@ -226,10 +236,12 @@ function toDetails(body: DetailsBody): ServiceDetails {
 		service: toDatabase(body),
 		createdBy: body.createdBy?.name ?? texts.unknownAuthor,
 		access: body.access.items.flatMap(toGrants),
+		accessInForce: body.access.state === 'confirmed',
 		backups: body.backups.toSorted((a, b) => a.getTime() - b.getTime()),
 		version: body.version,
 		retainDays: body.retainDays,
 		...(measured && { measured }),
+		...(body.connection && { connection: body.connection }),
 	}
 }
 

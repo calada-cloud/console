@@ -149,6 +149,34 @@ describe('http services', () => {
 		])
 	})
 
+	it('gives what a person needs to connect', async () => {
+		const details = await servicesWith({}).get(boutique, database)
+
+		expect(details).toMatchObject({
+			accessInForce: true,
+			connection: {
+				host: 'boutique-db.boutique.db.example.org',
+				port: 5432,
+				database: 'app',
+				issuer: 'https://id.example.org/realms/calada',
+				clientId: 'psql',
+			},
+		})
+	})
+
+	it.each(['inactive', 'unconfirmed', 'something-new'])(
+		'does not count on an access that is %s',
+		async (state) => {
+			const details = await servicesWith({
+				access: { state, items: [] },
+				connection: null,
+			}).get(boutique, database)
+
+			expect(details.accessInForce).toBe(false)
+			expect(details).not.toHaveProperty('connection')
+		},
+	)
+
 	it('gives what was measured', async () => {
 		const { measured } = await servicesWith({}).get(boutique, database)
 

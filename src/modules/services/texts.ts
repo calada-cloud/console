@@ -1,6 +1,7 @@
 import type { ResourceKind } from '#/shared/domain/resources'
 import { ofName } from '#/shared/domain/text'
 import type { AccessRole, Beneficiary } from './domain/access'
+import type { Obstacle } from './domain/connection'
 import type { NameTaken } from './domain/create-service'
 import type { ServiceKind } from './domain/service-kind'
 
@@ -107,10 +108,6 @@ export const texts = {
 	access: {
 		title: 'Accès',
 		hint: 'Chacun avec son identité, sans mot de passe partagé.',
-		connect: 'Te connecter depuis ton poste',
-		copy: 'Copier',
-		copied: 'Copié',
-		copyFailed: 'Copie impossible',
 		beneficiary: 'Qui',
 		role: 'Droit',
 		lastUsed: 'Dernier accès',
@@ -126,6 +123,24 @@ export const texts = {
 			write: 'Lire et écrire',
 			admin: 'Administrer',
 		} satisfies Record<AccessRole, string>,
+	},
+	connect: {
+		title: 'Te connecter depuis ton poste',
+		copy: 'Copier',
+		copied: 'Copié',
+		copyFailed: 'Copie impossible',
+		requirements:
+			'Il te faut psql 18 et son paquet libpq-oauth. psql te donne une adresse et un code, à valider dans ton navigateur.',
+		obstacles: {
+			'old-version':
+				'Tu ne peux pas ouvrir cette base depuis ton poste : il faut PostgreSQL 18.',
+			'no-access':
+				'Pour ouvrir cette base depuis ton poste, il te faut un accès à ton nom.',
+			'access-not-in-force':
+				"Tu ne peux pas encore ouvrir cette base depuis ton poste : la plateforme n'a pas confirmé ton accès.",
+			'no-address':
+				"Tu ne peux pas ouvrir cette base depuis ton poste : la plateforme ne donne pas d'adresse pour s'y connecter.",
+		} satisfies Record<Obstacle, string>,
 	},
 	grant: {
 		open: 'Donner un accès',
