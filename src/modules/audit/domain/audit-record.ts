@@ -4,6 +4,8 @@ import { formatQuantity } from '#/shared/domain/resources'
 import {
 	type Actor,
 	type AuditEntry,
+	actionOf,
+	type Origin,
 	resourceOf,
 	severityOf,
 } from './audit-entry'
@@ -13,7 +15,7 @@ const actorKinds = {
 	person: 'personne',
 	application: 'application',
 	platform: 'systeme',
-} as const satisfies Record<Actor['kind'], string>
+} as const satisfies Record<NonNullable<Actor['kind']>, string>
 
 const outcomes = {
 	allowed: 'autorise',
@@ -26,7 +28,7 @@ const origins = {
 	command: 'cli',
 	application: 'application',
 	platform: 'interne',
-} as const satisfies Record<AuditEntry['origin']['via'], string>
+} as const satisfies Record<Origin['via'], string>
 
 const roles = {
 	read: 'lecture',
@@ -48,17 +50,24 @@ const teamRoles = {
 /** An entry as it leaves the console, with the words of the query. */
 export function recordOf(entry: AuditEntry) {
 	const details = detailsOf(entry)
+	const resource = resourceOf(entry)
+	const { actor, organization, origin } = entry
 	return {
 		id: entry.id,
 		date: entry.at.toISOString(),
 		gravite: severityWords[severityOf(entry)],
-		acteur: { nom: entry.actor.name, type: actorKinds[entry.actor.kind] },
-		action: entry.action,
-		ressource: resourceOf(entry),
-		organisation: entry.organization.name,
+		acteur: {
+			nom: actor.name,
+			...(actor.kind && { type: actorKinds[actor.kind] }),
+		},
+		action: actionOf(entry),
+		...(resource && { ressource: resource }),
+		...(organization && { organisation: organization.name }),
 		...(entry.team && { equipe: entry.team }),
 		resultat: outcomes[entry.outcome],
-		origine: { ip: entry.origin.address, via: origins[entry.origin.via] },
+		...(origin && {
+			origine: { ip: origin.address, via: origins[origin.via] },
+		}),
 		...(details && { details }),
 	}
 }
@@ -68,6 +77,8 @@ export function writeRecord(entry: AuditEntry): string {
 }
 
 function detailsOf(entry: AuditEntry) {
+	if (entry.action === 'other')
+		return entry.errorCode ? { erreur: entry.errorCode } : undefined
 	if (entry.outcome === 'refused')
 		return entry.reason === 'access'
 			? { motif: 'acces_manquant', droit_requis: roles[entry.role] }

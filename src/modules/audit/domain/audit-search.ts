@@ -1,5 +1,6 @@
 import {
 	type AuditEntry,
+	actionOf,
 	categories,
 	categoryOf,
 	resourceOf,
@@ -31,11 +32,11 @@ export function searchable(entry: AuditEntry): SearchableEntry {
 	const values: Values = {
 		severity: severityWords[severityOf(entry)],
 		category: categoryWords[categoryOf(entry)],
-		organization: entry.organization.name,
+		organization: entry.organization?.name ?? '',
 		team: entry.team ?? '',
 		actor: entry.actor.name,
 		resource: resourceOf(entry),
-		action: entry.action,
+		action: actionOf(entry),
 	}
 	const { severity, category, organization, team, actor, resource, action } =
 		values
@@ -58,7 +59,7 @@ export function searchable(entry: AuditEntry): SearchableEntry {
 				resource,
 				team,
 				organization,
-				entry.origin.address,
+				entry.origin?.address,
 				entry.id,
 			].join(' '),
 		),
@@ -198,10 +199,10 @@ export function summarize(
 	}
 }
 
-type Tally = Map<string, { readonly value: string; count: number }>
+export type Tally = Map<string, { readonly value: string; count: number }>
 
 /** Severities and categories are always offered, in the same order. */
-function startingTally(field: FacetField): Tally {
+export function startingTally(field: FacetField): Tally {
 	const fixed =
 		field === 'severity'
 			? severities.map((severity) => severityWords[severity])
@@ -211,7 +212,7 @@ function startingTally(field: FacetField): Tally {
 	return new Map(fixed.map((value) => [comparable(value), { value, count: 0 }]))
 }
 
-function facetValues(
+export function facetValues(
 	field: FacetField,
 	tally: Tally,
 	{ filters }: AuditQuery,

@@ -9,12 +9,13 @@ import { formatQuantity } from '#/shared/domain/resources'
 import { ofName } from '#/shared/domain/text'
 import type {
 	Actor,
-	AuditEntry,
 	BackedUp,
 	DataUsed,
 	MaximumExceeded,
 	OrganizationChanged,
 	Origin,
+	OtherEvent,
+	Outcome,
 	ServiceChanged,
 	Severity,
 	TeamChanged,
@@ -91,6 +92,18 @@ const right = {
 
 const refusedAsk = (action: MaximumExceeded['action']) =>
 	action.endsWith('.create') ? 'Création refusée' : 'Changement refusé'
+
+const otherActions = {
+	allowed: "a fait l'action",
+	refused: "s'est vu refuser l'action",
+	failed: "n'a pas pu faire l'action",
+} as const satisfies Record<Outcome, string>
+
+const otherSummaries = {
+	allowed: (action: string) => `Action ${action}`,
+	refused: (action: string) => `Action ${action} refusée`,
+	failed: (action: string) => `Action ${action} échouée`,
+} as const satisfies Record<Outcome, (action: string) => string>
 
 const severityNames = {
 	info: 'Info',
@@ -201,9 +214,11 @@ const journal = {
 			allowed: 'Autorisé',
 			refused: 'Refusé',
 			failed: 'Échec',
-		} satisfies Record<AuditEntry['outcome'], string>,
+		} satisfies Record<Outcome, string>,
 		actorKind: ({ name, kind }: Actor) =>
-			`${name}, ${{ person: 'personne', application: 'application', platform: 'système' }[kind]}`,
+			kind
+				? `${name}, ${{ person: 'personne', application: 'application', platform: 'système' }[kind]}`
+				: name,
 		from: ({ address, via }: Origin) =>
 			`${address}, via ${{ console: 'console', command: 'commande calada', application: 'application', platform: 'plateforme' }[via]}`,
 	},
@@ -249,6 +264,8 @@ const journal = {
 			{ resource, amount }: Maximum,
 		) => `${refusedAsk(action)}, ${formatQuantity(resource, amount)} maximum`,
 		deployFailed: 'Mise en ligne échouée',
+		other: ({ contractAction, outcome, errorCode }: OtherEvent) =>
+			`${otherSummaries[outcome](contractAction)}${errorCode ? `, ${errorCode}` : ''}`,
 		memberAdded: (member: string) => `Arrivée ${ofName(member)}`,
 		memberLeft: (member: string) => `Départ ${ofName(member)}`,
 		teamRole: (role: MemberRole, member: string) =>
@@ -272,6 +289,15 @@ export const texts = {
 	accessGranted: (role: AccessRole, service: ServiceName) =>
 		`a obtenu ${granted[role]} ${service}`,
 	accessRevoked: (service: ServiceName) => `n'a plus accès à ${service}`,
+	otherAction: ({ contractAction, outcome, errorCode, resource }: OtherEvent) =>
+		[
+			otherActions[outcome],
+			contractAction,
+			resource && `sur ${resource}`,
+			errorCode && `(${errorCode})`,
+		]
+			.filter(Boolean)
+			.join(' '),
 	accessRefused: (role: AccessRole, service: ServiceName) =>
 		`s'est vu refuser ${refused[role]} ${service}`,
 	maximumExceeded: (kind: ServiceKind, { resource, amount }: Maximum) =>

@@ -1,3 +1,4 @@
+import { createHttpAudit } from '#/modules/audit/adapters/http-audit'
 import { createMemoryAudit } from '#/modules/audit/adapters/memory-audit'
 import { createHttpCatalog } from '#/modules/catalog/adapters/http-catalog'
 import { createMemoryCatalog } from '#/modules/catalog/adapters/memory-catalog'
@@ -40,7 +41,9 @@ export async function createPorts(): Promise<Ports> {
 
 async function createApiPorts(
 	apiUrl: string,
-): Promise<Pick<Ports, 'session' | 'catalog' | 'services' | 'platform'>> {
+): Promise<
+	Pick<Ports, 'session' | 'catalog' | 'services' | 'platform' | 'audit'>
+> {
 	const issuer = import.meta.env.VITE_AUTH_ISSUER
 	if (!issuer)
 		throw new Error('VITE_AUTH_ISSUER is required when VITE_API_URL is set')
@@ -69,6 +72,7 @@ async function createApiPorts(
 		catalog: createHttpCatalog({ http }),
 		services: createHttpServices({ http }),
 		platform: createHttpPlatform({ http }),
+		audit: createHttpAudit({ http }),
 	}
 }
 

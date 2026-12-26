@@ -8,6 +8,7 @@ import {
 	severityOf,
 } from '../domain/audit-entry'
 import { parseQuery } from '../domain/audit-query'
+import { facetFields } from '../domain/audit-search'
 import type { Period } from '../domain/period'
 
 const newestFirst = (entries: readonly AuditEntry[]) =>
@@ -100,7 +101,13 @@ export function describeAuditPort(
 		it('keeps to one organization, live as well', async () => {
 			const { port, act } = createFixture()
 			const every = await port.every(filterOf(''))
-			const ids = [...new Set(every.map(({ organization }) => organization.id))]
+			const ids = [
+				...new Set(
+					every.flatMap(({ organization }) =>
+						organization ? [organization.id] : [],
+					),
+				),
+			]
 			const [acting, other] = ids
 			if (!acting || !other) throw new Error('Two organizations are needed')
 			const filter = { ...filterOf(''), organization: other }
@@ -108,7 +115,7 @@ export function describeAuditPort(
 			const kept = await port.every(filter)
 			expect(kept.length).toBeGreaterThan(0)
 			expect(kept).toEqual(
-				every.filter(({ organization }) => organization.id === other),
+				every.filter(({ organization }) => organization?.id === other),
 			)
 			expect((await port.summary(filter)).total).toBe(kept.length)
 			expect((await port.page(filter, {})).entries[0]).toEqual(kept[0])
@@ -119,7 +126,7 @@ export function describeAuditPort(
 					{ query: parseQuery(''), organization },
 					{
 						onEntry: (entry) => {
-							expect(entry.organization.id).toBe(organization)
+							expect(entry.organization?.id).toBe(organization)
 							told.add(organization)
 						},
 						onLost: vi.fn(),
@@ -143,7 +150,7 @@ export function describeAuditPort(
 				{ query: parseQuery('') },
 				{ onEntry: all, onLost },
 			)
-			port.follow(
+			const stopErrors = port.follow(
 				{ query: parseQuery('gravite:erreur') },
 				{ onEntry: errors, onLost },
 			)
@@ -158,6 +165,17 @@ export function describeAuditPort(
 			expect(all).not.toHaveBeenCalled()
 			expect(errors).not.toHaveBeenCalled()
 			expect(onLost).not.toHaveBeenCalled()
+			stopErrors()
+		})
+
+		it('offers a facet only for what it can filter on', async () => {
+			const { port } = createFixture()
+
+			const { facets } = await port.summary(filterOf(''))
+
+			expect(facets.map(({ field }) => field)).toEqual(
+				facetFields.filter((field) => port.filterable.includes(field)),
+			)
 		})
 	})
 }

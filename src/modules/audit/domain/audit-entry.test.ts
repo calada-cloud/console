@@ -206,3 +206,54 @@ describe('audit record', () => {
 		expect(entries.slice(0, 1).map(recordOf)[0]).not.toHaveProperty('details')
 	})
 })
+
+describe('an entry with only what the API says', () => {
+	const bare = {
+		id: '20',
+		at: at(18),
+		actor: { name: 'Ada' },
+		action: 'other',
+		contractAction: 'service.update',
+		outcome: 'refused',
+		errorCode: 'quota_exceeded',
+		resource: 'web-db',
+	} as const
+	const nothing = {
+		id: '21',
+		at: at(18),
+		actor: { name: 'Ada' },
+		action: 'other',
+		contractAction: 'organization.create',
+		outcome: 'failed',
+	} as const
+
+	it('has a severity, a category and a resource', () => {
+		expect([bare, nothing].map(severityOf)).toEqual(['attention', 'error'])
+		expect(categoryOf(bare)).toBe('administration')
+		expect([bare, nothing].map(resourceOf)).toEqual(['web-db', ''])
+	})
+
+	it('counts its refusal from its code', () => {
+		expect(
+			countRefusals(
+				[bare, { ...bare, errorCode: 'forbidden' }, nothing],
+				at(0),
+			),
+		).toEqual({ access: 1, limits: 1 })
+	})
+
+	it('is written without what it does not have', () => {
+		expect(recordOf(bare)).toEqual({
+			id: '20',
+			date: '2027-01-12T18:00:00.000Z',
+			gravite: 'attention',
+			acteur: { nom: 'Ada' },
+			action: 'service.update',
+			ressource: 'web-db',
+			resultat: 'refuse',
+			details: { erreur: 'quota_exceeded' },
+		})
+		expect(recordOf(nothing)).not.toHaveProperty('ressource')
+		expect(recordOf(nothing)).not.toHaveProperty('details')
+	})
+})

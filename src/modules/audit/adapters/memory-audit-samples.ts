@@ -20,15 +20,20 @@ interface Scope {
 	readonly organization: Organization
 }
 
+type SampleActor = Required<Actor>
+
 interface Sample {
-	readonly actor: Actor
+	readonly actor: SampleActor
 	readonly scope: Scope
 	readonly event: AuditEvent
 }
 
-const person = (name: string): Actor => ({ name, kind: 'person' })
-const application = (name: string): Actor => ({ name, kind: 'application' })
-const platform: Actor = { name: 'Plateforme', kind: 'platform' }
+const person = (name: string): SampleActor => ({ name, kind: 'person' })
+const application = (name: string): SampleActor => ({
+	name,
+	kind: 'application',
+})
+const platform: SampleActor = { name: 'Plateforme', kind: 'platform' }
 
 const exemple: Organization = {
 	id: organizationId('exemple'),
@@ -222,7 +227,7 @@ const refusedTraffic: readonly Sample[] = [
 ]
 
 function usage(
-	actor: Actor,
+	actor: SampleActor,
 	scope: Scope,
 	action: 'db.connect' | 'storage.read' | 'storage.write',
 	service: string,
