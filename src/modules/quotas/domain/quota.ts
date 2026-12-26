@@ -212,8 +212,21 @@ export function steppedLimit(
 
 export type LimitProblem = 'below-usage' | 'beyond-free'
 
+export type LimitRefusal =
+	| { readonly problem: 'below-usage'; readonly used: Resources }
+	| {
+			readonly problem: 'beyond-free'
+			readonly available: Resources
+			readonly requested: Resources
+			readonly missing: Resources
+	  }
+
 export class LimitRefused extends Error {
 	readonly kind = 'limit-refused'
+
+	constructor(readonly refusal?: LimitRefusal) {
+		super()
+	}
 }
 
 /** `free` can be added to the limit. Keeping the current limit is always allowed. */

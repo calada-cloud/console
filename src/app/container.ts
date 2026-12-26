@@ -9,6 +9,7 @@ import {
 	sampleMachines,
 } from '#/modules/platform/adapters/memory-platform'
 import { capacityOf } from '#/modules/platform/domain/platform'
+import { createHttpQuotas } from '#/modules/quotas/adapters/http-quotas'
 import { createMemoryQuotas } from '#/modules/quotas/adapters/memory-quotas'
 import {
 	createMemorySandbox,
@@ -22,6 +23,7 @@ import {
 	createMemorySession,
 	sampleUsers,
 } from '#/modules/session/adapters/memory-session'
+import { createHttpTeams } from '#/modules/teams/adapters/http-teams'
 import { createMemoryDirectory } from '#/modules/teams/adapters/memory-directory'
 import { createMemoryTeams } from '#/modules/teams/adapters/memory-teams'
 import { createHttpClient } from '#/shared/adapters/http-client'
@@ -42,7 +44,16 @@ export async function createPorts(): Promise<Ports> {
 async function createApiPorts(
 	apiUrl: string,
 ): Promise<
-	Pick<Ports, 'session' | 'catalog' | 'services' | 'platform' | 'audit'>
+	Pick<
+		Ports,
+		| 'session'
+		| 'catalog'
+		| 'services'
+		| 'quotas'
+		| 'teams'
+		| 'platform'
+		| 'audit'
+	>
 > {
 	const issuer = import.meta.env.VITE_AUTH_ISSUER
 	if (!issuer)
@@ -71,6 +82,8 @@ async function createApiPorts(
 		session: createHttpSession({ http, storage: window.sessionStorage }),
 		catalog: createHttpCatalog({ http }),
 		services: createHttpServices({ http }),
+		quotas: createHttpQuotas({ http }),
+		teams: createHttpTeams({ http }),
 		platform: createHttpPlatform({ http }),
 		audit: createHttpAudit({ http }),
 	}
