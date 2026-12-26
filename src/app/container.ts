@@ -2,6 +2,7 @@ import { createHttpAudit } from '#/modules/audit/adapters/http-audit'
 import { createMemoryAudit } from '#/modules/audit/adapters/memory-audit'
 import { createHttpCatalog } from '#/modules/catalog/adapters/http-catalog'
 import { createMemoryCatalog } from '#/modules/catalog/adapters/memory-catalog'
+import { createHttpOrganizations } from '#/modules/organizations/adapters/http-organizations'
 import { createMemoryOrganizations } from '#/modules/organizations/adapters/memory-organizations'
 import { createHttpPlatform } from '#/modules/platform/adapters/http-platform'
 import {
@@ -50,6 +51,7 @@ async function createApiPorts(
 		| 'catalog'
 		| 'services'
 		| 'quotas'
+		| 'organizations'
 		| 'teams'
 		| 'platform'
 		| 'audit'
@@ -83,6 +85,7 @@ async function createApiPorts(
 		catalog: createHttpCatalog({ http }),
 		services: createHttpServices({ http }),
 		quotas: createHttpQuotas({ http }),
+		organizations: createHttpOrganizations({ http }),
 		teams: createHttpTeams({ http }),
 		platform: createHttpPlatform({ http }),
 		audit: createHttpAudit({ http }),

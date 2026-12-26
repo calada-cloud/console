@@ -2,7 +2,7 @@
 
 La console web de [Calada](https://github.com/calada-cloud), le cloud interne open source.
 
-> Statut : l'accueil du projet, les services, le catalogue, la vue d'ensemble de l'infra, les organisations, les équipes, les quotas et le journal fonctionnent. Quand l'API est configurée, la connexion passe par FerrisKey ; les autres données restent en mémoire.
+> Statut : l'accueil du projet, les services, le catalogue, la vue d'ensemble de l'infra, les organisations, les équipes, les quotas et le journal fonctionnent. Quand l'API est configurée, la connexion passe par FerrisKey et tous les écrans lisent l'API.
 
 ## Lancer
 
