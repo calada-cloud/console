@@ -31,6 +31,8 @@ export interface Allowance {
 
 export interface Quota extends Allowance {
 	readonly consumers: readonly Consumer[]
+	/** How many services the person cannot list, when only their number is known. */
+	readonly hiddenServices?: number
 }
 
 export interface TeamQuota {
@@ -89,8 +91,8 @@ export function blockingResource(
 	return resourceKinds.find((kind) => missing(quota, added, kind, current) > 0)
 }
 
-export function serviceCount({ consumers }: Quota): number {
-	return consumers.filter(({ deleted }) => !deleted).length
+export function serviceCount({ consumers, hiddenServices = 0 }: Quota): number {
+	return consumers.filter(({ deleted }) => !deleted).length + hiddenServices
 }
 
 export function deletedCount({ consumers }: Quota): number {

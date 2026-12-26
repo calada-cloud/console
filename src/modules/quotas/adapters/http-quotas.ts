@@ -4,7 +4,7 @@ import {
 	serviceKinds,
 } from '#/modules/services/domain/service-kind'
 import { ApiFailure, type HttpClient } from '#/shared/adapters/http-client'
-import { Unavailable } from '#/shared/domain/errors'
+import { NotFound, Unavailable } from '#/shared/domain/errors'
 import {
 	organizationId,
 	projectId,
@@ -240,9 +240,21 @@ export function createHttpQuotas({ http }: { http: HttpClient }): QuotasPort {
 				organization: organizationId(found.organization.id),
 				limit: found.limit,
 				teams: await Promise.all(
-					found.teams.map(async ({ team }) => {
+					found.teams.map(async ({ team, limit, used, services }) => {
 						const id = teamId(team.id)
-						return { team: id, quota: await quota(id, signal) }
+						const counted = {
+							limit,
+							used,
+							consumers: [],
+							hiddenServices: services,
+						}
+						return {
+							team: id,
+							quota: await quota(id, signal).catch((error: unknown) => {
+								if (error instanceof NotFound) return counted
+								throw error
+							}),
+						}
 					}),
 				),
 			}

@@ -7,6 +7,7 @@ import {
 import { Forbidden, NotFound, Unavailable } from '#/shared/domain/errors'
 import { organizationId, teamId } from '#/shared/domain/identifiers'
 import { parseResources } from '#/shared/domain/resources'
+import { serviceCount } from '../domain/quota'
 import { createHttpQuotas } from './http-quotas'
 import { describeQuotasPort } from './quotas-port.contract'
 import {
@@ -100,7 +101,7 @@ describe('http quotas', () => {
 		})
 	})
 
-	it('does not leave out a team it cannot read', async () => {
+	it('counts the services of a team it cannot read', async () => {
 		const fake = createFakeQuotasApi()
 		const port = quotasOn(async (input, init) =>
 			String(input).endsWith('/teams/donnees/quota')
@@ -111,7 +112,19 @@ describe('http quotas', () => {
 				: fake(input, init),
 		)
 
-		await expect(port.ofOrganization(organization)).rejects.toThrow(NotFound)
+		const { teams } = await port.ofOrganization(organization)
+
+		expect(teams[0]).toEqual({
+			team: 'donnees',
+			quota: {
+				limit: parseResources({ cpu: '48', memory: '96Gi', storage: '6000Gi' }),
+				used: parseResources({ cpu: '20', memory: '48Gi', storage: '2100Gi' }),
+				consumers: [],
+				hiddenServices: 4,
+			},
+		})
+		expect(teams.map(({ quota }) => serviceCount(quota))[0]).toBe(4)
+		expect(teams[1]?.quota.hiddenServices).toBeUndefined()
 	})
 
 	it('reads every organization with two requests', async () => {
