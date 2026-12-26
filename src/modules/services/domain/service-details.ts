@@ -1,5 +1,5 @@
 import type { Resources } from '#/shared/domain/resources'
-import type { Grant } from './access'
+import type { AccessState, Grant } from './access'
 import type { Connection } from './connection'
 import type { Service } from './service'
 
@@ -9,8 +9,7 @@ export interface ServiceDetails {
 	/** Missing until the platform has measured the service. */
 	readonly measured?: Resources
 	readonly access: readonly Grant[]
-	/** Whether the platform confirms that the access has an effect. */
-	readonly accessInForce: boolean
+	readonly accessState: AccessState
 	/** Missing when nobody can open the service from their workstation. */
 	readonly connection?: Connection
 	/** The confirmed backups, oldest first. */
@@ -19,4 +18,12 @@ export interface ServiceDetails {
 	readonly version?: string
 	/** How long a deleted service can be recovered. 0 when it cannot. */
 	readonly retainDays: number
+}
+
+/** The platform still has something to say of the access that was given. */
+export function awaitsAccess({
+	access,
+	accessState,
+}: Pick<ServiceDetails, 'access' | 'accessState'>): boolean {
+	return access.length > 0 && accessState !== 'confirmed'
 }

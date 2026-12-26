@@ -1,40 +1,11 @@
-import { cva } from 'class-variance-authority'
 import { formatShare } from '#/shared/domain/resources'
 import { availabilityOf, diskAlertOf, type Service } from '../domain/service'
 import { texts } from '../texts'
-
-const status = cva('flex items-center gap-1.5 text-[13px]', {
-	variants: {
-		tone: {
-			success: 'text-success',
-			attention: 'text-attention-ink',
-			danger: 'text-danger-ink',
-			running: 'text-link',
-			unknown: 'text-subtle',
-		},
-	},
-})
-
-const dot = cva('size-[7px] rounded-full', {
-	variants: {
-		tone: {
-			success: 'bg-success',
-			attention: 'bg-attention',
-			danger: 'bg-danger',
-			running: 'bg-primary',
-			unknown: 'bg-faint',
-		},
-	},
-})
+import { StatusLabel } from './status-label'
 
 export function ServiceStatus({ service }: { readonly service: Service }) {
 	const { tone, label } = statusOf(service)
-	return (
-		<span className={status({ tone })}>
-			<span aria-hidden className={dot({ tone })} />
-			{label}
-		</span>
-	)
+	return <StatusLabel tone={tone}>{label}</StatusLabel>
 }
 
 function statusOf(service: Service) {

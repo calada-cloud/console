@@ -1,6 +1,6 @@
 import type { ResourceKind } from '#/shared/domain/resources'
 import { ofName } from '#/shared/domain/text'
-import type { AccessRole, Beneficiary } from './domain/access'
+import type { AccessRole, AccessState, Beneficiary } from './domain/access'
 import type { Obstacle } from './domain/connection'
 import type { NameTaken } from './domain/create-service'
 import type { ServiceKind } from './domain/service-kind'
@@ -123,6 +123,11 @@ export const texts = {
 			write: 'Lire et écrire',
 			admin: 'Administrer',
 		} satisfies Record<AccessRole, string>,
+		states: {
+			confirmed: 'La plateforme confirme ces accès.',
+			inactive: "Ces accès n'ont pas d'effet pour l'instant.",
+			unconfirmed: "La plateforme n'a pas encore confirmé ces accès.",
+		} satisfies Record<AccessState, string>,
 	},
 	connect: {
 		title: 'Te connecter depuis ton poste',
@@ -157,7 +162,7 @@ export const texts = {
 			"Toutes les applications du projet et tous les membres de l'équipe ont déjà un accès.",
 		submit: "Donner l'accès",
 		pending: 'Envoi…',
-		done: (name: string) => `${name} a maintenant un accès.`,
+		done: (name: string) => `La demande d'accès pour ${name} est envoyée.`,
 		unchanged: "L'accès n'a pas été donné.",
 	},
 	revoke: {

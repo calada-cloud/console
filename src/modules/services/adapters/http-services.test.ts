@@ -153,7 +153,7 @@ describe('http services', () => {
 		const details = await servicesWith({}).get(boutique, database)
 
 		expect(details).toMatchObject({
-			accessInForce: true,
+			accessState: 'confirmed',
 			connection: {
 				host: 'boutique-db.boutique.db.example.org',
 				port: 5432,
@@ -164,16 +164,28 @@ describe('http services', () => {
 		})
 	})
 
-	it.each(['inactive', 'unconfirmed', 'something-new'])(
-		'does not count on an access that is %s',
-		async (state) => {
-			const details = await servicesWith({
-				access: { state, items: [] },
-				connection: null,
+	it('has no connection when the API gives none', async () => {
+		expect(
+			await servicesWith({ connection: null }).get(boutique, database),
+		).not.toHaveProperty('connection')
+	})
+
+	it.each([
+		['confirmed', 'applied', 'confirmed'],
+		['confirmed', 'refused', 'confirmed'],
+		['confirmed', 'pending', 'unconfirmed'],
+		['inactive', 'applied', 'inactive'],
+		['unconfirmed', 'applied', 'unconfirmed'],
+		['something-new', 'applied', 'unconfirmed'],
+	])(
+		'reads the access state %s, with the last request %s, as %s',
+		async (state, request, expected) => {
+			const { accessState } = await servicesWith({
+				access: { ...exampleDatabase.access, state },
+				lastRequest: { state: request, reason: null },
 			}).get(boutique, database)
 
-			expect(details.accessInForce).toBe(false)
-			expect(details).not.toHaveProperty('connection')
+			expect(accessState).toBe(expected)
 		},
 	)
 

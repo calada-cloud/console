@@ -7,10 +7,11 @@ import {
 import { usePorts } from '#/app/use-ports'
 import type { ProjectId, ServiceName } from '#/shared/domain/identifiers'
 import { availabilityOf, type Service } from '../domain/service'
+import { awaitsAccess } from '../domain/service-details'
 import type { ServicesPort } from '../domain/services.port'
 import { servicesQueries } from './services-queries'
 
-const startingRefreshInterval = 5_000
+const changingRefreshInterval = 5_000
 
 export function useServices(project: ProjectId) {
 	return useQuery(refreshedList(usePorts().services, project))
@@ -47,7 +48,9 @@ export function useService(project: ProjectId, name: ServiceName) {
 	return useSuspenseQuery({
 		...servicesQueries.details(usePorts().services, project, name),
 		refetchInterval: ({ state }) =>
-			refreshInterval(state.data ? [state.data.service] : []),
+			state.data && awaitsAccess(state.data)
+				? changingRefreshInterval
+				: refreshInterval(state.data ? [state.data.service] : []),
 	})
 }
 
@@ -55,6 +58,6 @@ function refreshInterval(services: readonly Service[]): number | false {
 	return services.some(
 		(service) => availabilityOf(service).state === 'starting',
 	)
-		? startingRefreshInterval
+		? changingRefreshInterval
 		: false
 }

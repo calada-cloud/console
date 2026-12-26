@@ -1,6 +1,6 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { choose } from '#/app/testing/choose'
 import { expectAccessible } from '#/app/testing/expect-accessible'
 import { renderApp } from '#/app/testing/render-app'
@@ -17,6 +17,14 @@ async function openDialog(name: string) {
 	await userEvent.click(await screen.findByRole('button', { name }))
 	return within(await screen.findByRole('dialog'))
 }
+
+const confirmed = 'La plateforme confirme ces accès.'
+const inactive = "Ces accès n'ont pas d'effet pour l'instant."
+const unconfirmed = "La plateforme n'a pas encore confirmé ces accès."
+
+afterEach(() => {
+	vi.useRealTimers()
+})
 
 describe('service page', () => {
 	it('shows the usage, the access and the backups of a database', async () => {
@@ -79,7 +87,7 @@ describe('service page', () => {
 		).toBeVisible()
 	})
 
-	it('shows the command once the person has an access of their own', async () => {
+	it('confirms a new access and shows its command without a reload', async () => {
 		renderApp(page, { accountId: 'karim.haddad' })
 		await title('boutique-db')
 		expect(screen.getByText(/il te faut un accès à ton nom/)).toBeVisible()
@@ -92,11 +100,17 @@ describe('service page', () => {
 			'Karim Haddad',
 		)
 		await userEvent.click(dialog.getByRole('radio', { name: 'Administrer' }))
-		await userEvent.click(
-			dialog.getByRole('button', { name: "Donner l'accès" }),
-		)
+		vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+		fireEvent.click(dialog.getByRole('button', { name: "Donner l'accès" }))
 
-		expect(await screen.findByText(/^psql '.* user=app /)).toBeVisible()
+		expect(await screen.findByText(unconfirmed)).toBeVisible()
+		expect(screen.queryByText(confirmed)).toBeNull()
+		await expectAccessible()
+		await waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0))
+		vi.advanceTimersByTime(5_000)
+
+		expect(await screen.findByText(confirmed)).toBeVisible()
+		expect(screen.getByText(/^psql '.* user=app /)).toBeVisible()
 		expect(screen.queryByText(/il te faut un accès à ton nom/)).toBeNull()
 	})
 
@@ -106,6 +120,7 @@ describe('service page', () => {
 		expect(
 			await screen.findByText(/depuis ton poste : il faut PostgreSQL 18\./),
 		).toBeVisible()
+		expect(screen.getByText(inactive)).toBeVisible()
 		expect(screen.queryByRole('button', { name: 'Copier' })).toBeNull()
 	})
 
@@ -151,7 +166,7 @@ describe('service page', () => {
 			screen.getByRole('button', { name: 'Donner un accès' }),
 		).toHaveFocus()
 		expect(
-			screen.getByText('Inès Robert a maintenant un accès.'),
+			screen.getByText("La demande d'accès pour Inès Robert est envoyée."),
 		).toBeInTheDocument()
 	})
 
@@ -252,6 +267,8 @@ describe('service page', () => {
 		expect(
 			screen.getByText("Personne n'a encore accès à ce service."),
 		).toBeVisible()
+		for (const state of [confirmed, inactive, unconfirmed])
+			expect(screen.queryByText(state)).toBeNull()
 		expect(screen.getByText(/Aucune sauvegarde confirmée/)).toBeVisible()
 		await expectAccessible()
 	})

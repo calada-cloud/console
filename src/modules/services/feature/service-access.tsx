@@ -5,6 +5,7 @@ import { Section } from '#/shared/ui/section'
 import { wayInto } from '../domain/connection'
 import type { ServiceDetails } from '../domain/service-details'
 import { texts } from '../texts'
+import { AccessStatus } from '../ui/access-status'
 import { AccessTable } from '../ui/access-table'
 import { ConnectCommand } from '../ui/connect-command'
 import { GiveAccess } from './give-access'
@@ -27,6 +28,7 @@ export function ServiceAccess({
 	const {
 		service: { kind, name },
 		access,
+		accessState,
 	} = details
 	const giveAccess = useRef<HTMLButtonElement>(null)
 	const [done, setDone] = useState('')
@@ -35,6 +37,7 @@ export function ServiceAccess({
 		<Section title={texts.access.title} hint={texts.access.hint}>
 			<div className="flex flex-col items-stretch gap-5">
 				{kind === 'db' && <ConnectCommand way={wayInto(details, user.id)} />}
+				{access.length > 0 && <AccessStatus state={accessState} />}
 				<AccessTable
 					access={access}
 					now={now}

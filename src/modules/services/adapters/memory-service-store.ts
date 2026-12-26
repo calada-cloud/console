@@ -33,6 +33,12 @@ export interface MemoryServiceStore {
 		>,
 	): void
 	replace(project: ProjectId, name: ServiceName, stored: StoredService): void
+	/** The platform confirms the new list after a while. */
+	changeAccess(
+		project: ProjectId,
+		name: ServiceName,
+		access: readonly Grant[],
+	): void
 	/** Its data stays for this number of days. */
 	remove(project: ProjectId, name: ServiceName, retainDays: number): void
 	/** The deleted services whose data still exists, the last deleted first. */
@@ -46,6 +52,7 @@ export interface MemoryServiceStore {
 }
 
 const startupTime = 15_000
+const confirmationTime = 4_000
 const day = 24 * 60 * 60_000
 
 export function createMemoryServiceStore(): MemoryServiceStore {
@@ -70,6 +77,17 @@ export function createMemoryServiceStore(): MemoryServiceStore {
 			({ eraseAt }) => eraseAt.getTime() > Date.now(),
 		)
 
+	const replace: MemoryServiceStore['replace'] = (
+		project,
+		name,
+		replacement,
+	) => {
+		const replaced = get(project, name)
+		servicesByProject[project] = all(project).map((stored) =>
+			stored.service.name === replaced.service.name ? replacement : stored,
+		)
+	}
+
 	return {
 		list: (project) => all(project).map(({ service }) => service),
 		everywhere: () =>
@@ -89,12 +107,13 @@ export function createMemoryServiceStore(): MemoryServiceStore {
 				},
 			]
 		},
-		replace: (project, name, replacement) => {
-			const replaced = get(project, name)
-			servicesByProject[project] = all(project).map((stored) =>
-				stored.service.name === replaced.service.name ? replacement : stored,
-			)
-		},
+		replace,
+		changeAccess: (project, name, access) =>
+			replace(project, name, {
+				...get(project, name),
+				access,
+				accessConfirmedAt: Date.now() + confirmationTime,
+			}),
 		remove: (project, name, retainDays) => {
 			const removed = get(project, name)
 			const deletedAt = new Date()
@@ -144,6 +163,14 @@ export function createMemoryServiceStore(): MemoryServiceStore {
 }
 
 function settled(stored: StoredService): StoredService {
+	const current = online(stored)
+	const { accessConfirmedAt, ...confirmed } = current
+	return accessConfirmedAt === undefined || accessConfirmedAt > Date.now()
+		? current
+		: confirmed
+}
+
+function online(stored: StoredService): StoredService {
 	const { onlineAt, ...started } = stored
 	if (onlineAt === undefined || onlineAt > Date.now()) return stored
 	const { service } = stored
