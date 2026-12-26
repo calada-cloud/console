@@ -50,3 +50,6 @@ export function canChange(
 ): boolean {
 	return id !== signedIn.id
 }
+
+export const isOrganizationNameTaken = (error: Error): boolean =>
+	error instanceof OrganizationNameTaken

@@ -110,6 +110,27 @@ describe('team creation in memory', () => {
 	})
 })
 
+describe('project creation in memory', () => {
+	it('opens the project to the team, and says it in the journal', async () => {
+		const { teams, session, services, audit } = createMemoryPorts(
+			createInstantSandbox(),
+		)
+
+		const { id } = await teams.createProject(teamId('interne'), ' Vitrine ')
+
+		expect((await session.current()).projects).toContainEqual(
+			expect.objectContaining({ id, name: 'Vitrine' }),
+		)
+		expect(await services.list(id)).toEqual([])
+		expect((await audit.latest())[0]).toMatchObject({
+			action: 'other',
+			contractAction: 'project.create',
+			resource: 'Vitrine',
+			team: 'Interne',
+		})
+	})
+})
+
 describe('team deletion in memory', () => {
 	it('gives the quota back, and keeps the members and the ids', async () => {
 		const { organizations, teams, quotas, session, services, audit } =

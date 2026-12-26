@@ -17,6 +17,26 @@ export const texts = {
 				? []
 				: [counted(services, 'service', 'services')]),
 		].join(', ')}.`,
+	projects: {
+		title: 'Projets',
+		empty:
+			"Cette équipe n'a pas de projet. Un responsable de l'équipe peut créer le premier.",
+		emptyForOwner:
+			"Cette équipe n'a pas de projet. Crée le premier pour y mettre des services.",
+	},
+	createProject: {
+		open: 'Créer un projet',
+		title: (team: string) => `Créer un projet dans ${team}`,
+		description:
+			"Il démarre vide. Les membres de l'équipe y accèdent tout de suite, et ses services comptent dans le quota de l'équipe.",
+		field: {
+			label: 'Nom du projet',
+			taken: 'Un projet porte déjà ce nom.',
+		},
+		submit: 'Créer le projet',
+		pending: 'Création…',
+		failed: "Le projet n'a pas été créé. Réessaie.",
+	},
 	members: {
 		title: 'Membres',
 		rightsOf: {
@@ -53,9 +73,13 @@ export const texts = {
 		) =>
 			[
 				'Tu ne pourras pas la récupérer.',
-				projects.length > 1
-					? `Ses projets ${list.format(projects)} sont supprimés aussi.`
-					: `Son projet ${list.format(projects)} est supprimé aussi.`,
+				...(projects.length > 0
+					? [
+							projects.length > 1
+								? `Ses projets ${list.format(projects)} sont supprimés aussi.`
+								: `Son projet ${list.format(projects)} est supprimé aussi.`,
+						]
+					: []),
 				members > 1
 					? `Ses ${members} membres restent dans ${organization}.`
 					: `Son membre reste dans ${organization}.`,

@@ -16,6 +16,7 @@ import { useLoadedTeam } from '../hooks/use-teams'
 import { texts } from '../texts'
 import { DeleteTeam } from './delete-team'
 import { TeamMembers } from './team-members'
+import { TeamProjects } from './team-projects'
 
 interface TeamPageProps {
 	readonly id: TeamId
@@ -54,6 +55,7 @@ export function TeamPage({ id, manages }: TeamPageProps) {
 					</>
 				}
 			/>
+			<TeamProjects key={`${id}-projects`} team={team} />
 			<Section title={quotaTexts.editor.title} hint={quotaTexts.team.hint}>
 				{manages ? (
 					<TeamQuotaEditor key={id} team={team} quota={quota} />

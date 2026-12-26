@@ -140,7 +140,9 @@ describe('organization page', () => {
 		await userEvent.click(
 			screen.getByRole('button', { name: /Changer de projet/ }),
 		)
-		expect(await screen.findByRole('link', { name: /Plans/ })).toBeVisible()
+		expect(
+			await screen.findByRole('link', { name: /^Plans\s*Atelier/ }),
+		).toBeVisible()
 	})
 
 	it('shows it to a member, without anything to change', async () => {

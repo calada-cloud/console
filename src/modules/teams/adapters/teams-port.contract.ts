@@ -75,6 +75,25 @@ export function describeTeamsPort(
 			expect(await fixture.port.get(created.id)).toEqual(created)
 		})
 
+		it('adds a project to a team, once', async () => {
+			const { port, team } = createFixture()
+			const before = await port.get(team)
+
+			const created = await port.createProject(team, 'Vitrine Été')
+
+			expect(created).toEqual({ id: 'vitrine-ete', name: 'Vitrine Été' })
+			expect(await port.get(team)).toEqual({
+				...before,
+				projects: [...before.projects, created],
+			})
+			await expect(port.createProject(team, 'vitrine ete')).rejects.toEqual(
+				new TeamNameTaken('project'),
+			)
+			await expect(
+				port.createProject(teamId('unknown'), 'Plans'),
+			).rejects.toThrow(NotFound)
+		})
+
 		it('lists the teams of one organization', async () => {
 			const { port, team } = createFixture()
 			const { organization } = await port.get(team)

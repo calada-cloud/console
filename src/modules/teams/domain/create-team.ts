@@ -9,6 +9,7 @@ export interface CreateTeam {
 	readonly owner: string
 }
 
+/** The project can be the first one of a new team, or one more in a team that exists. */
 export type NamedField = 'team' | 'project'
 
 export class TeamNameTaken extends Error {

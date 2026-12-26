@@ -10,9 +10,10 @@ import { parseTeamId } from '#/shared/domain/identifiers'
 export const Route = createFileRoute(
 	'/organizations/$organization/teams/$team',
 )({
-	beforeLoad: ({ context, params }) =>
-		requireTeamPage(context.session, context.organization, params.team),
-	loader: async ({ context: { ports, queryClient, organization }, params }) => {
+	loader: async ({
+		context: { ports, queryClient, organization, session },
+		params,
+	}) => {
 		const id = parseTeamId(params.team)
 		if (!id) throw new NotFound()
 		void Promise.allSettled([
@@ -31,6 +32,7 @@ export const Route = createFileRoute(
 			staleTime: 'static',
 		})
 		if (team.organization.id !== organization.id) throw new NotFound()
+		requireTeamPage(session, organization, team)
 		return { team }
 	},
 	head: ({ loaderData }) => ({

@@ -1,5 +1,9 @@
 import type { Organization } from '#/modules/organizations/domain/organization'
-import type { MemberRole } from '#/modules/teams/domain/team'
+import {
+	isOwnedBy,
+	type MemberRole,
+	type Team,
+} from '#/modules/teams/domain/team'
 import { Forbidden, NotFound } from '#/shared/domain/errors'
 import type { ProjectId, TeamId } from '#/shared/domain/identifiers'
 
@@ -68,20 +72,21 @@ export function requireServiceChanges(
 	if (!canChangeServices(session, project)) throw new Forbidden()
 }
 
-/** A team always has a project, so its owners know it by that. */
-export function ownsTeam({ projects }: Session, id: string): boolean {
-	return projects.some(
-		({ team, memberRole }) => team.id === id && memberRole === 'owner',
-	)
+/** Whoever manages the organization has to be an owner of the team too. */
+export function canCreateProjects(
+	session: Pick<Session, 'role' | 'user'>,
+	team: Team,
+): boolean {
+	return session.role === 'infra' || isOwnedBy(team, session.user)
 }
 
 /** An owner of a team changes its members, whoever manages the organization changes all of it. */
 export function requireTeamPage(
-	session: Session,
+	{ user }: Pick<Session, 'user'>,
 	{ manages }: ReachableOrganization,
-	team: string,
+	team: Team,
 ): void {
-	if (!manages && !ownsTeam(session, team)) throw new Forbidden()
+	if (!manages && !isOwnedBy(team, user)) throw new Forbidden()
 }
 
 export function findProject(session: Session, id: string): Project {

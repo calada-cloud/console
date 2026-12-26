@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import type { MemberRole, Team } from '#/modules/teams/domain/team'
 import { Forbidden, NotFound } from '#/shared/domain/errors'
 import { organizationId, projectId, teamId } from '#/shared/domain/identifiers'
 import {
 	canChangeServices,
+	canCreateProjects,
 	findOrganization,
 	findProject,
 	isInfra,
-	ownsTeam,
 	type Project,
 	placeOf,
 	projectsIn,
@@ -52,6 +53,16 @@ function sessionWith(role: Role): Session {
 	}
 }
 
+function teamWhereAdaIs(role: MemberRole | undefined): Team {
+	return {
+		id: teamId('web'),
+		name: 'Web',
+		organization: south,
+		projects: [],
+		members: role ? [{ id: 'ada', name: 'Ada', role }] : [],
+	}
+}
+
 describe('session', () => {
 	it('lets the infra team reach the infrastructure', () => {
 		expect(isInfra(sessionWith('infra'))).toBe(true)
@@ -77,25 +88,34 @@ describe('session', () => {
 		},
 	)
 
-	it('opens the page of a team to its owners, and to who manages the organization', () => {
-		const session: Session = {
-			...sessionWith('developer'),
-			projects: [
-				{ ...lab, memberRole: 'owner' },
-				{
-					...lab,
-					team: { id: teamId('data'), name: 'Data' },
-					memberRole: 'developer',
-				},
-			],
-		}
+	it('opens a team to its owners and to who manages the organization', () => {
+		const session = sessionWith('developer')
 
-		expect(ownsTeam(session, 'web')).toBe(true)
-		expect(ownsTeam(session, 'data')).toBe(false)
-		expect(() => requireTeamPage(session, south, 'web')).not.toThrow()
-		expect(() => requireTeamPage(session, south, 'data')).toThrow(Forbidden)
-		expect(() => requireTeamPage(session, north, 'data')).not.toThrow()
+		expect(() =>
+			requireTeamPage(session, south, teamWhereAdaIs('owner')),
+		).not.toThrow()
+		expect(() =>
+			requireTeamPage(session, south, teamWhereAdaIs('developer')),
+		).toThrow(Forbidden)
+		expect(() =>
+			requireTeamPage(session, north, teamWhereAdaIs(undefined)),
+		).not.toThrow()
 	})
+
+	it.each([
+		['infra', undefined, true],
+		['developer', 'owner', true],
+		['developer', 'developer', false],
+		['developer', 'viewer', false],
+		['developer', undefined, false],
+	] as const)(
+		'lets %s with the team role %s create projects: %s',
+		(role, memberRole, allowed) => {
+			expect(
+				canCreateProjects(sessionWith(role), teamWhereAdaIs(memberRole)),
+			).toBe(allowed)
+		},
+	)
 
 	it('keeps developers out of the infrastructure', () => {
 		expect(isInfra(sessionWith('developer'))).toBe(false)

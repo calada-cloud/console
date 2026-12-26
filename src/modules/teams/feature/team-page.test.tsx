@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import type { Ports } from '#/app/ports'
 import { choose } from '#/app/testing/choose'
 import { expectAccessible } from '#/app/testing/expect-accessible'
 import { renderApp } from '#/app/testing/render-app'
@@ -15,6 +16,119 @@ const saveButton = () =>
 
 const rule = async (subject: string) =>
 	within(await screen.findByRole('group', { name: `Règle : ${subject}` }))
+
+const createProject = { name: 'Créer un projet' }
+
+/** As after an import: the sample teams all have a project. */
+const withoutProject = (ports: Ports): Ports => {
+	let isEmpty = true
+	return {
+		...ports,
+		teams: {
+			...ports.teams,
+			get: async (...request) => {
+				const team = await ports.teams.get(...request)
+				return isEmpty ? { ...team, projects: [] } : team
+			},
+			createProject: (...request) => {
+				isEmpty = false
+				return ports.teams.createProject(...request)
+			},
+		},
+	}
+}
+
+describe('projects of a team', () => {
+	it('lets an owner create one, and opens it', async () => {
+		const { router } = renderApp('/organizations/exemple/teams/donnees', {
+			accountId: 'marc.lefort',
+		})
+		const projects = within(
+			await screen.findByRole('region', { name: 'Projets' }),
+		)
+		expect(projects.getByRole('link', { name: 'Ventes' })).toBeVisible()
+		await userEvent.click(projects.getByRole('button', createProject))
+		const dialog = within(
+			await screen.findByRole('dialog', {
+				name: 'Créer un projet dans Données',
+			}),
+		)
+		const name = dialog.getByLabelText('Nom du projet')
+		const submit = dialog.getByRole('button', { name: 'Créer le projet' })
+		await expectAccessible()
+
+		await userEvent.type(name, 'Boutique')
+		await userEvent.click(submit)
+		expect(
+			await dialog.findByText('Un projet porte déjà ce nom.'),
+		).toBeVisible()
+		expect(name).toHaveValue('Boutique')
+		await waitFor(() => expect(name).toHaveFocus())
+
+		await userEvent.type(name, ' pro')
+		await userEvent.click(submit)
+
+		await waitFor(() =>
+			expect(router.state.location.pathname).toBe('/projects/boutique-pro'),
+		)
+		expect(await screen.findByRole('main')).toBeVisible()
+		expect(screen.queryByText('Page introuvable')).toBeNull()
+	})
+
+	it('says when nothing was created', async () => {
+		renderApp('/organizations/exemple/teams/donnees', {
+			accountId: 'marc.lefort',
+		})
+		await userEvent.click(await screen.findByRole('button', createProject))
+		await userEvent.type(
+			await screen.findByLabelText('Nom du projet'),
+			'Vitrine',
+		)
+		sessionStorage.setItem('calada.sandbox.network', 'failing')
+		await userEvent.click(
+			screen.getByRole('button', { name: 'Créer le projet' }),
+		)
+
+		expect(
+			await screen.findByText("Le projet n'a pas été créé. Réessaie."),
+		).toBeVisible()
+		expect(screen.getByLabelText('Nom du projet')).toHaveValue('Vitrine')
+	})
+
+	it('offers the first one to the owner of a team that has none', async () => {
+		renderApp('/organizations/exemple/teams/donnees', {
+			accountId: 'marc.lefort',
+			change: withoutProject,
+		})
+
+		expect(await screen.findByText(/Crée le premier/)).toBeVisible()
+		expect(screen.getByText(/9 membres, 0 projet/)).toBeVisible()
+		await expectAccessible()
+		await userEvent.click(screen.getByRole('button', createProject))
+		await userEvent.type(
+			await screen.findByLabelText('Nom du projet'),
+			'Vitrine',
+		)
+		await userEvent.click(
+			screen.getByRole('button', { name: 'Créer le projet' }),
+		)
+		expect(
+			await screen.findByRole('button', { name: /Changer de projet/ }),
+		).toHaveTextContent('Vitrine')
+	})
+
+	it('leaves it to the owners of the team', async () => {
+		renderApp('/organizations/exemple/teams/donnees', {
+			accountId: 'karim.haddad',
+			change: withoutProject,
+		})
+
+		expect(
+			await screen.findByText(/Un responsable de l'équipe peut créer/),
+		).toBeVisible()
+		expect(screen.queryByRole('button', createProject)).toBeNull()
+	})
+})
 
 describe('team page', () => {
 	it('shows the quota, the rules and the members', async () => {
@@ -280,7 +394,9 @@ describe('team page', () => {
 		await userEvent.click(
 			await screen.findByRole('button', { name: /Changer de projet/ }),
 		)
-		expect(await screen.findByRole('link', { name: /^Ventes/ })).toBeVisible()
+		expect(
+			await screen.findByRole('link', { name: /^Ventes\s*Données/ }),
+		).toBeVisible()
 		await userEvent.keyboard('{Escape}')
 
 		await userEvent.click(
