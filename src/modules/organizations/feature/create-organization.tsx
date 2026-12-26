@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react'
 import { Dialog } from '#/shared/ui/dialog'
-import type { Organization } from '../domain/organization'
+import { NameForm } from '#/shared/ui/name-form'
+import {
+	isOrganizationNameTaken,
+	type Organization,
+} from '../domain/organization'
 import { useCreateOrganization } from '../hooks/use-organizations'
 import { texts } from '../texts'
-import { OrganizationNameForm } from './organization-name-form'
 
 interface CreateOrganizationProps {
 	readonly trigger: ReactNode
@@ -36,8 +39,9 @@ function CreateOrganizationForm({
 	onCreated,
 }: Pick<CreateOrganizationProps, 'onCreated'>) {
 	return (
-		<OrganizationNameForm
-			initialName=""
+		<NameForm
+			field={texts.name}
+			isTaken={isOrganizationNameTaken}
 			texts={texts.create}
 			change={useCreateOrganization()}
 			onChanged={onCreated}

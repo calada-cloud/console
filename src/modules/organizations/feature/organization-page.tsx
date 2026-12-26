@@ -3,11 +3,11 @@ import { OrganizationQuota } from '#/modules/quotas/feature/organization-quota'
 import { useOrganizationQuota } from '#/modules/quotas/hooks/use-quota'
 import {
 	isInfra,
-	ownsTeam,
 	projectsIn,
 	type ReachableOrganization,
 } from '#/modules/session/domain/session'
 import { useSession } from '#/modules/session/hooks/use-session'
+import { isOwnedBy } from '#/modules/teams/domain/team'
 import { CreateTeam } from '#/modules/teams/feature/create-team'
 import { useOrganizationTeams } from '#/modules/teams/hooks/use-teams'
 import { gather, Loadable } from '#/shared/ui/loadable'
@@ -88,7 +88,7 @@ export function OrganizationPage({
 						) : (
 							<TeamsList
 								rows={loaded}
-								canOpen={(team) => manages || ownsTeam(session, team.id)}
+								canOpen={(team) => manages || isOwnedBy(team, session.user)}
 								reachableProjects={
 									new Set(
 										projectsIn(session, organization).map(

@@ -1,7 +1,7 @@
 import type { OrganizationId, TeamId } from '#/shared/domain/identifiers'
 import type { CreateTeam } from './create-team'
 import type { SetMember } from './set-member'
-import type { Team } from './team'
+import type { Team, TeamProject } from './team'
 
 export interface TeamsPort {
 	/** Every team of the platform, for the infra team. */
@@ -12,6 +12,7 @@ export interface TeamsPort {
 	): Promise<readonly Team[]>
 	get(team: TeamId, signal?: AbortSignal): Promise<Team>
 	create(request: CreateTeam): Promise<Team>
+	createProject(team: TeamId, name: string): Promise<TeamProject>
 	/** The person joins the organization too. Gives back the team. */
 	addMember(team: TeamId, request: SetMember): Promise<Team>
 	setRole(team: TeamId, request: SetMember): Promise<Team>

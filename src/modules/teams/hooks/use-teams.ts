@@ -59,6 +59,24 @@ export function useCreateTeam(organization: OrganizationId) {
 	})
 }
 
+export function useCreateProject({ id, organization }: Team) {
+	const { teams, session } = usePorts()
+	const queryClient = useQueryClient()
+	const refreshMembership = useRefreshMembership(organization.id)
+
+	return useMutation({
+		mutationFn: (name: string) => teams.createProject(id, name),
+		onSuccess: () =>
+			Promise.all([
+				refreshMembership(),
+				...[
+					teamsQueries.team(teams, id).queryKey,
+					sessionQueries.current(session).queryKey,
+				].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+			]),
+	})
+}
+
 export function useAddMember(team: Team) {
 	return useMemberChange(team, (teams, request) =>
 		teams.addMember(team.id, request),

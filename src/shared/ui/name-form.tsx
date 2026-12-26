@@ -1,37 +1,49 @@
 import { revalidateLogic, useForm } from '@tanstack/react-form'
-import type { UseMutationResult } from '@tanstack/react-query'
 import { useRef } from 'react'
 import { displayNameProblem } from '#/shared/domain/display-name'
-import { button } from '#/shared/ui/button-styles'
-import { DialogActions } from '#/shared/ui/dialog'
-import { focusField } from '#/shared/ui/focus-field'
-import { TextInput } from '#/shared/ui/text-input'
-import { texts as sharedTexts } from '#/shared/ui/texts'
-import {
-	type OrganizationDetails,
-	OrganizationNameTaken,
-} from '../domain/organization'
-import { texts } from '../texts'
+import { button } from './button-styles'
+import { DialogActions } from './dialog'
+import { focusField } from './focus-field'
+import { TextInput } from './text-input'
+import { texts as sharedTexts } from './texts'
 
-interface OrganizationNameFormProps {
-	readonly initialName: string
+/** What a mutation of react-query offers. */
+interface NameChange<Named> {
+	readonly error: Error | null
+	readonly isPending: boolean
+	reset(): void
+	mutate(
+		name: string,
+		options: {
+			readonly onSuccess: (named: Named) => void
+			readonly onError: (error: Error) => void
+		},
+	): void
+}
+
+interface NameFormProps<Named> {
+	readonly initialName?: string
+	readonly field: { readonly label: string; readonly taken: string }
 	readonly texts: {
 		readonly submit: string
 		readonly pending: string
 		readonly failed: string
 	}
-	readonly change: UseMutationResult<OrganizationDetails, Error, string>
-	readonly onChanged: (organization: OrganizationDetails) => void
+	readonly change: NameChange<Named>
+	readonly isTaken: (error: Error) => boolean
+	readonly onChanged: (named: Named) => void
 }
 
-export function OrganizationNameForm({
-	initialName,
+export function NameForm<Named>({
+	initialName = '',
+	field,
 	texts: { submit, pending, failed },
 	change,
+	isTaken,
 	onChanged,
-}: OrganizationNameFormProps) {
+}: NameFormProps<Named>) {
 	const formElement = useRef<HTMLFormElement>(null)
-	const isTaken = change.error instanceof OrganizationNameTaken
+	const taken = change.error !== null && isTaken(change.error)
 	const focusName = () => focusField(formElement.current, 'name')
 
 	const form = useForm({
@@ -48,7 +60,7 @@ export function OrganizationNameForm({
 			change.mutate(value.name, {
 				onSuccess: onChanged,
 				onError: (error) => {
-					if (error instanceof OrganizationNameTaken) focusName()
+					if (isTaken(error)) focusName()
 				},
 			})
 		},
@@ -76,14 +88,14 @@ export function OrganizationNameForm({
 				{({ state, name, handleChange }) => (
 					<TextInput
 						name={name}
-						label={texts.name.label}
+						label={field.label}
 						value={state.value}
-						error={isTaken ? texts.name.taken : state.meta.errors[0]}
+						error={taken ? field.taken : state.meta.errors[0]}
 						onChange={handleChange}
 					/>
 				)}
 			</form.Field>
-			<DialogActions error={change.error && !isTaken ? failed : undefined}>
+			<DialogActions error={change.error && !taken ? failed : undefined}>
 				<form.Subscribe
 					selector={({ values }) => values.name.trim() === initialName}
 				>

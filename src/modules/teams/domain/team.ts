@@ -10,14 +10,17 @@ export interface Member extends Person {
 	readonly role: MemberRole
 }
 
+export interface TeamProject {
+	readonly id: ProjectId
+	readonly name: string
+}
+
 export interface Team {
 	readonly id: TeamId
 	readonly name: string
 	readonly organization: Organization
-	readonly projects: readonly {
-		readonly id: ProjectId
-		readonly name: string
-	}[]
+	/** Empty for a team that was imported. */
+	readonly projects: readonly TeamProject[]
 	readonly members: readonly Member[]
 }
 
@@ -33,6 +36,13 @@ export class TeamNotEmpty extends Error {
 
 export function isIn({ members }: Team, person: Person): boolean {
 	return members.some(({ id }) => id === person.id)
+}
+
+export function isOwnedBy(
+	{ members }: Team,
+	person: Pick<Person, 'id'>,
+): boolean {
+	return members.some(({ id, role }) => id === person.id && role === 'owner')
 }
 
 export function isLedOnlyBy({ members }: Team, person: Person): boolean {

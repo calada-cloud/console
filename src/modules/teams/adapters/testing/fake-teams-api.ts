@@ -22,6 +22,7 @@ interface Body {
 	readonly project: { readonly name: string }
 	readonly owner: string
 	readonly role: string
+	readonly team: string
 }
 
 const organizations: readonly Named[] = [
@@ -101,6 +102,33 @@ export function createFakeTeamsApi(
 		return Response.json(created, { status: 201 })
 	}
 
+	const createProject = (body: Body) => {
+		const team = teams.find(({ id }) => id === body.team)
+		if (!team) return failure(404, 'not_found')
+		if (
+			isTaken(
+				body.name,
+				teams.flatMap(({ projects }) => projects),
+			)
+		)
+			return failure(409, 'name_taken', { takenBy: 'project' })
+		const project = { id: slugOf(body.name) ?? '', name: body.name }
+		teams = teams.map((other) =>
+			other === team
+				? { ...team, projects: [...team.projects, project] }
+				: other,
+		)
+		return Response.json(
+			{
+				...project,
+				team: { id: team.id, name: team.name },
+				organization: team.organization,
+				role: 'owner',
+			},
+			{ status: 201 },
+		)
+	}
+
 	const remove = (team: FakeTeam) => {
 		if (team.projects.some(({ id }) => projectsWithServices.has(id)))
 			return failure(409, 'not_empty')
@@ -142,6 +170,7 @@ export function createFakeTeamsApi(
 			return organizations.some((organization) => organization.id === id)
 				? listed(teams.filter((team) => team.organization.id === id))
 				: failure(404, 'not_found')
+		if (root === 'projects' && method === 'POST') return createProject(body)
 		if (root !== 'teams') return failure(404, 'not_found')
 		if (!id) return method === 'POST' ? create(body) : listed(teams)
 		const team = teams.find((candidate) => candidate.id === id)

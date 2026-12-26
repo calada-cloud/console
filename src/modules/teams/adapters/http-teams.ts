@@ -14,6 +14,7 @@ import {
 	memberRoles,
 	type Team,
 	TeamNotEmpty,
+	type TeamProject,
 } from '../domain/team'
 import type { TeamsPort } from '../domain/teams.port'
 
@@ -22,11 +23,13 @@ const identifierSchema = v.pipe(
 	v.regex(/^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/),
 )
 
+const projectSchema = v.object({ id: identifierSchema, name: v.string() })
+
 const teamSchema = v.object({
 	id: identifierSchema,
 	name: v.string(),
 	organization: v.object({ id: identifierSchema, name: v.string() }),
-	projects: v.array(v.object({ id: identifierSchema, name: v.string() })),
+	projects: v.array(projectSchema),
 	members: v.pipe(
 		v.array(
 			v.object({
@@ -42,6 +45,13 @@ const teamsSchema = v.object({ items: v.array(teamSchema) })
 
 const takenSchema = v.object({ takenBy: v.picklist(['team', 'project']) })
 
+function toProject({
+	id,
+	name,
+}: v.InferOutput<typeof projectSchema>): TeamProject {
+	return { id: projectId(id), name }
+}
+
 function toTeam({
 	id,
 	name,
@@ -56,10 +66,7 @@ function toTeam({
 			id: organizationId(organization.id),
 			name: organization.name,
 		},
-		projects: projects.map((project) => ({
-			id: projectId(project.id),
-			name: project.name,
-		})),
+		projects: projects.map(toProject),
 		members: members.map(({ person, role }) => ({ ...person, role })),
 	}
 }
@@ -138,6 +145,17 @@ export function createHttpTeams({ http }: { http: HttpClient }): TeamsPort {
 				})
 				.catch(translated)
 			return toTeam(created)
+		},
+		async createProject(id, name) {
+			const created = await http
+				.request({
+					method: 'POST',
+					path: '/projects',
+					body: { team: id, name },
+					schema: projectSchema,
+				})
+				.catch(translated)
+			return toProject(created)
 		},
 		async addMember(id, { person, role }) {
 			if (await isMember(id, person)) throw new AlreadyMember()

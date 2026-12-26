@@ -99,6 +99,20 @@ describe('http teams', () => {
 		])
 	})
 
+	it('creates a project with the body of the contract', async () => {
+		const fetch = vi.fn(createFakeTeamsApi())
+
+		await teamsOn(fetch).createProject(team, 'Vitrine')
+
+		expect(sent(fetch)).toEqual([
+			{
+				method: 'POST',
+				path: '/api/v1/projects',
+				body: { team: 'produit-web', name: 'Vitrine' },
+			},
+		])
+	})
+
 	it('reads the team again after a change of members', async () => {
 		const fetch = vi.fn(createFakeTeamsApi())
 

@@ -16,7 +16,7 @@ import {
 	type TeamId,
 	teamId,
 } from '#/shared/domain/identifiers'
-import type { Member, MemberRole, Team } from '../domain/team'
+import type { Member, MemberRole, Team, TeamProject } from '../domain/team'
 import { teamOfProject } from '../domain/team'
 
 const exemple: Organization = {
@@ -142,6 +142,7 @@ export interface MemoryDirectory {
 	teamOf(project: ProjectId): Team
 	/** The members of a team belong to its organization. */
 	add(team: Team): void
+	addProject(id: TeamId, project: TeamProject): void
 	addMember(id: TeamId, member: Member): Team
 	setMember(id: TeamId, member: Member): Team
 	removeMember(id: TeamId, person: Person): Team
@@ -187,11 +188,13 @@ export function createMemoryDirectory(): MemoryDirectory {
 			team.organization.id === id ? { ...team, ...change(team) } : team,
 		)
 	}
-	const changeMembers = (team: Team, members: readonly Member[]) => {
-		const changed = { ...team, members }
+	const changeTeam = (team: Team, change: Partial<Team>) => {
+		const changed = { ...team, ...change }
 		teams = teams.map((other) => (other === team ? changed : other))
 		return changed
 	}
+	const changeMembers = (team: Team, members: readonly Member[]) =>
+		changeTeam(team, { members })
 	const setOrganizationMember = (
 		id: OrganizationId,
 		member: OrganizationMember,
@@ -237,6 +240,10 @@ export function createMemoryDirectory(): MemoryDirectory {
 		add: (team) => {
 			teams = [...teams, team]
 			for (const member of team.members) join(team.organization.id, member)
+		},
+		addProject: (id, project) => {
+			const team = teamWith(id)
+			changeTeam(team, { projects: [...team.projects, project] })
 		},
 		addMember: (id, newMember) => {
 			const team = teamWith(id)

@@ -2,10 +2,13 @@ import { useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { button } from '#/shared/ui/button-styles'
 import { Dialog } from '#/shared/ui/dialog'
-import type { Organization } from '../domain/organization'
+import { NameForm } from '#/shared/ui/name-form'
+import {
+	isOrganizationNameTaken,
+	type Organization,
+} from '../domain/organization'
 import { useRenameOrganization } from '../hooks/use-organizations'
 import { texts } from '../texts'
-import { OrganizationNameForm } from './organization-name-form'
 
 export function RenameOrganization({
 	organization,
@@ -50,7 +53,9 @@ function RenameOrganizationForm({
 }) {
 	const router = useRouter()
 	return (
-		<OrganizationNameForm
+		<NameForm
+			field={texts.name}
+			isTaken={isOrganizationNameTaken}
 			initialName={organization.name}
 			texts={texts.rename}
 			change={useRenameOrganization(organization.id)}

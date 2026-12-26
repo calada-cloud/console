@@ -23,6 +23,7 @@ import {
 	LastTeamOwner,
 	type Team,
 	TeamNotEmpty,
+	type TeamProject,
 } from '../domain/team'
 import type { TeamsPort } from '../domain/teams.port'
 import type { MemoryDirectory } from './memory-directory'
@@ -35,7 +36,7 @@ interface Options {
 		MemoryServiceStore,
 		'list' | 'deleted' | 'addProject' | 'removeProject'
 	>
-	readonly audit: Pick<MemoryAudit, 'record'>
+	readonly audit: Pick<MemoryAudit, 'record' | 'recordIn'>
 }
 
 export function createMemoryTeams({
@@ -61,6 +62,14 @@ export function createMemoryTeams({
 			throw new TeamNameTaken(field)
 		return unusedSlug(slug, givenIds[field])
 	}
+	const newProject = (name: string): TeamProject => ({
+		id: projectId(newId('project', name, projects())),
+		name: name.trim(),
+	})
+	const openProject = ({ id }: TeamProject) => {
+		givenIds.project.add(id)
+		store.addProject(id)
+	}
 	const newTeam = (request: CreateTeam): Team => {
 		const { id, name } = directory.organization(request.organization)
 
@@ -68,12 +77,7 @@ export function createMemoryTeams({
 			organization: { id, name },
 			id: teamId(newId('team', request.name, directory.teams())),
 			name: request.name.trim(),
-			projects: [
-				{
-					id: projectId(newId('project', request.project, projects())),
-					name: request.project.trim(),
-				},
-			],
+			projects: [newProject(request.project)],
 			members: [
 				{
 					...directory.person(request.owner),
@@ -117,10 +121,7 @@ export function createMemoryTeams({
 				for (const owner of team.members) recordArrival(team, owner)
 				directory.add(team)
 				givenIds.team.add(team.id)
-				for (const { id } of team.projects) {
-					givenIds.project.add(id)
-					store.addProject(id)
-				}
+				team.projects.forEach(openProject)
 				quotas.open(team.id)
 				audit.record(team, {
 					action: 'team.create',
@@ -128,6 +129,19 @@ export function createMemoryTeams({
 					team: team.name,
 				})
 				return team
+			}),
+		createProject: (id, name) =>
+			sandbox.respond('teams.createProject', () => {
+				const project = newProject(name)
+				directory.addProject(id, project)
+				openProject(project)
+				audit.recordIn(project.id, {
+					action: 'other',
+					contractAction: 'project.create',
+					outcome: 'allowed',
+					resource: project.name,
+				})
+				return project
 			}),
 		addMember: (id, { person: personId, role }) =>
 			sandbox.respond('teams.addMember', () => {
